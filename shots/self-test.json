@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "step": "move",
+      "passed": true,
+      "detail": "held dice 1 & 3 moved into Behalten rail (lerp 0.97, 0.97); keyboard category cursor selected Some(Zweier)"
+    },
+    {
+      "step": "act",
+      "passed": true,
+      "detail": "custom name 'Anna', rolled 2x, scored Vierer=0 pts (Bonusstatus -12), Computer 2 completed turn (1 category, 24 pts) to Round 2, confetti stops after 10s"
+    },
+    {
+      "step": "hud",
+      "passed": true,
+      "detail": "drawn 5 3D dice, active player banner, Bonusstatus (-12), roll counter, and 13-category scorecard for 2 players"
+    }
+  ]
+}

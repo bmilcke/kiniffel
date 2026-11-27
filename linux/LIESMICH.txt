@@ -1,0 +1,40 @@
+Kniffel für Linux (64-Bit / x86_64)
+===================================
+
+Du kannst Kniffel auf zwei Arten auf deinem Linux-Rechner nutzen:
+
+
+1. Direkt starten (ohne Installation)
+-------------------------------------
+Kopiere die Datei "kniffel" (oder entpacke "kniffel-linux-x86_64.tar.gz")
+in einen beliebigen Ordner auf deinem Linux-Rechner.
+
+Falls die Datei nach dem Kopieren nicht direkt per Doppelklick startet,
+öffne ein Terminal in diesem Ordner und gib ein:
+
+    chmod +x kniffel
+    ./kniffel
+
+
+2. Ins Anwendungsmenü installieren (empfohlen)
+----------------------------------------------
+Entpacke "kniffel-linux-x86_64.tar.gz" (oder kopiere den gesamten Ordner)
+auf deinen Linux-Rechner, öffne ein Terminal in dem entpackten Ordner und
+führe aus:
+
+    chmod +x install.sh
+    ./install.sh
+
+Danach erscheint "Kniffel" mit eigenem Würfel-Symbol ganz normal im
+Anwendungs- bzw. Startmenü. Es werden keine Administrator-Rechte benötigt.
+
+Zum späteren Entfernen führe einfach im selben Ordner aus:
+
+    ./uninstall.sh
+
+
+Systemvoraussetzungen
+---------------------
+- 64-Bit-Linux (x86_64), z. B. Ubuntu 22.04 oder neuer, Linux Mint 21+,
+  Debian 12+, Fedora 35+ oder Arch Linux (GLIBC 2.34 oder neuer)
+- Grafische Oberfläche (X11 oder Wayland) mit OpenGL-Unterstützung

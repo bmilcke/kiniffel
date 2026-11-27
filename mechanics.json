@@ -1,0 +1,313 @@
+{
+  "version": 1,
+  "values": [
+    {
+      "name": "dice count",
+      "group": "rules",
+      "value": 5,
+      "unit": "dice",
+      "source": "user request"
+    },
+    {
+      "name": "die faces",
+      "group": "rules",
+      "value": 6,
+      "unit": "faces",
+      "source": "user request"
+    },
+    {
+      "name": "min players",
+      "group": "modes",
+      "value": 1,
+      "unit": "players",
+      "source": "user request"
+    },
+    {
+      "name": "max players",
+      "group": "modes",
+      "value": 4,
+      "unit": "players",
+      "source": "user request"
+    },
+    {
+      "name": "computer player option",
+      "group": "modes",
+      "value": true,
+      "source": "user request"
+    },
+    {
+      "name": "rolls per turn",
+      "group": "rules",
+      "value": 3,
+      "unit": "rolls",
+      "source": "standard Kniffel rules"
+    },
+    {
+      "name": "rounds per game",
+      "group": "rules",
+      "value": 13,
+      "unit": "rounds",
+      "source": "standard Kniffel rules"
+    },
+    {
+      "name": "upper target multiplier",
+      "group": "scoring",
+      "value": 3,
+      "unit": "dice",
+      "source": "user request"
+    },
+    {
+      "name": "linux build target",
+      "group": "display",
+      "value": "x86_64-unknown-linux-gnu",
+      "estimated": true
+    },
+    {
+      "name": "upper bonus threshold",
+      "group": "scoring",
+      "value": 63,
+      "unit": "points",
+      "source": "user request"
+    },
+    {
+      "name": "upper bonus points",
+      "group": "scoring",
+      "value": 35,
+      "unit": "points",
+      "source": "user request"
+    },
+    {
+      "name": "bonusstatus formula",
+      "group": "scoring",
+      "value": "sum(score - 3 * face) for filled upper rows",
+      "source": "user request"
+    },
+    {
+      "name": "full house points",
+      "group": "scoring",
+      "value": 25,
+      "unit": "points",
+      "source": "standard Kniffel rules"
+    },
+    {
+      "name": "small straight points",
+      "group": "scoring",
+      "value": 30,
+      "unit": "points",
+      "source": "standard Kniffel rules"
+    },
+    {
+      "name": "large straight points",
+      "group": "scoring",
+      "value": 40,
+      "unit": "points",
+      "source": "standard Kniffel rules"
+    },
+    {
+      "name": "kniffel points",
+      "group": "scoring",
+      "value": 50,
+      "unit": "points",
+      "source": "standard Kniffel rules"
+    },
+    {
+      "name": "window width",
+      "group": "display",
+      "value": 1280,
+      "unit": "px",
+      "estimated": true
+    },
+    {
+      "name": "window height",
+      "group": "display",
+      "value": 800,
+      "unit": "px",
+      "estimated": true
+    },
+    {
+      "name": "die corner bevel radius",
+      "group": "display",
+      "value": 0.24,
+      "unit": "cube units",
+      "source": "user follow-up request"
+    },
+    {
+      "name": "uniform dark pip radius (1-6)",
+      "group": "display",
+      "value": 0.155,
+      "unit": "cube units",
+      "source": "user follow-up request"
+    },
+    {
+      "name": "roll animation duration",
+      "group": "animation",
+      "value": 0.62,
+      "unit": "s",
+      "estimated": true
+    },
+    {
+      "name": "hold slide duration",
+      "group": "animation",
+      "value": 0.18,
+      "unit": "s",
+      "estimated": true
+    },
+    {
+      "name": "score flash duration",
+      "group": "animation",
+      "value": 0.55,
+      "unit": "s",
+      "estimated": true
+    },
+    {
+      "name": "game over confetti enabled",
+      "group": "animation",
+      "value": true,
+      "source": "user follow-up request"
+    },
+    {
+      "name": "game over confetti duration",
+      "group": "animation",
+      "value": 10,
+      "unit": "s",
+      "source": "user follow-up request"
+    },
+    {
+      "name": "editable player names",
+      "group": "modes",
+      "value": true,
+      "source": "user follow-up request"
+    },
+    {
+      "name": "ai roll delay",
+      "group": "ai",
+      "value": 0.55,
+      "unit": "s",
+      "estimated": true
+    },
+    {
+      "name": "ai hold delay",
+      "group": "ai",
+      "value": 0.55,
+      "unit": "s",
+      "estimated": true
+    },
+    {
+      "name": "ai score delay",
+      "group": "ai",
+      "value": 0.65,
+      "unit": "s",
+      "estimated": true
+    },
+    {
+      "name": "ai upper bonus weight",
+      "group": "ai",
+      "value": 1.35,
+      "estimated": true
+    },
+    {
+      "name": "roll key",
+      "group": "controls",
+      "value": "Space",
+      "estimated": true
+    },
+    {
+      "name": "hold dice keys",
+      "group": "controls",
+      "value": "1-5 or click die",
+      "estimated": true
+    },
+    {
+      "name": "score category control",
+      "group": "controls",
+      "value": "click row or Up/Down + Enter",
+      "estimated": true
+    },
+    {
+      "name": "screenshot frames",
+      "group": "display",
+      "value": 120,
+      "unit": "frames",
+      "source": "task"
+    },
+    {
+      "name": "screenshot output",
+      "group": "display",
+      "value": "PNG",
+      "source": "task"
+    },
+    {
+      "name": "self-test output",
+      "group": "display",
+      "value": "JSON version 1 move/act/hud",
+      "source": "task"
+    },
+    {
+      "name": "kniffel joker extra kniffel",
+      "group": "scoring",
+      "value": true,
+      "source": "standard Kniffel rules"
+    },
+    {
+      "name": "kniffel bonus points extra kniffel",
+      "group": "scoring",
+      "value": 100,
+      "unit": "points",
+      "source": "standard Kniffel rules (official Kniffel-Bonus +100 per extra Kniffel, Kniffel already 50)"
+    },
+    {
+      "name": "bonusstatus counts only filled cells",
+      "group": "scoring",
+      "value": true,
+      "source": "user request"
+    },
+    {
+      "name": "window no focus screenshot",
+      "group": "display",
+      "value": true,
+      "estimated": true
+    },
+    {
+      "name": "enterable-row highlighting",
+      "group": "ui",
+      "value": true,
+      "source": "user request"
+    },
+    {
+      "name": "enterable underlay color",
+      "group": "ui",
+      "value": "rgba(0.30,0.78,0.48,0.24) greenish; value != 0 free rows after each roll",
+      "estimated": true
+    },
+    {
+      "name": "highest-value underlay",
+      "group": "ui",
+      "value": "rgba(0.14,0.72,0.38,0.52) intense + bold font on row with highest enterable value",
+      "source": "user request"
+    },
+    {
+      "name": "highest-value rule",
+      "group": "ui",
+      "value": "max enterable value > 0; ties mark all tied rows; filled rows excluded; PLUS rule1: Chance only if nothing else scores; PLUS rule2: open matching upper preferred over Dreierpasch/Viererpasch when its bonus contribution (count*face-3*face) >= 0",
+      "source": "user request"
+    },
+    {
+      "name": "kniffel bonus extra kniffel counted for highlighting",
+      "group": "ui",
+      "value": false,
+      "source": "cell value only; +100 Kniffel-Bonus shown separately"
+    },
+    {
+      "name": "chance only best when nothing else possible",
+      "group": "ui",
+      "value": true,
+      "source": "user request"
+    },
+    {
+      "name": "upper preferred over pasch when bonus nonnegative",
+      "group": "ui",
+      "value": "matching open upper (count*face-3*face >= 0) preferred over Dreierpasch/Viererpasch",
+      "source": "user request"
+    }
+  ]
+}

@@ -1,0 +1,1213 @@
+mod ai;
+mod confetti;
+mod dice3d;
+mod rules;
+mod ui;
+
+use ai::{choose_best_category, choose_hold_or_score, AiRollDecision};
+use confetti::ConfettiSystem;
+use dice3d::{draw_die_3d, target_rot_for_value, DieVisual};
+use macroquad::prelude::*;
+use rules::{format_par_delta, score_category, Category, Player, PlayerKind};
+use serde::Serialize;
+use std::path::Path;
+use std::time::{SystemTime, UNIX_EPOCH};
+use ui::{
+    draw_button, draw_game_over_backdrop, draw_game_over_overlay, draw_rounded_rect,
+    draw_rounded_rect_lines, draw_rules_overlay, draw_scorecard, draw_setup_panel,
+    draw_smooth_ellipse, draw_table_and_hud, handle_in_game_name_input, handle_setup_text_input,
+    rect_contains, setup_dice_center, Fonts, GameOverAction, Layout, NameEditEvent, NameEditor,
+    SetupState,
+};
+
+#[derive(Debug, Clone)]
+struct CliOptions {
+    screenshot_path: Option<String>,
+    self_test_path: Option<String>,
+    preview_playing: bool,
+    preview_gameover: bool,
+}
+
+fn parse_cli() -> CliOptions {
+    let args: Vec<String> = std::env::args().collect();
+    let mut screenshot_path = None;
+    let mut self_test_path = None;
+    let mut preview_playing = false;
+    let mut preview_gameover = false;
+    let mut i = 1;
+    while i < args.len() {
+        if args[i] == "--screenshot" {
+            if let Some(p) = args.get(i + 1) {
+                screenshot_path = Some(p.clone());
+                i += 1;
+            }
+        } else if let Some(rest) = args[i].strip_prefix("--screenshot=") {
+            screenshot_path = Some(rest.to_string());
+        } else if args[i] == "--self-test" {
+            if let Some(p) = args.get(i + 1) {
+                self_test_path = Some(p.clone());
+                i += 1;
+            }
+        } else if let Some(rest) = args[i].strip_prefix("--self-test=") {
+            self_test_path = Some(rest.to_string());
+        } else if args[i] == "--preview-playing" {
+            preview_playing = true;
+        } else if args[i] == "--preview-gameover" {
+            preview_gameover = true;
+        }
+        i += 1;
+    }
+    CliOptions {
+        screenshot_path,
+        self_test_path,
+        preview_playing,
+        preview_gameover,
+    }
+}
+
+fn window_conf() -> Conf {
+    Conf {
+        window_title: "Kniffel – Würfelspiel mit Bonusstatus".to_string(),
+        window_width: 1280,
+        window_height: 800,
+        high_dpi: true,
+        window_resizable: true,
+        sample_count: 4,
+        ..Default::default()
+    }
+}
+
+struct Rng {
+    state: u64,
+}
+
+impl Rng {
+    fn from_time() -> Self {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos() as u64)
+            .unwrap_or(0x1234_5678_9ABC_DEF0);
+        Self {
+            state: nanos ^ 0x9E37_79B9_7F4A_7C15,
+        }
+    }
+
+    fn seeded(seed: u64) -> Self {
+        Self {
+            state: seed.max(1),
+        }
+    }
+
+    fn next_u64(&mut self) -> u64 {
+        let mut x = self.state;
+        x ^= x >> 12;
+        x ^= x << 25;
+        x ^= x >> 27;
+        self.state = x;
+        x.wrapping_mul(0x2545_F491_4F6C_DD1D)
+    }
+
+    fn die(&mut self) -> u8 {
+        ((self.next_u64() % 6) as u8) + 1
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ScreenMode {
+    Setup,
+    Playing,
+    GameOver { inspect_board: bool },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AiPhase {
+    Idle,
+    WaitingToRoll,
+    WaitingAfterHold,
+    HighlightingCategory(Category),
+}
+
+struct GameState {
+    mode: ScreenMode,
+    setup: SetupState,
+    in_game_name_editor: NameEditor,
+    players: Vec<Player>,
+    active_player: usize,
+    round: usize,
+    rolls_used: u8,
+    dice: [DieVisual; 5],
+    keyboard_cat: Option<Category>,
+    last_scored: Option<(usize, Category, f32)>,
+    ai_phase: AiPhase,
+    ai_timer: f32,
+    show_rules: bool,
+    status_message: String,
+    rng: Rng,
+    idle_time: f32,
+    confetti: ConfettiSystem,
+}
+
+impl GameState {
+    fn new(deterministic_seed: Option<u64>) -> Self {
+        let rng = match deterministic_seed {
+            Some(s) => Rng::seeded(s),
+            None => Rng::from_time(),
+        };
+        let setup = SetupState::default();
+        let players = build_players_from_setup(&setup);
+        let dice = [
+            DieVisual::new(0, 1),
+            DieVisual::new(1, 4),
+            DieVisual::new(2, 4),
+            DieVisual::new(3, 5),
+            DieVisual::new(4, 6),
+        ];
+        Self {
+            mode: ScreenMode::Setup,
+            setup,
+            in_game_name_editor: NameEditor::default(),
+            players,
+            active_player: 0,
+            round: 1,
+            rolls_used: 0,
+            dice,
+            keyboard_cat: None,
+            last_scored: None,
+            ai_phase: AiPhase::Idle,
+            ai_timer: 0.0,
+            show_rules: false,
+            status_message: "Wähle 1–4 Spieler und starte das Spiel.".to_string(),
+            rng,
+            idle_time: 0.0,
+            confetti: ConfettiSystem::new(),
+        }
+    }
+
+    fn sync_preview_players(&mut self) {
+        self.players = build_players_from_setup(&self.setup);
+        self.active_player = 0;
+    }
+
+    fn start_game(&mut self) {
+        if let Some(prev) = self.setup.editor.active_slot {
+            self.setup.normalize_blank_slot(prev);
+        }
+        self.setup.editor.blur();
+        self.in_game_name_editor.blur();
+        self.confetti.clear();
+        self.players = build_players_from_setup(&self.setup);
+        self.active_player = 0;
+        self.round = 1;
+        self.rolls_used = 0;
+        self.keyboard_cat = None;
+        self.last_scored = None;
+        self.show_rules = false;
+        self.mode = ScreenMode::Playing;
+        for (i, d) in self.dice.iter_mut().enumerate() {
+            d.held = false;
+            d.hold_lerp = 0.0;
+            d.is_rolling = false;
+            d.roll_t = 1.0;
+            d.value = ((i as u8) % 6) + 1;
+            d.end_rot = target_rot_for_value(d.value, d.rest_yaw, d.rest_pitch);
+        }
+        self.begin_turn(1.0);
+    }
+
+    fn return_to_setup(&mut self) {
+        self.in_game_name_editor.blur();
+        self.confetti.clear();
+        self.mode = ScreenMode::Setup;
+        self.ai_phase = AiPhase::Idle;
+        self.status_message = "Wähle 1–4 Spieler und starte ein neues Spiel.".to_string();
+    }
+
+    fn enter_game_over(&mut self, sw: f32, sh: f32) {
+        self.in_game_name_editor.blur();
+        self.mode = ScreenMode::GameOver {
+            inspect_board: false,
+        };
+        self.status_message = "Alle 13 Runden gespielt!".to_string();
+        let seed = self.rng.next_u64();
+        self.confetti.trigger(sw, sh, seed);
+    }
+
+    fn begin_turn(&mut self, ai_speed_scale: f32) {
+        self.rolls_used = 0;
+        self.keyboard_cat = None;
+        for d in &mut self.dice {
+            d.held = false;
+        }
+        let p = &self.players[self.active_player];
+        match p.kind {
+            PlayerKind::Human => {
+                self.ai_phase = AiPhase::Idle;
+                self.status_message = format!(
+                    "{} ist am Zug – klicke „Würfeln“ oder drücke [Leertaste].",
+                    p.name
+                );
+            }
+            PlayerKind::Computer => {
+                self.ai_phase = AiPhase::WaitingToRoll;
+                self.ai_timer = 0.55 / ai_speed_scale;
+                self.status_message = format!("{} nimmt den Würfelbecher…", p.name);
+            }
+        }
+    }
+
+    fn dice_values(&self) -> [u8; 5] {
+        [
+            self.dice[0].value,
+            self.dice[1].value,
+            self.dice[2].value,
+            self.dice[3].value,
+            self.dice[4].value,
+        ]
+    }
+
+    fn any_die_rolling(&self) -> bool {
+        self.dice.iter().any(|d| d.is_rolling)
+    }
+
+    fn roll_unheld_dice(&mut self) {
+        if self.rolls_used >= 3 || self.any_die_rolling() {
+            return;
+        }
+        let mut rolled_any = false;
+        for i in 0..5 {
+            if !self.dice[i].held {
+                let v = self.rng.die();
+                let seed = self.rng.next_u64();
+                self.dice[i].trigger_roll(v, i, seed);
+                rolled_any = true;
+            }
+        }
+        if !rolled_any {
+            return;
+        }
+        self.rolls_used += 1;
+        let p = &self.players[self.active_player];
+        if p.kind == PlayerKind::Human {
+            if self.rolls_used < 3 {
+                self.status_message = format!(
+                    "Wurf {} von 3: Würfel anklicken zum Behalten, neu würfeln oder Kategorie wählen.",
+                    self.rolls_used
+                );
+            } else {
+                self.status_message =
+                    "Alle 3 Würfe genutzt – wähle jetzt eine freie Kategorie im Spielblock."
+                        .to_string();
+            }
+        } else {
+            self.status_message = format!("{} würfelt (Wurf {} von 3)…", p.name, self.rolls_used);
+        }
+    }
+
+    fn toggle_hold(&mut self, index: usize) {
+        if index >= 5 || self.rolls_used == 0 || self.rolls_used >= 3 || self.any_die_rolling() {
+            return;
+        }
+        self.dice[index].held = !self.dice[index].held;
+    }
+
+    fn commit_score(&mut self, cat: Category, ai_speed_scale: f32) -> bool {
+        if self.rolls_used == 0 || self.any_die_rolling() {
+            return false;
+        }
+        let pi = self.active_player;
+        if self.players[pi].card.is_filled(cat) {
+            return false;
+        }
+        let dice_vals = self.dice_values();
+        let joker = self.players[pi].card.kniffel_scored_50();
+        let pts = score_category(dice_vals, cat, joker);
+        // Official Kniffel rule: extra Kniffel while Kniffel already scored 50 => +100 Kniffel-Bonus
+        let extra_kniffel = rules::kniffel_extra_bonus(dice_vals, &self.players[pi].card);
+        self.players[pi].card.set(cat, pts);
+        if extra_kniffel > 0 {
+            self.players[pi].card.kniffel_bonus_count += 1;
+            let name = self.players[pi].name.clone();
+            self.status_message = format!(
+                "{}: zusätzlicher Kniffel! +{} Kniffel-Bonus, {} Punkte bei {} eingetragen.",
+                name,
+                rules::KNIFFEL_BONUS_POINTS,
+                pts,
+                cat.label()
+            );
+        }
+        self.last_scored = Some((pi, cat, 0.55));
+        self.ai_phase = AiPhase::Idle;
+
+        // Check if everyone finished all 13 rounds
+        if self.players.iter().all(|p| p.card.is_complete()) {
+            self.enter_game_over(screen_width().max(800.0), screen_height().max(600.0));
+            return true;
+        }
+
+        // Advance to next player
+        self.active_player = (self.active_player + 1) % self.players.len();
+        if self.active_player == 0 {
+            self.round += 1;
+        }
+        self.begin_turn(ai_speed_scale);
+        true
+    }
+
+    fn step_ai(&mut self, dt: f32, speed_scale: f32) {
+        if self.mode != ScreenMode::Playing {
+            return;
+        }
+        if self.players[self.active_player].kind != PlayerKind::Computer {
+            return;
+        }
+        if self.any_die_rolling() {
+            return;
+        }
+
+        self.ai_timer -= dt;
+        if self.ai_timer > 0.0 {
+            return;
+        }
+
+        match self.ai_phase {
+            AiPhase::WaitingToRoll => {
+                self.roll_unheld_dice();
+                self.ai_phase = AiPhase::Idle;
+                self.ai_timer = 0.45 / speed_scale;
+            }
+            AiPhase::Idle => {
+                // Finished a roll — decide whether to hold & reroll or score now
+                let vals = self.dice_values();
+                let card = &self.players[self.active_player].card;
+                match choose_hold_or_score(vals, self.rolls_used, card) {
+                    AiRollDecision::Reroll(hold_flags) => {
+                        let any_unheld = hold_flags.iter().any(|&h| !h);
+                        if any_unheld && self.rolls_used < 3 {
+                            for i in 0..5 {
+                                self.dice[i].held = hold_flags[i];
+                            }
+                            let kept_count = hold_flags.iter().filter(|&&h| h).count();
+                            let name = &self.players[self.active_player].name;
+                            self.status_message = if kept_count > 0 {
+                                format!("{} behält {} Würfel und würfelt neu…", name, kept_count)
+                            } else {
+                                format!("{} würfelt alle 5 Würfel neu…", name)
+                            };
+                            self.ai_phase = AiPhase::WaitingAfterHold;
+                            self.ai_timer = 0.55 / speed_scale;
+                        } else {
+                            let cat = choose_best_category(vals, card);
+                            self.enter_ai_highlight(cat, speed_scale);
+                        }
+                    }
+                    AiRollDecision::ScoreNow(cat) => {
+                        self.enter_ai_highlight(cat, speed_scale);
+                    }
+                }
+            }
+            AiPhase::WaitingAfterHold => {
+                self.roll_unheld_dice();
+                self.ai_phase = AiPhase::Idle;
+                self.ai_timer = 0.45 / speed_scale;
+            }
+            AiPhase::HighlightingCategory(cat) => {
+                self.commit_score(cat, speed_scale);
+            }
+        }
+    }
+
+    fn enter_ai_highlight(&mut self, cat: Category, speed_scale: f32) {
+        let vals = self.dice_values();
+        let p = &self.players[self.active_player];
+        let pts = score_category(vals, cat, p.card.kniffel_scored_50());
+        self.status_message = format!("{} trägt {} Punkte bei {} ein.", p.name, pts, cat.label());
+        self.ai_phase = AiPhase::HighlightingCategory(cat);
+        self.ai_timer = 0.65 / speed_scale;
+    }
+
+    fn cycle_keyboard_category(&mut self, dir: i32) {
+        let card = &self.players[self.active_player].card;
+        let open: Vec<Category> = Category::ALL
+            .iter()
+            .copied()
+            .filter(|&c| !card.is_filled(c))
+            .collect();
+        if open.is_empty() {
+            self.keyboard_cat = None;
+            return;
+        }
+        let next = match self.keyboard_cat.and_then(|c| open.iter().position(|&o| o == c)) {
+            Some(pos) => {
+                let len = open.len() as i32;
+                let idx = (pos as i32 + dir).rem_euclid(len) as usize;
+                open[idx]
+            }
+            None => {
+                if dir >= 0 {
+                    open[0]
+                } else {
+                    *open.last().unwrap()
+                }
+            }
+        };
+        self.keyboard_cat = Some(next);
+    }
+}
+
+fn build_players_from_setup(setup: &SetupState) -> Vec<Player> {
+    let mut players = Vec::with_capacity(setup.player_count);
+    for i in 0..setup.player_count {
+        let raw_name = setup.slots[i].name.trim();
+        let name = if raw_name.is_empty() {
+            match setup.slots[i].kind {
+                PlayerKind::Human => format!("Spieler {}", i + 1),
+                PlayerKind::Computer => format!("Computer {}", i + 1),
+            }
+        } else {
+            raw_name.to_string()
+        };
+        players.push(Player::new(name, setup.slots[i].kind, i));
+    }
+    players
+}
+
+#[derive(Serialize)]
+struct SelfTestStep {
+    step: String,
+    passed: bool,
+    detail: String,
+}
+
+#[derive(Serialize)]
+struct SelfTestReport {
+    version: u32,
+    steps: Vec<SelfTestStep>,
+}
+
+struct SelfTestDriver {
+    output_path: String,
+    stage: u8,
+    timer: f32,
+    move_passed: bool,
+    move_detail: String,
+    act_passed: bool,
+    act_detail: String,
+    hud_passed: bool,
+    hud_detail: String,
+    saved_held_values: [u8; 2],
+    human_scored_cat: Option<Category>,
+    human_bonus_status: i32,
+    frames: u32,
+}
+
+impl SelfTestDriver {
+    fn new(output_path: String) -> Self {
+        Self {
+            output_path,
+            stage: 0,
+            timer: 0.0,
+            move_passed: false,
+            move_detail: String::new(),
+            act_passed: false,
+            act_detail: String::new(),
+            hud_passed: false,
+            hud_detail: String::new(),
+            saved_held_values: [0, 0],
+            human_scored_cat: None,
+            human_bonus_status: 0,
+            frames: 0,
+        }
+    }
+
+    fn tick(&mut self, game: &mut GameState, dt: f32, hud_ok: bool) -> bool {
+        self.frames += 1;
+        self.timer += dt;
+        const AI_SPEED: f32 = 3.2;
+
+        match self.stage {
+            0 => {
+                // Start from Setup screen just like a player: 2 players (Human with custom name + Computer)
+                if self.frames >= 8 {
+                    game.setup.player_count = 2;
+                    game.setup.slots[0].kind = PlayerKind::Human;
+                    game.setup.slots[0].name = "Anna".to_string();
+                    game.setup.slots[1].kind = PlayerKind::Computer;
+                    game.start_game();
+                    self.stage = 1;
+                    self.timer = 0.0;
+                }
+            }
+            1 => {
+                // Human triggers Roll 1
+                if self.timer >= 0.12 {
+                    game.roll_unheld_dice();
+                    self.stage = 2;
+                    self.timer = 0.0;
+                }
+            }
+            2 => {
+                // Wait for 3D dice roll animation to settle, then hold dice 0 and 2 and move category cursor
+                if !game.any_die_rolling() && self.timer >= 0.10 {
+                    game.toggle_hold(0);
+                    game.toggle_hold(2);
+                    self.saved_held_values = [game.dice[0].value, game.dice[2].value];
+                    game.cycle_keyboard_category(1);
+                    game.cycle_keyboard_category(1);
+                    self.stage = 3;
+                    self.timer = 0.0;
+                }
+            }
+            3 => {
+                // Allow dice hold lerp to move dice into the Behalten rail, then verify movement & trigger Roll 2
+                if self.timer >= 0.30 {
+                    let moved_0 = game.dice[0].held && game.dice[0].hold_lerp > 0.7;
+                    let moved_2 = game.dice[2].held && game.dice[2].hold_lerp > 0.7;
+                    let cat_nav = game.keyboard_cat.is_some();
+                    self.move_passed = moved_0 && moved_2 && cat_nav;
+                    self.move_detail = format!(
+                        "held dice 1 & 3 moved into Behalten rail (lerp {:.2}, {:.2}); keyboard category cursor selected {:?}",
+                        game.dice[0].hold_lerp, game.dice[2].hold_lerp, game.keyboard_cat
+                    );
+                    game.roll_unheld_dice();
+                    self.stage = 4;
+                    self.timer = 0.0;
+                }
+            }
+            4 => {
+                // Wait for Roll 2 to settle, verify held dice kept values, then score Vierer (upper category) to verify Bonusstatus
+                if !game.any_die_rolling() && self.timer >= 0.12 {
+                    let held_preserved = game.dice[0].value == self.saved_held_values[0]
+                        && game.dice[2].value == self.saved_held_values[1];
+                    let cat = Category::Vierer;
+                    let expected_pts = score_category(game.dice_values(), cat, false);
+                    let expected_delta = (expected_pts as i32) - 12;
+                    let committed = game.commit_score(cat, AI_SPEED);
+                    let actual_status = game.players[0].card.bonus_status();
+                    self.human_scored_cat = Some(cat);
+                    self.human_bonus_status = actual_status;
+                    if !held_preserved || !committed || actual_status != expected_delta {
+                        self.act_passed = false;
+                        self.act_detail = format!(
+                            "human roll/score mismatch: held_preserved={}, committed={}, bonus_status={} vs expected {}",
+                            held_preserved, committed, actual_status, expected_delta
+                        );
+                    }
+                    self.stage = 5;
+                    self.timer = 0.0;
+                }
+            }
+            5 => {
+                // Watch Computer player complete its full turn and hand control back to Player 1 in Round 2
+                game.step_ai(dt, AI_SPEED);
+                if game.active_player == 0 && game.round == 2 {
+                    let cpu_filled = game.players[1].card.filled_count();
+                    let cpu_total = game.players[1].card.grand_total();
+                    let human_pts = game.players[0]
+                        .card
+                        .get(self.human_scored_cat.unwrap_or(Category::Vierer))
+                        .unwrap_or(0);
+                    let bonus_ok = self.human_bonus_status == (human_pts as i32 - 12);
+                    let custom_name_ok = game.players[0].name == "Anna";
+                    // Verify end-of-game confetti trigger activates cleanly and stops after 10 seconds
+                    let sw_test = screen_width().max(800.0);
+                    let sh_test = screen_height().max(600.0);
+                    game.confetti.trigger(sw_test, sh_test, 42);
+                    let confetti_started = game.confetti.is_active();
+                    for _ in 0..205 {
+                        game.confetti.update(0.05, sw_test, sh_test);
+                    }
+                    let confetti_stopped = !game.confetti.is_active();
+                    let confetti_ok = confetti_started && confetti_stopped;
+                    game.confetti.clear();
+                    self.act_passed = cpu_filled == 1 && bonus_ok && custom_name_ok && confetti_ok;
+                    self.act_detail = format!(
+                        "custom name '{}', rolled 2x, scored Vierer={} pts (Bonusstatus {}), Computer 2 completed turn (1 category, {} pts) to Round 2, confetti stops after 10s",
+                        game.players[0].name,
+                        human_pts,
+                        format_par_delta(self.human_bonus_status),
+                        cpu_total
+                    );
+                    self.hud_passed = hud_ok
+                        && game.dice.iter().all(|d| d.last_rect.w > 20.0 && d.last_rect.h > 20.0);
+                    self.hud_detail = format!(
+                        "drawn 5 3D dice, active player banner, Bonusstatus ({}), roll counter, and 13-category scorecard for {} players",
+                        format_par_delta(self.human_bonus_status),
+                        game.players.len()
+                    );
+                    self.write_report();
+                    return true;
+                } else if self.timer > 12.0 {
+                    // Safety timeout so self-test always exits cleanly
+                    self.act_passed = false;
+                    self.act_detail = "Computer player turn timed out".to_string();
+                    self.hud_passed = hud_ok;
+                    self.hud_detail = "HUD rendered before timeout".to_string();
+                    self.write_report();
+                    return true;
+                }
+            }
+            _ => return true,
+        }
+
+        false
+    }
+
+    fn write_report(&self) {
+        let report = SelfTestReport {
+            version: 1,
+            steps: vec![
+                SelfTestStep {
+                    step: "move".to_string(),
+                    passed: self.move_passed,
+                    detail: self.move_detail.clone(),
+                },
+                SelfTestStep {
+                    step: "act".to_string(),
+                    passed: self.act_passed,
+                    detail: self.act_detail.clone(),
+                },
+                SelfTestStep {
+                    step: "hud".to_string(),
+                    passed: self.hud_passed,
+                    detail: self.hud_detail.clone(),
+                },
+            ],
+        };
+        if let Some(parent) = Path::new(&self.output_path).parent() {
+            if !parent.as_os_str().is_empty() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+        }
+        if let Ok(json) = serde_json::to_string_pretty(&report) {
+            let _ = std::fs::write(&self.output_path, json);
+        }
+    }
+}
+
+fn save_screenshot_png(path: &str) {
+    if let Some(parent) = Path::new(path).parent() {
+        if !parent.as_os_str().is_empty() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+    }
+    let img = get_screen_data();
+    img.export_png(path);
+}
+
+#[macroquad::main(window_conf)]
+async fn main() {
+    let cli = parse_cli();
+    let fonts = Fonts::load();
+    let deterministic = if cli.self_test_path.is_some() {
+        Some(0xC0FF_EE42_1337_55AA)
+    } else {
+        None
+    };
+
+    let mut game = GameState::new(deterministic);
+
+    // Optional visual-inspection preview modes (only when explicitly passed via CLI)
+    if cli.preview_playing {
+        game.setup.player_count = 2;
+        game.setup.slots[0].name = "Anna".into();
+        game.setup.slots[1].name = "Max (KI)".into();
+        game.start_game();
+        game.players[0].card.set(Category::Vierer, 16);
+        game.players[0].card.set(Category::Fuenfer, 10);
+        game.players[1].card.set(Category::Sechser, 18);
+        game.players[1].card.set(Category::FullHouse, 25);
+        game.round = 3;
+        game.rolls_used = 1;
+        let preview_vals = [1u8, 4, 4, 5, 6];
+        for (i, &v) in preview_vals.iter().enumerate() {
+            game.dice[i].value = v;
+            game.dice[i].end_rot = target_rot_for_value(v, game.dice[i].rest_yaw, game.dice[i].rest_pitch);
+            game.dice[i].held = i == 1 || i == 2;
+            game.dice[i].hold_lerp = if game.dice[i].held { 1.0 } else { 0.0 };
+        }
+    } else if cli.preview_gameover {
+        game.setup.player_count = 3;
+        game.setup.slots[0].name = "Anna".into();
+        game.setup.slots[1].name = "Computer 2".into();
+        game.setup.slots[2].name = "Lukas".into();
+        game.start_game();
+        let sample_scores: [[u32; 13]; 3] = [
+            [3, 6, 9, 16, 15, 18, 22, 24, 25, 30, 40, 50, 24],
+            [2, 6, 9, 12, 15, 18, 20, 18, 25, 30, 40, 0, 21],
+            [3, 4, 9, 16, 10, 18, 19, 0, 25, 30, 0, 50, 19],
+        ];
+        for (pi, sc) in sample_scores.iter().enumerate() {
+            for (ci, &pts) in sc.iter().enumerate() {
+                game.players[pi].card.set(Category::ALL[ci], pts);
+            }
+        }
+        game.enter_game_over(1280.0, 800.0);
+    }
+
+    let mut self_test = cli.self_test_path.clone().map(SelfTestDriver::new);
+    let mut frame_count: u32 = 0;
+
+    loop {
+        let dt = get_frame_time().clamp(0.001, 0.05);
+        game.idle_time += dt;
+        frame_count += 1;
+
+        let sw = screen_width();
+        let sh = screen_height();
+        let layout = Layout::compute(sw, sh);
+        let mouse: Vec2 = mouse_position().into();
+        let mouse_clicked = is_mouse_button_pressed(MouseButton::Left) && self_test.is_none();
+
+        // Update animations
+        for d in &mut game.dice {
+            d.update(dt);
+        }
+        if let Some((_, _, ref mut t)) = game.last_scored {
+            *t = (*t - dt).max(0.0);
+        }
+        game.confetti.update(dt, sw, sh);
+
+        let mut setup_name_event = NameEditEvent::None;
+        let mut in_game_name_event = NameEditEvent::None;
+
+        if game.mode == ScreenMode::Setup {
+            if self_test.is_none() && !game.show_rules {
+                setup_name_event = handle_setup_text_input(&mut game.setup, dt);
+            }
+        } else if game.mode == ScreenMode::Playing {
+            if self_test.is_none() && !game.show_rules {
+                in_game_name_event = handle_in_game_name_input(
+                    &mut game.in_game_name_editor,
+                    &mut game.players,
+                    &mut game.setup,
+                    dt,
+                );
+            }
+        } else {
+            // Drain stray character input on non-editable overlays
+            while get_char_pressed().is_some() {}
+        }
+
+        let is_editing_in_game_name =
+            game.in_game_name_editor.is_editing() || in_game_name_event == NameEditEvent::Confirmed;
+
+        // Advance Computer AI in normal play (self-test ticks AI itself with accelerated speed)
+        if self_test.is_none() && !game.show_rules {
+            game.step_ai(dt, 1.0);
+        }
+
+        let is_playing = game.mode == ScreenMode::Playing;
+        let active_is_human =
+            is_playing && game.players[game.active_player].kind == PlayerKind::Human;
+        let can_interact_dice = active_is_human
+            && !game.show_rules
+            && !is_editing_in_game_name
+            && game.rolls_used > 0
+            && game.rolls_used < 3
+            && !game.any_die_rolling();
+        let can_score_now = active_is_human
+            && !game.show_rules
+            && !is_editing_in_game_name
+            && game.rolls_used > 0
+            && !game.any_die_rolling();
+        let can_roll_now = active_is_human
+            && !game.show_rules
+            && !is_editing_in_game_name
+            && game.rolls_used < 3
+            && !game.any_die_rolling()
+            && game.dice.iter().any(|d| !d.held);
+
+        let ai_preview_cat = match game.ai_phase {
+            AiPhase::HighlightingCategory(cat) => Some(cat),
+            _ => None,
+        };
+
+        // First draw scorecard to know if hovering an upper category previews Bonusstatus
+        let dice_vals = game.dice_values();
+
+        let mut quick_preview_bonus: Option<i32> = None;
+        if can_score_now {
+            if let Some(cat) = game.keyboard_cat {
+                if cat.is_upper() && !game.players[game.active_player].card.is_filled(cat) {
+                    let pts = score_category(
+                        dice_vals,
+                        cat,
+                        game.players[game.active_player].card.kniffel_scored_50(),
+                    );
+                    if let Some(d) = rules::Scorecard::preview_par_delta(cat, pts) {
+                        quick_preview_bonus =
+                            Some(game.players[game.active_player].card.bonus_status() + d);
+                    }
+                }
+            }
+        }
+
+        let mut hover_new = false;
+        let hover_rules;
+
+        if game.mode == ScreenMode::Setup {
+            // Draw warm tabletop backdrop & left card frame, then Setup panel & live 3D showcase dice
+            clear_background(Color::new(0.11, 0.14, 0.13, 1.0));
+            draw_smooth_ellipse(
+                sw * 0.5,
+                sh * 0.35,
+                sw * 0.68,
+                sh * 0.55,
+                Color::new(0.14, 0.19, 0.17, 0.48),
+            );
+            let lp = layout.left_panel;
+            draw_rounded_rect(lp.x, lp.y, lp.w, lp.h, 16.0, Color::new(0.14, 0.19, 0.17, 0.96));
+            draw_rounded_rect_lines(lp.x, lp.y, lp.w, lp.h, 16.0, 1.5, Color::new(0.32, 0.42, 0.36, 0.5));
+            fonts.draw("KNIFFEL", lp.x + 18.0, lp.y + 34.0, 26.0, Color::new(0.97, 0.89, 0.65, 1.0), true);
+            hover_rules = draw_button(
+                &fonts,
+                layout.rules_btn,
+                "Regeln",
+                14.0,
+                Color::new(0.24, 0.30, 0.28, 1.0),
+                Color::new(0.32, 0.40, 0.37, 1.0),
+                Color::new(0.94, 0.95, 0.92, 1.0),
+                true,
+                mouse,
+            );
+
+            let clicked_start = draw_setup_panel(
+                &fonts,
+                &layout,
+                &mut game.setup,
+                mouse,
+                mouse_clicked && !game.show_rules,
+            );
+            game.sync_preview_players();
+
+            // Showcase 5 gently animated 3D rounded dice in the felt tray beneath the setup card
+            let showcase_values = [1u8, 4, 4, 5, 6];
+            let die_r = (layout.dice_size * 0.86).clamp(22.0, 32.0);
+            for (i, &val) in showcase_values.iter().enumerate() {
+                let c = setup_dice_center(&layout, i);
+                let wave = (game.idle_time * 1.3 + i as f32 * 0.95).sin();
+                let base_yaw = ((i as f32) - 2.0) * 0.14;
+                let rot = target_rot_for_value(val, base_yaw + wave * 0.16, 0.28 + wave.abs() * 0.08);
+                let lift = (wave * 0.5 + 0.5) * 0.12;
+                let rect = draw_die_3d(c, die_r, rot, lift, i == 1 || i == 2, false, false, false);
+                game.dice[i].last_rect = rect;
+            }
+
+            // Keyboard Enter starts game ONLY when not editing (and not just confirmed) a player name
+            let enter_start = self_test.is_none()
+                && !game.show_rules
+                && !game.setup.editor.is_editing()
+                && setup_name_event != NameEditEvent::Confirmed
+                && (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter));
+            if clicked_start || enter_start {
+                game.start_game();
+            }
+        } else {
+            let (hn, hr) = draw_table_and_hud(
+                &fonts,
+                &layout,
+                &game.players[game.active_player],
+                game.round,
+                game.rolls_used,
+                &game.status_message,
+                quick_preview_bonus,
+                mouse,
+                is_playing,
+            );
+            hover_new = hn;
+            hover_rules = hr;
+
+            // Draw the 5 genuine 3D rounded dice (smoothly interpolating between arena & Behalten rail)
+            let mut hovered_die: Option<usize> = None;
+            for i in 0..5 {
+                let arena_pos = layout.die_arena_center(i);
+                let hold_pos = layout.die_hold_center(i);
+                let mut pos = arena_pos.lerp(hold_pos, game.dice[i].hold_lerp);
+
+                // During roll, scatter slightly from tossed start position back to arena center
+                if game.dice[i].is_rolling {
+                    let remain = (1.0 - game.dice[i].roll_t).powi(2);
+                    pos += game.dice[i].scatter_start * remain;
+                }
+
+                let lift = game.dice[i].bounce_height();
+                let rot = game.dice[i].current_rot();
+                let hit_estimate = Rect::new(
+                    pos.x - layout.dice_size * 1.25,
+                    pos.y - layout.dice_size * 1.25,
+                    layout.dice_size * 2.5,
+                    layout.dice_size * 2.5,
+                );
+                let is_hov = can_interact_dice && rect_contains(hit_estimate, mouse);
+                if is_hov {
+                    hovered_die = Some(i);
+                }
+
+                let rect = draw_die_3d(
+                    pos,
+                    layout.dice_size,
+                    rot,
+                    lift,
+                    game.dice[i].held,
+                    is_hov,
+                    can_interact_dice,
+                    game.rolls_used == 0,
+                );
+                game.dice[i].last_rect = rect;
+
+                // Crisp small badge on held dice or numbered hotkey hint
+                if game.dice[i].held {
+                    fonts.draw_centered(
+                        "GEHALTEN",
+                        pos.x,
+                        pos.y + layout.dice_size * 1.22,
+                        10.5,
+                        Color::new(0.98, 0.85, 0.36, 0.95),
+                        true,
+                    );
+                } else if game.rolls_used > 0 && !game.dice[i].is_rolling {
+                    fonts.draw_centered(
+                        &format!("[{}]", i + 1),
+                        pos.x,
+                        pos.y + layout.dice_size * 1.25,
+                        11.0,
+                        Color::new(0.76, 0.90, 0.82, 0.65),
+                        false,
+                    );
+                }
+            }
+
+            if mouse_clicked && !game.show_rules {
+                if let Some(di) = hovered_die {
+                    game.toggle_hold(di);
+                }
+            }
+
+            // Roll button
+            let roll_label = if game.mode != ScreenMode::Playing {
+                "Partie beendet".to_string()
+            } else if !active_is_human {
+                format!("{} spielt…", game.players[game.active_player].name)
+            } else if game.rolls_used == 0 {
+                "Würfeln  [Leertaste]".to_string()
+            } else if game.rolls_used < 3 {
+                let left = 3 - game.rolls_used;
+                if game.dice.iter().all(|d| d.held) {
+                    "Alle Würfel gehalten".to_string()
+                } else {
+                    format!("Neu würfeln (noch {})", left)
+                }
+            } else {
+                "Kategorie im Spielblock wählen".to_string()
+            };
+
+            let hover_roll = draw_button(
+                &fonts,
+                layout.roll_button,
+                &roll_label,
+                17.5,
+                Color::new(0.84, 0.62, 0.16, 1.0),
+                Color::new(0.94, 0.72, 0.22, 1.0),
+                Color::new(0.11, 0.10, 0.08, 1.0),
+                can_roll_now,
+                mouse,
+            );
+            if hover_roll && mouse_clicked && can_roll_now {
+                game.roll_unheld_dice();
+            }
+
+            // Game Over inspect banner button so user can re-open podium overlay
+            if let ScreenMode::GameOver { inspect_board: true } = game.mode {
+                let back_btn = Rect::new(
+                    layout.left_panel.x + (layout.left_panel.w - 230.0) * 0.5,
+                    layout.roll_button.y,
+                    230.0,
+                    50.0,
+                );
+                if draw_button(
+                    &fonts,
+                    back_btn,
+                    "Siegerehrung anzeigen",
+                    16.0,
+                    Color::new(0.14, 0.52, 0.32, 1.0),
+                    Color::new(0.18, 0.62, 0.38, 1.0),
+                    WHITE,
+                    true,
+                    mouse,
+                ) && mouse_clicked
+                {
+                    game.mode = ScreenMode::GameOver {
+                        inspect_board: false,
+                    };
+                }
+            }
+        }
+
+        // Draw the full Kniffel Scorecard on the right panel (visible in ALL modes!)
+        let allow_header_rename = game.mode == ScreenMode::Playing && !game.show_rules;
+        let sc_out = draw_scorecard(
+            &fonts,
+            &layout,
+            &game.players,
+            game.active_player,
+            dice_vals,
+            can_score_now,
+            game.keyboard_cat,
+            ai_preview_cat,
+            game.last_scored,
+            allow_header_rename,
+            if allow_header_rename {
+                Some(&game.in_game_name_editor)
+            } else {
+                None
+            },
+            mouse,
+            mouse_clicked && !game.show_rules,
+        );
+
+        // Handle inline player name clicking on the Scorecard header during gameplay
+        if allow_header_rename {
+            if let Some(pi) = sc_out.clicked_player_header {
+                if let Some(prev) = game.in_game_name_editor.active_slot {
+                    if prev != pi && game.players[prev].name.trim().is_empty() {
+                        game.players[prev].name = game.setup.default_name_for(prev);
+                        if prev < 4 {
+                            game.setup.slots[prev].name = game.players[prev].name.clone();
+                        }
+                    }
+                }
+                game.in_game_name_editor.focus(pi);
+            } else if mouse_clicked && game.in_game_name_editor.is_editing() {
+                if let Some(prev) = game.in_game_name_editor.active_slot {
+                    if game.players[prev].name.trim().is_empty() {
+                        game.players[prev].name = game.setup.default_name_for(prev);
+                    } else {
+                        game.players[prev].name = game.players[prev].name.trim().to_string();
+                    }
+                    if prev < 4 {
+                        game.setup.slots[prev].name = game.players[prev].name.clone();
+                    }
+                }
+                game.in_game_name_editor.blur();
+            }
+        }
+
+        // If hovering over an upper category on the scorecard, keep left Bonusstatus pill synced on next frame
+        if let Some(cat) = sc_out.hovered_category {
+            game.keyboard_cat = Some(cat);
+        }
+
+        if let Some(cat) = sc_out.clicked_category {
+            game.commit_score(cat, 1.0);
+        }
+
+        // Top utility button clicks
+        if mouse_clicked && !game.show_rules {
+            if hover_new {
+                game.return_to_setup();
+            } else if hover_rules {
+                game.in_game_name_editor.blur();
+                game.show_rules = true;
+            }
+        }
+
+        // Keyboard shortcuts during gameplay (suppressed while typing a player name)
+        if self_test.is_none()
+            && !game.show_rules
+            && game.mode == ScreenMode::Playing
+            && !is_editing_in_game_name
+        {
+            if is_key_pressed(KeyCode::Space) && can_roll_now {
+                game.roll_unheld_dice();
+            }
+            if can_interact_dice {
+                if is_key_pressed(KeyCode::Key1) {
+                    game.toggle_hold(0);
+                }
+                if is_key_pressed(KeyCode::Key2) {
+                    game.toggle_hold(1);
+                }
+                if is_key_pressed(KeyCode::Key3) {
+                    game.toggle_hold(2);
+                }
+                if is_key_pressed(KeyCode::Key4) {
+                    game.toggle_hold(3);
+                }
+                if is_key_pressed(KeyCode::Key5) {
+                    game.toggle_hold(4);
+                }
+            }
+            if can_score_now {
+                if is_key_pressed(KeyCode::Down) {
+                    game.cycle_keyboard_category(1);
+                }
+                if is_key_pressed(KeyCode::Up) {
+                    game.cycle_keyboard_category(-1);
+                }
+                if is_key_pressed(KeyCode::Enter) {
+                    if let Some(cat) = game.keyboard_cat {
+                        game.commit_score(cat, 1.0);
+                    }
+                }
+            }
+            if is_key_pressed(KeyCode::R) {
+                game.show_rules = true;
+            }
+            if is_key_pressed(KeyCode::N) {
+                game.return_to_setup();
+            }
+        } else if self_test.is_none() && game.show_rules && is_key_pressed(KeyCode::Escape) {
+            game.show_rules = false;
+        }
+
+        // Overlays (Game Over with layered confetti celebration, and Rules)
+        match game.mode {
+            ScreenMode::GameOver { inspect_board: false } => {
+                draw_game_over_backdrop(sw, sh);
+                game.confetti.draw_layer(false);
+                let action = draw_game_over_overlay(&fonts, sw, sh, &game.players, mouse, mouse_clicked);
+                game.confetti.draw_layer(true);
+                match action {
+                    GameOverAction::PlayAgain => game.start_game(),
+                    GameOverAction::NewSetup => game.return_to_setup(),
+                    GameOverAction::InspectBoard => {
+                        game.mode = ScreenMode::GameOver {
+                            inspect_board: true,
+                        };
+                    }
+                    GameOverAction::None => {}
+                }
+            }
+            ScreenMode::GameOver { inspect_board: true } => {
+                // Keep festive gentle confetti drifting while inspecting the final scorecard
+                game.confetti.draw_layer(false);
+                game.confetti.draw_layer(true);
+            }
+            _ => {}
+        }
+
+        if game.show_rules {
+            if draw_rules_overlay(&fonts, sw, sh, mouse, mouse_clicked) {
+                game.show_rules = false;
+            }
+        }
+
+        // Automated --self-test driver
+        if let Some(ref mut driver) = self_test {
+            if driver.tick(&mut game, dt, sc_out.hud_bounds_valid) {
+                next_frame().await;
+                std::process::exit(0);
+            }
+        }
+
+        // Automated --screenshot capture after 120 rendered frames
+        if let Some(ref shot_path) = cli.screenshot_path {
+            if frame_count >= 120 {
+                save_screenshot_png(shot_path);
+                std::process::exit(0);
+            }
+        }
+
+        next_frame().await;
+    }
+}
