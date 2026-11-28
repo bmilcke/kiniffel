@@ -163,7 +163,7 @@
       "name": "game over confetti enabled",
       "group": "animation",
       "value": true,
-      "source": "user follow-up request"
+      "source": "user follow-up request; restricted: never for computer players"
     },
     {
       "name": "game over confetti duration",
@@ -308,6 +308,18 @@
       "group": "ui",
       "value": "matching open upper (count*face-3*face >= 0) preferred over Dreierpasch/Viererpasch",
       "source": "user request"
+    },
+    {
+      "name": "confetti not for computer players",
+      "group": "animation",
+      "value": true,
+      "source": "user follow-up request: 'das Konfetti am Ende soll nicht bei Computer-Playern kommen'; reading estimated"
+    },
+    {
+      "name": "confetti trigger rule",
+      "group": "animation",
+      "value": "end-of-game confetti only when at least one human shares top score; none when a computer wins strictly or in computer-only games",
+      "source": "user follow-up request; reading estimated"
     }
   ]
 }

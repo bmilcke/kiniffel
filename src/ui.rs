@@ -8,27 +8,43 @@ pub struct Fonts {
 
 impl Fonts {
     pub fn load() -> Self {
-        let regular_candidates = [
-            "/System/Library/Fonts/Supplemental/Arial.ttf",
-            "/System/Library/Fonts/Supplemental/Trebuchet MS.ttf",
-            "/System/Library/Fonts/Supplemental/Verdana.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-            "C:\\Windows\\Fonts\\segoeui.ttf",
-            "C:\\Windows\\Fonts\\arial.ttf",
-        ];
-        let bold_candidates = [
-            "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
-            "/System/Library/Fonts/Supplemental/Trebuchet MS Bold.ttf",
-            "/System/Library/Fonts/Supplemental/Verdana Bold.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-            "C:\\Windows\\Fonts\\segoeuib.ttf",
-            "C:\\Windows\\Fonts\\arialbd.ttf",
-        ];
+        // Eingebackene Schrift (DejaVu Sans, mit Umlauten ä ö ü Ä Ö Ü ß) –
+        // funktioniert auf macOS, Windows UND Linux, unabhängig von Systemschriften.
+        let bundled_regular: &[u8] = include_bytes!("../assets/fonts/DejaVuSans.ttf");
+        let bundled_bold: &[u8] = include_bytes!("../assets/fonts/DejaVuSans-Bold.ttf");
 
-        let regular = load_first_font(&regular_candidates);
-        let bold = load_first_font(&bold_candidates).or_else(|| regular.clone());
+        let regular = load_ttf_font_from_bytes(bundled_regular)
+            .ok()
+            .or_else(|| {
+                let regular_candidates = [
+                    "/System/Library/Fonts/Supplemental/Arial.ttf",
+                    "/System/Library/Fonts/Supplemental/Trebuchet MS.ttf",
+                    "/System/Library/Fonts/Supplemental/Verdana.ttf",
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                    "/usr/share/fonts/TTF/DejaVuSans.ttf",
+                    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+                    "/usr/share/fonts/TTF/LiberationSans-Regular.ttf",
+                    "C:\\Windows\\Fonts\\segoeui.ttf",
+                    "C:\\Windows\\Fonts\\arial.ttf",
+                ];
+                load_first_font(&regular_candidates)
+            });
+
+        let bold = load_ttf_font_from_bytes(bundled_bold).ok().or_else(|| {
+            let bold_candidates = [
+                "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+                "/System/Library/Fonts/Supplemental/Trebuchet MS Bold.ttf",
+                "/System/Library/Fonts/Supplemental/Verdana Bold.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+                "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+                "/usr/share/fonts/TTF/LiberationSans-Bold.ttf",
+                "C:\\Windows\\Fonts\\segoeuib.ttf",
+                "C:\\Windows\\Fonts\\arialbd.ttf",
+            ];
+            load_first_font(&bold_candidates)
+        }).or_else(|| regular.clone());
+
         Self { regular, bold }
     }
 

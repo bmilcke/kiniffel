@@ -36,6 +36,7 @@ This game is built from the user's request for a classic German Kniffel (Yahtzee
 - **Die hold slide duration**: `0.18` s smooth lerp between roll zone and hold rail (estimated)
 - **Score flash duration**: `0.55` s highlight on newly scored cell (estimated)
 - **Game Over confetti burst**: `176` opening confetti pieces (left/right cannons + top cascade) plus secondary pop at `0.62` s and continuous `22` pieces/s gentle flutter until `6.5` s (capped at `230` active pieces), smoothly fading out over the final `1.2` s and stopping completely at `10.0` s (source: user follow-up request).
+- **Confetti NOT for computer players** (user follow-up): end-of-game confetti fires only when at least one **human** player shares the top score (`grand_total`). It does **not** fire when a computer player wins strictly, nor in a computer-only game. Human+computer tie for first → confetti fires (a human shares the top score). Implemented in `GameState::confetti_allowed`; verified in `--self-test` (`confetti_rule_check`) and unit logic. Exact reading of "nicht bei Computer-Playern" is estimated (no original evidence; not asked synchronously); chosen reading = confetti never appears *for* computer players, still shown for human winners.
 - **Computer AI roll delay**: `0.55` s before rolling (estimated)
 - **Computer AI hold preview delay**: `0.55` s displaying held dice before next roll (estimated)
 - **Computer AI score commit delay**: `0.65` s highlighting chosen category before committing (estimated)

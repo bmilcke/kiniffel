@@ -228,8 +228,25 @@ impl GameState {
             inspect_board: false,
         };
         self.status_message = "Alle 13 Runden gespielt!".to_string();
-        let seed = self.rng.next_u64();
-        self.confetti.trigger(sw, sh, seed);
+        // Konfetti am Ende nur für Menschen – nicht für Computer-Spieler.
+        // Auslösen, wenn ein menschlicher Spieler (allein oder gleichauf) vorne liegt.
+        if self.confetti_allowed() {
+            let seed = self.rng.next_u64();
+            self.confetti.trigger(sw, sh, seed);
+        } else {
+            self.confetti.clear();
+        }
+    }
+
+    /// Whether end-of-game confetti may fire.
+    /// Rule (user follow-up): confetti at the end must NOT come for computer players —
+    /// it only fires when at least one human player shares the top score.
+    fn confetti_allowed(&self) -> bool {
+        if self.players.is_empty() {
+            return false;
+        }
+        let top = self.players.iter().map(|p| p.card.grand_total()).max().unwrap_or(0);
+        self.players.iter().any(|p| p.kind == PlayerKind::Human && p.card.grand_total() == top)
     }
 
     fn begin_turn(&mut self, ai_speed_scale: f32) {
@@ -454,6 +471,55 @@ impl GameState {
     }
 }
 
+/// End-of-game confetti rule check (user follow-up): confetti at the end must NOT
+/// come for computer players — only when at least one human shares the top score.
+fn confetti_rule_check() -> bool {
+    let make = |kinds: &[PlayerKind], winner_idx: usize, winner_pts: u32| -> GameState {
+        let mut g = GameState::new(Some(7));
+        g.players = kinds
+            .iter()
+            .enumerate()
+            .map(|(i, &k)| Player::new(format!("P{}", i + 1), k, i))
+            .collect();
+        for p in g.players.iter_mut() {
+            for c in Category::ALL {
+                p.card.set(c, 0);
+            }
+        }
+        g.players[winner_idx].card.set(Category::Chance, winner_pts);
+        g.mode = ScreenMode::Playing;
+        g
+    };
+
+    // 1) Computer-only game, computer wins -> NO confetti
+    let mut c1 = make(&[PlayerKind::Computer], 0, 24);
+    c1.enter_game_over(1280.0, 800.0);
+    let computer_only_ok = !c1.confetti.is_active() && !c1.confetti_allowed();
+
+    // 2) Human + Computer, COMPUTER wins strictly -> NO confetti
+    let mut c2 = make(&[PlayerKind::Human, PlayerKind::Computer], 1, 24);
+    c2.enter_game_over(1280.0, 800.0);
+    let computer_wins_ok = !c2.confetti.is_active() && !c2.confetti_allowed();
+
+    // 3) Human + Computer, HUMAN wins strictly -> confetti fires
+    let mut c3 = make(&[PlayerKind::Human, PlayerKind::Computer], 0, 24);
+    c3.enter_game_over(1280.0, 800.0);
+    let human_wins_ok = c3.confetti.is_active() && c3.confetti_allowed();
+
+    // 4) Human + Computer tied for first -> confetti fires (a human shares the top score)
+    let mut c4 = make(&[PlayerKind::Human, PlayerKind::Computer], 0, 24);
+    c4.players[1].card.set(Category::Chance, 24);
+    c4.enter_game_over(1280.0, 800.0);
+    let human_tie_ok = c4.confetti.is_active() && c4.confetti_allowed();
+
+    // 5) Single human player -> confetti fires
+    let mut c5 = make(&[PlayerKind::Human], 0, 24);
+    c5.enter_game_over(1280.0, 800.0);
+    let solo_human_ok = c5.confetti.is_active() && c5.confetti_allowed();
+
+    computer_only_ok && computer_wins_ok && human_wins_ok && human_tie_ok && solo_human_ok
+}
+
 fn build_players_from_setup(setup: &SetupState) -> Vec<Player> {
     let mut players = Vec::with_capacity(setup.player_count);
     for i in 0..setup.player_count {
@@ -619,7 +685,10 @@ impl SelfTestDriver {
                     let confetti_stopped = !game.confetti.is_active();
                     let confetti_ok = confetti_started && confetti_stopped;
                     game.confetti.clear();
-                    self.act_passed = cpu_filled == 1 && bonus_ok && custom_name_ok && confetti_ok;
+                    // Verify end-of-game confetti rule: NEVER for computer players,
+                    // fires only when a human shares the top score.
+                    let confetti_rule_ok = confetti_rule_check();
+                    self.act_passed = cpu_filled == 1 && bonus_ok && custom_name_ok && confetti_ok && confetti_rule_ok;
                     self.act_detail = format!(
                         "custom name '{}', rolled 2x, scored Vierer={} pts (Bonusstatus {}), Computer 2 completed turn (1 category, {} pts) to Round 2, confetti stops after 10s",
                         game.players[0].name,
