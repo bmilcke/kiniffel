@@ -18,6 +18,8 @@
 mod ai;
 #[path = "../rules.rs"]
 mod rules;
+#[path = "../i18n.rs"]
+mod i18n;
 
 use ai::{evaluate_score, evaluate_versus, AiParams};
 use std::env;

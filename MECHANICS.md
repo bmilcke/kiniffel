@@ -1,5 +1,10 @@
 # Kniffel — Mechanics & Tuning Sheet
 
+## Language (i18n)
+- **Languages**: German (`Deutsch`) and English (`English`); **default English** (source: user request "eine englischsprachige Version", toggleable)
+- **Switch**: small procedural two-flag button (German tricolour + simplified Union Jack, drawn with shapes; no external artwork) in the top-right of the left panel on every screen; click a flag to switch; current language gold-framed; all on-screen texts, category names, status messages, rules and game-over texts are localized (`src/i18n.rs`); untouched default player names are renamed on switch (`Spieler N`↔`Player N`, `Computer N`↔`Computer N`) (source: user request)
+- **Flag size**: 26×17 px each (estimated)
+
 This game is built from the user's request for a classic German Kniffel (Yahtzee) game for 1–4 players (Human or Computer AI) with 3D animated dice and an upper-section Bonusstatus tracker.
 
 ## Core Dice & Turn Rules

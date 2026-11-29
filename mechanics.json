@@ -458,6 +458,43 @@
       "group": "packaging",
       "value": "Kniffel",
       "source": "this build (package-macos.sh)"
+    },
+    {
+      "name": "language default",
+      "group": "ui",
+      "value": "English",
+      "source": "user request"
+    },
+    {
+      "name": "language toggle",
+      "group": "ui",
+      "value": "small procedural flag button for German and English",
+      "source": "user request"
+    },
+    {
+      "name": "languages",
+      "group": "ui",
+      "value": "de,en",
+      "source": "user request"
+    },
+    {
+      "name": "flag german",
+      "group": "ui",
+      "value": "black/red/gold tricolour, procedural",
+      "estimated": true
+    },
+    {
+      "name": "flag english",
+      "group": "ui",
+      "value": "simplified Union Jack on blue, procedural",
+      "estimated": true
+    },
+    {
+      "name": "flag size",
+      "group": "ui",
+      "value": "26x17 px",
+      "unit": "px",
+      "estimated": true
     }
   ]
 }

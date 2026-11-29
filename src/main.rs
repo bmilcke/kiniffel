@@ -1,11 +1,13 @@
 mod ai;
 mod confetti;
 mod dice3d;
+mod i18n;
 mod rules;
 mod ui;
 
 use ai::{choose_best_category_p, choose_hold_or_score_p, AiRollDecision, AiParams};
 use confetti::ConfettiSystem;
+use i18n::{fmt1, fmt2, fmt3, fmt4, t, Lang};
 use dice3d::{draw_die_3d, target_rot_for_value, DieVisual};
 use macroquad::prelude::*;
 use rules::{format_par_delta, score_category, Category, Player, PlayerKind};
@@ -13,7 +15,7 @@ use serde::Serialize;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 use ui::{
-    draw_button, draw_game_over_backdrop, draw_game_over_overlay, draw_rounded_rect,
+    draw_button, draw_game_over_backdrop, draw_game_over_overlay, draw_lang_switch, draw_rounded_rect,
     draw_rounded_rect_lines, draw_rules_overlay, draw_scorecard, draw_setup_panel,
     draw_smooth_ellipse, draw_table_and_hud, handle_in_game_name_input, handle_setup_text_input,
     rect_contains, setup_dice_center, Fonts, GameOverAction, Layout, NameEditEvent, NameEditor,
@@ -74,7 +76,7 @@ fn window_conf() -> Conf {
         big: *include_bytes!("../assets/icons/kniffel-64.rgba"),
     };
     Conf {
-        window_title: "Kniffel – Würfelspiel mit Bonusstatus".to_string(),
+        window_title: t(Lang::default(), "app_title").to_string(),
         window_width: 1280,
         window_height: 800,
         high_dpi: true,
@@ -151,6 +153,7 @@ struct GameState {
     ai_params: AiParams,
     show_rules: bool,
     status_message: String,
+    lang: Lang,
     rng: Rng,
     idle_time: f32,
     confetti: ConfettiSystem,
@@ -163,7 +166,7 @@ impl GameState {
             None => Rng::from_time(),
         };
         let setup = SetupState::default();
-        let players = build_players_from_setup(&setup);
+        let players = build_players_from_setup(&setup, Lang::default());
         let dice = [
             DieVisual::new(0, 1),
             DieVisual::new(1, 4),
@@ -186,7 +189,8 @@ impl GameState {
             ai_timer: 0.0,
             ai_params: load_ai_params(),
             show_rules: false,
-            status_message: "Wähle 1–4 Spieler und starte das Spiel.".to_string(),
+            status_message: t(Lang::default(), "status_setup").to_string(),
+            lang: Lang::default(),
             rng,
             idle_time: 0.0,
             confetti: ConfettiSystem::new(),
@@ -194,18 +198,18 @@ impl GameState {
     }
 
     fn sync_preview_players(&mut self) {
-        self.players = build_players_from_setup(&self.setup);
+        self.players = build_players_from_setup(&self.setup, self.lang);
         self.active_player = 0;
     }
 
     fn start_game(&mut self) {
         if let Some(prev) = self.setup.editor.active_slot {
-            self.setup.normalize_blank_slot(prev);
+            self.setup.normalize_blank_slot(prev, self.lang);
         }
         self.setup.editor.blur();
         self.in_game_name_editor.blur();
         self.confetti.clear();
-        self.players = build_players_from_setup(&self.setup);
+        self.players = build_players_from_setup(&self.setup, self.lang);
         self.active_player = 0;
         self.round = 1;
         self.rolls_used = 0;
@@ -229,7 +233,7 @@ impl GameState {
         self.confetti.clear();
         self.mode = ScreenMode::Setup;
         self.ai_phase = AiPhase::Idle;
-        self.status_message = "Wähle 1–4 Spieler und starte ein neues Spiel.".to_string();
+        self.status_message = t(self.lang, "status_setup_new").to_string();
     }
 
     fn enter_game_over(&mut self, sw: f32, sh: f32) {
@@ -237,7 +241,7 @@ impl GameState {
         self.mode = ScreenMode::GameOver {
             inspect_board: false,
         };
-        self.status_message = "Alle 13 Runden gespielt!".to_string();
+        self.status_message = t(self.lang, "status_all_rounds").to_string();
         // Konfetti am Ende nur für Menschen – nicht für Computer-Spieler.
         // Auslösen, wenn ein menschlicher Spieler (allein oder gleichauf) vorne liegt.
         if self.confetti_allowed() {
@@ -269,15 +273,12 @@ impl GameState {
         match p.kind {
             PlayerKind::Human => {
                 self.ai_phase = AiPhase::Idle;
-                self.status_message = format!(
-                    "{} ist am Zug – klicke „Würfeln“ oder drücke [Leertaste].",
-                    p.name
-                );
+                self.status_message = fmt1(t(self.lang, "status_your_turn"), &p.name);
             }
             PlayerKind::Computer => {
                 self.ai_phase = AiPhase::WaitingToRoll;
                 self.ai_timer = 0.55 / ai_speed_scale;
-                self.status_message = format!("{} nimmt den Würfelbecher…", p.name);
+                self.status_message = fmt1(t(self.lang, "status_ai_cup"), &p.name);
             }
         }
     }
@@ -316,17 +317,12 @@ impl GameState {
         let p = &self.players[self.active_player];
         if p.kind == PlayerKind::Human {
             if self.rolls_used < 3 {
-                self.status_message = format!(
-                    "Wurf {} von 3: Würfel anklicken zum Behalten, neu würfeln oder Kategorie wählen.",
-                    self.rolls_used
-                );
+                self.status_message = fmt1(t(self.lang, "status_roll_n"), self.rolls_used);
             } else {
-                self.status_message =
-                    "Alle 3 Würfe genutzt – wähle jetzt eine freie Kategorie im Spielblock."
-                        .to_string();
+                self.status_message = t(self.lang, "status_rolls_done").to_string();
             }
         } else {
-            self.status_message = format!("{} würfelt (Wurf {} von 3)…", p.name, self.rolls_used);
+            self.status_message = fmt2(t(self.lang, "status_ai_rolling"), &p.name, self.rolls_used);
         }
     }
 
@@ -354,12 +350,12 @@ impl GameState {
         if extra_kniffel > 0 {
             self.players[pi].card.kniffel_bonus_count += 1;
             let name = self.players[pi].name.clone();
-            self.status_message = format!(
-                "{}: zusätzlicher Kniffel! +{} Kniffel-Bonus, {} Punkte bei {} eingetragen.",
+            self.status_message = fmt4(
+                t(self.lang, "status_extra_kniffel"),
                 name,
                 rules::KNIFFEL_BONUS_POINTS,
                 pts,
-                cat.label()
+                cat.label(self.lang),
             );
         }
         self.last_scored = Some((pi, cat, 0.55));
@@ -416,9 +412,9 @@ impl GameState {
                             let kept_count = hold_flags.iter().filter(|&&h| h).count();
                             let name = &self.players[self.active_player].name;
                             self.status_message = if kept_count > 0 {
-                                format!("{} behält {} Würfel und würfelt neu…", name, kept_count)
+                                fmt2(t(self.lang, "status_ai_holds"), name, kept_count)
                             } else {
-                                format!("{} würfelt alle 5 Würfel neu…", name)
+                                fmt1(t(self.lang, "status_ai_reroll_all"), name)
                             };
                             self.ai_phase = AiPhase::WaitingAfterHold;
                             self.ai_timer = 0.55 / speed_scale;
@@ -447,9 +443,66 @@ impl GameState {
         let vals = self.dice_values();
         let p = &self.players[self.active_player];
         let pts = score_category(vals, cat, p.card.kniffel_scored_50());
-        self.status_message = format!("{} trägt {} Punkte bei {} ein.", p.name, pts, cat.label());
+        self.status_message = fmt3(t(self.lang, "status_ai_scores"), &p.name, pts, cat.label(self.lang));
         self.ai_phase = AiPhase::HighlightingCategory(cat);
         self.ai_timer = 0.65 / speed_scale;
+    }
+
+    /// Switch UI language (German/English); renames untouched default names.
+    fn set_lang(&mut self, lang: Lang) {
+        if self.lang == lang {
+            return;
+        }
+        let old = self.lang;
+        self.lang = lang;
+        for i in 0..4 {
+            let kind = self.setup.slots[i].kind;
+            if self.setup.slots[i].name == default_player_name(kind, i, old) {
+                self.setup.slots[i].name = default_player_name(kind, i, lang);
+            }
+        }
+        for p in &mut self.players {
+            // find slot index = color_index for default-name matching
+            let i = p.color_index;
+            if p.name == default_player_name(p.kind, i, old) {
+                p.name = default_player_name(p.kind, i, lang);
+            }
+        }
+        for (i, p) in self.players.iter().enumerate() {
+            if i < 4 {
+                self.setup.slots[i].name = p.name.clone();
+            }
+        }
+        self.refresh_status();
+    }
+
+    /// Re-render the current status line in the active language.
+    fn refresh_status(&mut self) {
+        match self.mode {
+            ScreenMode::Setup => {
+                self.status_message = t(self.lang, "status_setup").to_string();
+            }
+            ScreenMode::Playing => {
+                let p = &self.players[self.active_player];
+                match p.kind {
+                    PlayerKind::Human => {
+                        if self.rolls_used == 0 {
+                            self.status_message = fmt1(t(self.lang, "status_your_turn"), &p.name);
+                        } else if self.rolls_used < 3 {
+                            self.status_message = fmt1(t(self.lang, "status_roll_n"), self.rolls_used);
+                        } else {
+                            self.status_message = t(self.lang, "status_rolls_done").to_string();
+                        }
+                    }
+                    PlayerKind::Computer => {
+                        self.status_message = fmt1(t(self.lang, "status_ai_cup"), &p.name);
+                    }
+                }
+            }
+            ScreenMode::GameOver { .. } => {
+                self.status_message = t(self.lang, "status_all_rounds").to_string();
+            }
+        }
     }
 
     fn cycle_keyboard_category(&mut self, dir: i32) {
@@ -573,14 +626,21 @@ fn load_ai_params() -> AiParams {
     AiParams::baseline()
 }
 
-fn build_players_from_setup(setup: &SetupState) -> Vec<Player> {
+fn default_player_name(kind: PlayerKind, idx: usize, lang: Lang) -> String {
+    match kind {
+        PlayerKind::Human => fmt1(t(lang, "player_default"), idx + 1),
+        PlayerKind::Computer => fmt1(t(lang, "computer_default"), idx + 1),
+    }
+}
+
+fn build_players_from_setup(setup: &SetupState, lang: Lang) -> Vec<Player> {
     let mut players = Vec::with_capacity(setup.player_count);
     for i in 0..setup.player_count {
         let raw_name = setup.slots[i].name.trim();
         let name = if raw_name.is_empty() {
             match setup.slots[i].kind {
-                PlayerKind::Human => format!("Spieler {}", i + 1),
-                PlayerKind::Computer => format!("Computer {}", i + 1),
+                PlayerKind::Human => fmt1(t(lang, "player_default"), i + 1),
+                PlayerKind::Computer => fmt1(t(lang, "computer_default"), i + 1),
             }
         } else {
             raw_name.to_string()
@@ -894,7 +954,7 @@ async fn main() {
 
         if game.mode == ScreenMode::Setup {
             if self_test.is_none() && !game.show_rules {
-                setup_name_event = handle_setup_text_input(&mut game.setup, dt);
+                setup_name_event = handle_setup_text_input(&mut game.setup, dt, game.lang);
             }
         } else if game.mode == ScreenMode::Playing {
             if self_test.is_none() && !game.show_rules {
@@ -903,6 +963,7 @@ async fn main() {
                     &mut game.players,
                     &mut game.setup,
                     dt,
+                    game.lang,
                 );
             }
         } else {
@@ -980,11 +1041,11 @@ async fn main() {
             let lp = layout.left_panel;
             draw_rounded_rect(lp.x, lp.y, lp.w, lp.h, 16.0, Color::new(0.14, 0.19, 0.17, 0.96));
             draw_rounded_rect_lines(lp.x, lp.y, lp.w, lp.h, 16.0, 1.5, Color::new(0.32, 0.42, 0.36, 0.5));
-            fonts.draw("KNIFFEL", lp.x + 18.0, lp.y + 34.0, 26.0, Color::new(0.97, 0.89, 0.65, 1.0), true);
+            fonts.draw(t(game.lang, "title"), lp.x + 18.0, lp.y + 34.0, 26.0, Color::new(0.97, 0.89, 0.65, 1.0), true);
             hover_rules = draw_button(
                 &fonts,
                 layout.rules_btn,
-                "Regeln",
+                t(game.lang, "rules"),
                 14.0,
                 Color::new(0.24, 0.30, 0.28, 1.0),
                 Color::new(0.32, 0.40, 0.37, 1.0),
@@ -999,6 +1060,7 @@ async fn main() {
                 &mut game.setup,
                 mouse,
                 mouse_clicked && !game.show_rules,
+                game.lang,
             );
             game.sync_preview_players();
 
@@ -1035,6 +1097,7 @@ async fn main() {
                 quick_preview_bonus,
                 mouse,
                 is_playing,
+                game.lang,
             );
             hover_new = hn;
             hover_rules = hr;
@@ -1080,7 +1143,7 @@ async fn main() {
                 // Crisp small badge on held dice or numbered hotkey hint
                 if game.dice[i].held {
                     fonts.draw_centered(
-                        "GEHALTEN",
+                        t(game.lang, "held"),
                         pos.x,
                         pos.y + layout.dice_size * 1.22,
                         10.5,
@@ -1107,20 +1170,20 @@ async fn main() {
 
             // Roll button
             let roll_label = if game.mode != ScreenMode::Playing {
-                "Partie beendet".to_string()
+                t(game.lang, "game_over_label").to_string()
             } else if !active_is_human {
-                format!("{} spielt…", game.players[game.active_player].name)
+                fmt1(t(game.lang, "ai_playing"), &game.players[game.active_player].name)
             } else if game.rolls_used == 0 {
-                "Würfeln  [Leertaste]".to_string()
+                t(game.lang, "roll_btn").to_string()
             } else if game.rolls_used < 3 {
                 let left = 3 - game.rolls_used;
                 if game.dice.iter().all(|d| d.held) {
-                    "Alle Würfel gehalten".to_string()
+                    t(game.lang, "all_held").to_string()
                 } else {
-                    format!("Neu würfeln (noch {})", left)
+                    fmt1(t(game.lang, "reroll_left"), left)
                 }
             } else {
-                "Kategorie im Spielblock wählen".to_string()
+                t(game.lang, "choose_field").to_string()
             };
 
             let hover_roll = draw_button(
@@ -1149,7 +1212,7 @@ async fn main() {
                 if draw_button(
                     &fonts,
                     back_btn,
-                    "Siegerehrung anzeigen",
+                    t(game.lang, "show_winners"),
                     16.0,
                     Color::new(0.14, 0.52, 0.32, 1.0),
                     Color::new(0.18, 0.62, 0.38, 1.0),
@@ -1185,6 +1248,7 @@ async fn main() {
             },
             mouse,
             mouse_clicked && !game.show_rules,
+            game.lang,
         );
 
         // Handle inline player name clicking on the Scorecard header during gameplay
@@ -1192,7 +1256,7 @@ async fn main() {
             if let Some(pi) = sc_out.clicked_player_header {
                 if let Some(prev) = game.in_game_name_editor.active_slot {
                     if prev != pi && game.players[prev].name.trim().is_empty() {
-                        game.players[prev].name = game.setup.default_name_for(prev);
+                        game.players[prev].name = game.setup.default_name_for(prev, game.lang);
                         if prev < 4 {
                             game.setup.slots[prev].name = game.players[prev].name.clone();
                         }
@@ -1202,7 +1266,7 @@ async fn main() {
             } else if mouse_clicked && game.in_game_name_editor.is_editing() {
                 if let Some(prev) = game.in_game_name_editor.active_slot {
                     if game.players[prev].name.trim().is_empty() {
-                        game.players[prev].name = game.setup.default_name_for(prev);
+                        game.players[prev].name = game.setup.default_name_for(prev, game.lang);
                     } else {
                         game.players[prev].name = game.players[prev].name.trim().to_string();
                     }
@@ -1289,7 +1353,7 @@ async fn main() {
             ScreenMode::GameOver { inspect_board: false } => {
                 draw_game_over_backdrop(sw, sh);
                 game.confetti.draw_layer(false);
-                let action = draw_game_over_overlay(&fonts, sw, sh, &game.players, mouse, mouse_clicked);
+                let action = draw_game_over_overlay(&fonts, sw, sh, &game.players, mouse, mouse_clicked, game.lang);
                 game.confetti.draw_layer(true);
                 match action {
                     GameOverAction::PlayAgain => game.start_game(),
@@ -1311,9 +1375,15 @@ async fn main() {
         }
 
         if game.show_rules {
-            if draw_rules_overlay(&fonts, sw, sh, mouse, mouse_clicked) {
+            if draw_rules_overlay(&fonts, sw, sh, mouse, mouse_clicked, game.lang) {
                 game.show_rules = false;
             }
+        }
+
+        // Small German/English flag switch (top right of the left panel, always visible)
+        let lr = layout.lang_switch;
+        if let Some(new_lang) = draw_lang_switch(lr.x, lr.y, game.lang, mouse, mouse_clicked) {
+            game.set_lang(new_lang);
         }
 
         // Automated --self-test driver

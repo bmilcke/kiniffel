@@ -76,39 +76,44 @@ impl Category {
         self.upper_face().map(|f| 3 * (f as i32))
     }
 
-    pub fn label(self) -> &'static str {
+    pub fn label(self, lang: crate::i18n::Lang) -> &'static str {
+        crate::i18n::t(lang, self.label_key())
+    }
+
+    /// i18n key for this category's name.
+    pub fn label_key(self) -> &'static str {
         match self {
-            Category::Einser => "Einser (1er)",
-            Category::Zweier => "Zweier (2er)",
-            Category::Dreier => "Dreier (3er)",
-            Category::Vierer => "Vierer (4er)",
-            Category::Fuenfer => "Fünfer (5er)",
-            Category::Sechser => "Sechser (6er)",
-            Category::Dreierpasch => "Dreierpasch",
-            Category::Viererpasch => "Viererpasch",
-            Category::FullHouse => "Full House",
-            Category::KleineStrasse => "Kleine Straße",
-            Category::GrosseStrasse => "Große Straße",
-            Category::Kniffel => "Kniffel",
-            Category::Chance => "Chance",
+            Category::Einser => "cat_einser",
+            Category::Zweier => "cat_zweier",
+            Category::Dreier => "cat_dreier",
+            Category::Vierer => "cat_vierer",
+            Category::Fuenfer => "cat_fuenfer",
+            Category::Sechser => "cat_sechser",
+            Category::Dreierpasch => "cat_dreierpasch",
+            Category::Viererpasch => "cat_viererpasch",
+            Category::FullHouse => "cat_full_house",
+            Category::KleineStrasse => "cat_kleine_strasse",
+            Category::GrosseStrasse => "cat_grosse_strasse",
+            Category::Kniffel => "cat_kniffel",
+            Category::Chance => "cat_chance",
         }
     }
 
-    pub fn short_hint(self) -> &'static str {
+    pub fn short_hint(self, lang: crate::i18n::Lang) -> &'static str {
         match self {
-            Category::Einser => "",
-            Category::Zweier => "",
-            Category::Dreier => "",
-            Category::Vierer => "",
-            Category::Fuenfer => "",
-            Category::Sechser => "",
-            Category::Dreierpasch => "Alle Augen",
-            Category::Viererpasch => "Alle Augen",
-            Category::FullHouse => "25 Pkt.",
-            Category::KleineStrasse => "30 Pkt.",
-            Category::GrosseStrasse => "40 Pkt.",
-            Category::Kniffel => "50 Pkt.",
-            Category::Chance => "Alle Augen",
+            Category::Einser
+            | Category::Zweier
+            | Category::Dreier
+            | Category::Vierer
+            | Category::Fuenfer
+            | Category::Sechser => "",
+            Category::Dreierpasch | Category::Viererpasch | Category::Chance => {
+                crate::i18n::t(lang, "hint_all_dice")
+            }
+            Category::FullHouse => crate::i18n::t(lang, "hint_25"),
+            Category::KleineStrasse => crate::i18n::t(lang, "hint_30"),
+            Category::GrosseStrasse => crate::i18n::t(lang, "hint_40"),
+            Category::Kniffel => crate::i18n::t(lang, "hint_50"),
         }
     }
 }

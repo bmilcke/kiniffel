@@ -1,4 +1,5 @@
 use macroquad::prelude::*;
+use crate::i18n::{fmt1, t, Lang};
 use crate::rules::{format_par_delta, Category, Player, PlayerKind, UPPER_BONUS_THRESHOLD};
 
 pub struct Fonts {
@@ -262,6 +263,89 @@ pub fn draw_rounded_rect_lines(x: f32, y: f32, w: f32, h: f32, r: f32, thickness
     }
 }
 
+
+
+/// Small procedural flag (no external artwork): German tricolour.
+pub fn draw_flag_german(x: f32, y: f32, w: f32, h: f32) {
+    let h3 = h / 3.0;
+    draw_rectangle(x, y, w, h3, Color::new(0.05, 0.05, 0.05, 1.0)); // black
+    draw_rectangle(x, y + h3, w, h3, Color::new(0.82, 0.10, 0.14, 1.0)); // red
+    draw_rectangle(x, y + h3 * 2.0, w, h3, Color::new(0.98, 0.75, 0.10, 1.0)); // gold
+}
+
+/// Small procedural flag (no external artwork): simplified Union Jack for English.
+pub fn draw_flag_english(x: f32, y: f32, w: f32, h: f32) {
+    let blue = Color::new(0.0, 0.13, 0.40, 1.0);
+    let red = Color::new(0.80, 0.06, 0.13, 1.0);
+    draw_rectangle(x, y, w, h, blue);
+    let wd = (h * 0.30).max(1.5); // white diagonal thickness
+    let rd = (h * 0.15).max(1.0); // red diagonal thickness
+    // white saltire
+    draw_line(x, y, x + w, y + h, wd, WHITE);
+    draw_line(x + w, y, x, y + h, wd, WHITE);
+    // white cross of St George + St Andrew combined centre
+    let wv = (w * 0.24).max(1.5);
+    let wh = (h * 0.34).max(1.5);
+    draw_rectangle(x + w * 0.5 - wv * 0.5, y, wv, h, WHITE);
+    draw_rectangle(x, y + h * 0.5 - wh * 0.5, w, wh, WHITE);
+    // red saltire (thinner, keeps white fimbriation)
+    draw_line(x, y, x + w, y + h, rd, red);
+    draw_line(x + w, y, x, y + h, rd, red);
+    // red cross
+    let rv = (w * 0.12).max(1.0);
+    let rh = (h * 0.17).max(1.0);
+    draw_rectangle(x + w * 0.5 - rv * 0.5, y, rv, h, red);
+    draw_rectangle(x, y + h * 0.5 - rh * 0.5, w, rh, red);
+}
+
+pub const LANG_FLAG_W: f32 = 26.0;
+pub const LANG_FLAG_H: f32 = 17.0;
+
+/// Small two-flag language switch (German / English). Current language is gold-framed.
+/// Returns `Some(lang)` when a flag is clicked.
+pub fn draw_lang_switch(
+    x: f32,
+    y: f32,
+    lang: Lang,
+    mouse: Vec2,
+    mouse_clicked: bool,
+) -> Option<Lang> {
+    let fw = LANG_FLAG_W;
+    let fh = LANG_FLAG_H;
+    let gap = 6.0;
+    let mut clicked = None;
+
+    // soft panel behind the two flags
+    draw_rounded_rect(x - 4.0, y - 4.0, fw * 2.0 + gap + 8.0, fh + 8.0, 7.0, Color::new(0.0, 0.0, 0.0, 0.22));
+
+    for (i, this_lang) in [Lang::De, Lang::En].iter().enumerate() {
+        let fx = x + (i as f32) * (fw + gap);
+        let r = Rect::new(fx, y, fw, fh);
+        // hover lift
+        let hovered = rect_contains(r, mouse);
+        if hovered {
+            draw_rounded_rect(fx - 1.5, y - 1.5, fw + 3.0, fh + 3.0, 4.0, Color::new(1.0, 1.0, 1.0, 0.18));
+        }
+        match this_lang {
+            Lang::De => draw_flag_german(fx, y, fw, fh),
+            Lang::En => draw_flag_english(fx, y, fw, fh),
+        }
+        // border: gold when active language
+        let active = *this_lang == lang;
+        let border_col = if active {
+            Color::new(0.98, 0.78, 0.22, 1.0)
+        } else {
+            Color::new(0.0, 0.0, 0.0, 0.45)
+        };
+        draw_rounded_rect_lines(fx, y, fw, fh, 3.0, if active { 1.8 } else { 1.0 }, border_col);
+        if hovered && mouse_clicked {
+            clicked = Some(*this_lang);
+        }
+    }
+
+    clicked
+}
+
 pub fn rect_contains(r: Rect, pt: Vec2) -> bool {
     pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h
 }
@@ -325,6 +409,7 @@ pub struct Layout {
     pub roll_button: Rect,
     pub new_game_btn: Rect,
     pub rules_btn: Rect,
+    pub lang_switch: Rect,
     pub scorecard_rect: Rect,
     pub dice_size: f32,
 }
@@ -341,8 +426,16 @@ impl Layout {
 
         // Top utility buttons inside left panel header
         let btn_h = 30.0;
-        let rules_btn = Rect::new(left_panel.x + left_panel.w - 92.0, left_panel.y + 12.0, 80.0, btn_h);
+        // reserve room on the right for the small German/English flag switch
+        let lang_w = LANG_FLAG_W * 2.0 + 6.0 + 8.0 + 4.0;
+        let rules_btn = Rect::new(left_panel.x + left_panel.w - lang_w - 92.0, left_panel.y + 12.0, 80.0, btn_h);
         let new_game_btn = Rect::new(rules_btn.x - 114.0, left_panel.y + 12.0, 106.0, btn_h);
+        let lang_switch = Rect::new(
+            left_panel.x + left_panel.w - lang_w + 4.0,
+            left_panel.y + 12.0 + (btn_h - LANG_FLAG_H) * 0.5,
+            LANG_FLAG_W * 2.0 + 6.0,
+            LANG_FLAG_H,
+        );
 
         // Wooden framed felt dice table sits below the status/bonus header and above the roll button
         let felt_top = left_panel.y + 148.0;
@@ -381,6 +474,7 @@ impl Layout {
             roll_button,
             new_game_btn,
             rules_btn,
+            lang_switch,
             scorecard_rect,
             dice_size,
         }
@@ -417,6 +511,7 @@ pub fn draw_table_and_hud(
     preview_bonus_status: Option<i32>,
     mouse: Vec2,
     is_playing: bool,
+    lang: Lang,
 ) -> (bool, bool) {
     // Rich dark walnut table backdrop (smooth subtle vignette without hard horizontal seam)
     clear_background(Color::new(0.11, 0.14, 0.13, 1.0));
@@ -434,11 +529,11 @@ pub fn draw_table_and_hud(
     draw_rounded_rect_lines(lp.x, lp.y, lp.w, lp.h, 16.0, 1.5, Color::new(0.32, 0.42, 0.36, 0.5));
 
     // Title & top utility buttons
-    fonts.draw("KNIFFEL", lp.x + 18.0, lp.y + 34.0, 26.0, Color::new(0.97, 0.89, 0.65, 1.0), true);
+    fonts.draw(t(lang, "title"), lp.x + 18.0, lp.y + 34.0, 26.0, Color::new(0.97, 0.89, 0.65, 1.0), true);
     let hover_new = draw_button(
         fonts,
         layout.new_game_btn,
-        "Neues Spiel",
+        t(lang, "new_game"),
         14.0,
         Color::new(0.24, 0.30, 0.28, 1.0),
         Color::new(0.32, 0.40, 0.37, 1.0),
@@ -449,7 +544,7 @@ pub fn draw_table_and_hud(
     let hover_rules = draw_button(
         fonts,
         layout.rules_btn,
-        "Regeln",
+        t(lang, "rules"),
         14.0,
         Color::new(0.24, 0.30, 0.28, 1.0),
         Color::new(0.32, 0.40, 0.37, 1.0),
@@ -472,8 +567,8 @@ pub fn draw_table_and_hud(
     draw_rounded_rect_lines(p_rect.x, p_rect.y, p_rect.w, p_rect.h, 12.0, 1.2, Color::new(1.0, 1.0, 1.0, 0.12));
 
     let kind_tag = match active_player.kind {
-        PlayerKind::Human => "Mensch",
-        PlayerKind::Computer => "Computer",
+        PlayerKind::Human => t(lang, "human"),
+        PlayerKind::Computer => t(lang, "computer"),
     };
     fonts.draw(&active_player.name, p_rect.x + 18.0, p_rect.y + 30.0, 21.0, WHITE, true);
 
@@ -484,13 +579,13 @@ pub fn draw_table_and_hud(
     fonts.draw_centered(kind_tag, badge_rect.x + badge_rect.w * 0.5, badge_rect.y + 11.0, 12.0, Color::new(0.96, 0.97, 0.95, 1.0), true);
 
     // Round & Roll indicator dots
-    let round_str = format!("Runde {} / 13", round.min(13));
+    let round_str = fmt1(t(lang, "round"), round.min(13));
     fonts.draw(&round_str, p_rect.x + 18.0, p_rect.y + 56.0, 14.0, Color::new(0.76, 0.84, 0.79, 1.0), false);
 
     let roll_label = if is_playing {
-        format!("Wurf {} / 3", rolls_used)
+        fmt1(t(lang, "roll"), rolls_used)
     } else {
-        "Bereit".to_string()
+        t(lang, "ready").to_string()
     };
     fonts.draw(&roll_label, p_rect.x + 18.0, p_rect.y + 74.0, 13.0, Color::new(0.95, 0.84, 0.48, 1.0), true);
 
@@ -529,13 +624,13 @@ pub fn draw_table_and_hud(
     draw_rounded_rect(b_rect.x, b_rect.y, b_rect.w, b_rect.h, 12.0, b_tint);
     draw_rounded_rect_lines(b_rect.x, b_rect.y, b_rect.w, b_rect.h, 12.0, 1.4, Color::new(b_accent.r, b_accent.g, b_accent.b, 0.55));
 
-    fonts.draw("BONUSSTATUS", b_rect.x + 12.0, b_rect.y + 21.0, 11.5, Color::new(0.86, 0.92, 0.88, 0.88), true);
+    fonts.draw(t(lang, "bonus_status_caps"), b_rect.x + 12.0, b_rect.y + 21.0, 11.5, Color::new(0.86, 0.92, 0.88, 0.88), true);
 
     let status_text = format_par_delta(shown_status);
     let preview_suffix = if preview_bonus_status.is_some() && preview_bonus_status != Some(raw_status) {
-        " (Vorschau)"
+        format!(" {}", t(lang, "preview"))
     } else {
-        ""
+        String::new()
     };
     fonts.draw(
         &format!("{}{}", status_text, preview_suffix),
@@ -547,11 +642,11 @@ pub fn draw_table_and_hud(
     );
 
     let sub_text = if bonus_earned {
-        format!("{}/63 · +35 Bonus sicher!", upper_sum)
+        fmt1(t(lang, "bonus_earned"), upper_sum)
     } else if bonus_impossible {
-        format!("{}/63 · Bonus verpasst", upper_sum)
+        fmt1(t(lang, "bonus_missed"), upper_sum)
     } else {
-        format!("{}/63 Pkt. (ab 63: +35)", upper_sum)
+        fmt1(t(lang, "bonus_progress"), upper_sum)
     };
     fonts.draw(&sub_text, b_rect.x + 12.0, b_rect.y + 72.0, 12.0, Color::new(0.86, 0.91, 0.87, 0.9), false);
 
@@ -604,7 +699,7 @@ pub fn draw_table_and_hud(
 
     // Arena top label
     fonts.draw_centered(
-        "WÜRFELBECHER",
+        t(lang, "dice_cup"),
         inner.x + inner.w * 0.5,
         inner.y + 22.0,
         12.0,
@@ -617,7 +712,7 @@ pub fn draw_table_and_hud(
     draw_rounded_rect(hr.x, hr.y, hr.w, hr.h, 12.0, Color::new(0.05, 0.22, 0.15, 0.82));
     draw_rounded_rect_lines(hr.x, hr.y, hr.w, hr.h, 12.0, 1.6, Color::new(0.88, 0.73, 0.30, 0.48));
     fonts.draw(
-        "BEHALTEN (Klick auf Würfel oder Tasten 1–5)",
+        t(lang, "hold_rail"),
         hr.x + 14.0,
         hr.y + 19.0,
         12.0,
@@ -686,6 +781,7 @@ pub fn draw_scorecard(
     header_editor: Option<&NameEditor>,
     mouse: Vec2,
     mouse_clicked: bool,
+    lang: Lang,
 ) -> ScorecardRenderOutput {
     let sc = layout.scorecard_rect;
     // Paper shadow + warm cream card
@@ -726,8 +822,8 @@ pub fn draw_scorecard(
 
     // Header bar
     let header_y = sc.y + pad_top;
-    fonts.draw("SPIELBLOCK", inner_x + 6.0, header_y + 24.0, 16.0, Color::new(0.22, 0.25, 0.28, 1.0), true);
-    fonts.draw("Abweichung / Punkte", inner_x + 6.0, header_y + 39.0, 11.0, Color::new(0.46, 0.45, 0.42, 1.0), false);
+    fonts.draw(t(lang, "scorecard"), inner_x + 6.0, header_y + 24.0, 16.0, Color::new(0.22, 0.25, 0.28, 1.0), true);
+    fonts.draw(t(lang, "deviation_points"), inner_x + 6.0, header_y + 39.0, 11.0, Color::new(0.46, 0.45, 0.42, 1.0), false);
 
     // Determine current leader(s) for subtle crown indicator
     let best_score = players.iter().map(|p| p.card.grand_total()).max().unwrap_or(0);
@@ -822,13 +918,13 @@ pub fn draw_scorecard(
             );
         }
         let sub = if is_editing_this {
-            "Enter zum Speichern"
+            t(lang, "enter_to_save")
         } else if is_hov_name {
-            "Klick zum Ändern"
+            t(lang, "click_to_rename")
         } else {
             match p.kind {
-                PlayerKind::Human => if is_active { "Am Zug" } else { "Mensch" },
-                PlayerKind::Computer => if is_active { "KI denkt…" } else { "Computer" },
+                PlayerKind::Human => if is_active { t(lang, "active") } else { t(lang, "human") },
+                PlayerKind::Computer => if is_active { t(lang, "ai_thinking") } else { t(lang, "computer") },
             }
         };
         fonts.draw_centered(
@@ -968,7 +1064,7 @@ pub fn draw_scorecard(
                     && !players[active_player_idx].card.is_filled(cat)
                     && is_best(cat);
                 fonts.draw(
-                    cat.label(),
+                    cat.label(lang),
                     inner_x + 8.0,
                     cy + 5.0,
                     14.0,
@@ -976,7 +1072,7 @@ pub fn draw_scorecard(
                     row_bold,
                 );
                 fonts.draw_right(
-                    cat.short_hint(),
+                    cat.short_hint(lang),
                     inner_x + label_col_w - 8.0,
                     cy,
                     11.0,
@@ -986,13 +1082,13 @@ pub fn draw_scorecard(
             }
             None => {
                 let (title, hint, col, bold) = match row_idx {
-                    6 => ("Gesamt oben", "Ziel 63", Color::new(0.20, 0.22, 0.25, 1.0), true),
-                    7 => ("Bonusstatus", "Abweichung", Color::new(0.08, 0.36, 0.20, 1.0), true),
-                    8 => ("Bonus", "ab 63: +35", Color::new(0.20, 0.22, 0.25, 1.0), true),
-                    9 => ("Oben mit Bonus", "", Color::new(0.14, 0.16, 0.20, 1.0), true),
-                    17 => ("Unten gesamt", "", Color::new(0.20, 0.22, 0.25, 1.0), true),
-                    18 => ("Kniffel-Bonus", "+100", Color::new(0.76, 0.45, 0.04, 1.0), true),
-                    19 => ("ENDSUMME", "Gesamt", Color::new(0.97, 0.90, 0.65, 1.0), true),
+                    6 => (t(lang, "upper_total"), t(lang, "target_63"), Color::new(0.20, 0.22, 0.25, 1.0), true),
+                    7 => (t(lang, "bonus_status"), t(lang, "deviation"), Color::new(0.08, 0.36, 0.20, 1.0), true),
+                    8 => (t(lang, "bonus"), t(lang, "at_63_35"), Color::new(0.20, 0.22, 0.25, 1.0), true),
+                    9 => (t(lang, "upper_bonus"), "", Color::new(0.14, 0.16, 0.20, 1.0), true),
+                    17 => (t(lang, "lower_total"), "", Color::new(0.20, 0.22, 0.25, 1.0), true),
+                    18 => (t(lang, "kniffel_bonus"), "+100", Color::new(0.76, 0.45, 0.04, 1.0), true),
+                    19 => (t(lang, "total"), t(lang, "total_hint"), Color::new(0.97, 0.90, 0.65, 1.0), true),
                     _ => ("", "", BLACK, false),
                 };
                 fonts.draw(title, inner_x + 8.0, cy + 5.0, if row_idx == 19 { 15.0 } else { 13.5 }, col, bold);
@@ -1438,30 +1534,42 @@ pub struct SetupState {
 
 impl Default for SetupState {
     fn default() -> Self {
-        Self {
-            player_count: 2,
-            slots: [
-                SetupSlot { name: "Spieler 1".into(), kind: PlayerKind::Human },
-                SetupSlot { name: "Computer 2".into(), kind: PlayerKind::Computer },
-                SetupSlot { name: "Spieler 3".into(), kind: PlayerKind::Human },
-                SetupSlot { name: "Computer 4".into(), kind: PlayerKind::Computer },
-            ],
-            editor: NameEditor::default(),
-        }
+        Self::for_lang(Lang::default())
     }
 }
 
 impl SetupState {
-    pub fn default_name_for(&self, idx: usize) -> String {
+    /// Default slots with localized default player names.
+    pub fn for_lang(lang: Lang) -> Self {
+        let slot = |name: String, kind: PlayerKind| SetupSlot { name, kind };
+        let mut st = Self {
+            player_count: 2,
+            slots: [
+                slot(String::new(), PlayerKind::Human),
+                slot(String::new(), PlayerKind::Computer),
+                slot(String::new(), PlayerKind::Human),
+                slot(String::new(), PlayerKind::Computer),
+            ],
+            editor: NameEditor::default(),
+        };
+        for i in 0..4 {
+            st.slots[i].name = st.default_name_for(i, lang);
+        }
+        st
+    }
+}
+
+impl SetupState {
+    pub fn default_name_for(&self, idx: usize, lang: Lang) -> String {
         match self.slots[idx].kind {
-            PlayerKind::Human => format!("Spieler {}", idx + 1),
-            PlayerKind::Computer => format!("Computer {}", idx + 1),
+            PlayerKind::Human => fmt1(t(lang, "player_default"), idx + 1),
+            PlayerKind::Computer => fmt1(t(lang, "computer_default"), idx + 1),
         }
     }
 
-    pub fn normalize_blank_slot(&mut self, idx: usize) {
+    pub fn normalize_blank_slot(&mut self, idx: usize, lang: Lang) {
         if idx < 4 && self.slots[idx].name.trim().is_empty() {
-            self.slots[idx].name = self.default_name_for(idx);
+            self.slots[idx].name = self.default_name_for(idx, lang);
         }
     }
 }
@@ -1475,6 +1583,7 @@ pub fn draw_setup_panel(
     setup: &mut SetupState,
     mouse: Vec2,
     mouse_clicked: bool,
+    lang: Lang,
 ) -> bool {
     let lp = layout.left_panel;
     let pad = 18.0;
@@ -1492,7 +1601,7 @@ pub fn draw_setup_panel(
     // Compact emerald top header (seamless top-rounded polygon)
     draw_top_rounded_rect(card_x, card_y, card_w, 62.0, 16.0, Color::new(0.10, 0.35, 0.23, 1.0));
     fonts.draw_centered(
-        "Neues Spiel einrichten",
+        t(lang, "setup_title"),
         card_x + card_w * 0.5,
         card_y + 24.0,
         21.0,
@@ -1500,7 +1609,7 @@ pub fn draw_setup_panel(
         true,
     );
     fonts.draw_centered(
-        "1–4 Spieler · Mensch oder Computer · Bonusstatus",
+        t(lang, "setup_sub"),
         card_x + card_w * 0.5,
         card_y + 47.0,
         12.5,
@@ -1510,7 +1619,7 @@ pub fn draw_setup_panel(
 
     // Player count selector
     let mut y = card_y + 76.0;
-    fonts.draw("Wie viele Spieler nehmen teil?", card_x + pad, y + 12.0, 14.5, Color::new(0.16, 0.19, 0.22, 1.0), true);
+    fonts.draw(t(lang, "how_many"), card_x + pad, y + 12.0, 14.5, Color::new(0.16, 0.19, 0.22, 1.0), true);
     y += 22.0;
 
     let count_gap = 10.0;
@@ -1529,11 +1638,11 @@ pub fn draw_setup_panel(
             Color::new(0.82, 0.79, 0.71, 1.0)
         };
         let tc = if selected { WHITE } else { Color::new(0.22, 0.24, 0.26, 1.0) };
-        let label = if n == 1 { "1 Spieler".to_string() } else { format!("{} Spieler", n) };
+        let label = if n == 1 { t(lang, "one_player").to_string() } else { fmt1(t(lang, "n_players"), n) };
         let hovered = draw_button(fonts, r, &label, 14.0, bg, hbg, tc, true, mouse);
         if hovered && mouse_clicked {
             if let Some(prev) = setup.editor.active_slot {
-                setup.normalize_blank_slot(prev);
+                setup.normalize_blank_slot(prev, lang);
             }
             setup.player_count = n;
             setup.editor.blur();
@@ -1542,7 +1651,7 @@ pub fn draw_setup_panel(
 
     // Player rows (Mensch / Computer toggle + editable name)
     y += 50.0;
-    fonts.draw("Spieler & Computer (Name anklicken zum Umbenennen):", card_x + pad, y + 10.0, 13.0, Color::new(0.32, 0.34, 0.36, 1.0), true);
+    fonts.draw(t(lang, "players_computer"), card_x + pad, y + 10.0, 13.0, Color::new(0.32, 0.34, 0.36, 1.0), true);
     y += 18.0;
 
     let row_step = 44.0;
@@ -1555,7 +1664,7 @@ pub fn draw_setup_panel(
         if !active_slot {
             draw_rounded_rect(row_r.x, row_r.y, row_r.w, row_r.h, 8.0, Color::new(0.92, 0.90, 0.85, 0.55));
             fonts.draw(
-                &format!("Platz {} (nicht aktiv)", i + 1),
+                &fmt1(t(lang, "slot_inactive"), i + 1),
                 row_r.x + 14.0,
                 row_r.y + 24.0,
                 13.0,
@@ -1621,7 +1730,7 @@ pub fn draw_setup_panel(
 
         if name_str.is_empty() && is_editing {
             fonts.draw(
-                "Name eingeben…",
+                t(lang, "enter_name"),
                 text_x,
                 name_box.y + 20.0,
                 13.0,
@@ -1680,7 +1789,7 @@ pub fn draw_setup_panel(
         } else if !is_editing {
             // Subtle "Ändern" affordance hint on idle boxes so users immediately notice editability
             fonts.draw_right(
-                "Ändern",
+                t(lang, "rename"),
                 name_box.x + name_box.w - 8.0,
                 name_box.y + name_box.h * 0.5,
                 10.5,
@@ -1692,7 +1801,7 @@ pub fn draw_setup_panel(
         if is_hovered && mouse_clicked {
             if let Some(prev) = setup.editor.active_slot {
                 if prev != i {
-                    setup.normalize_blank_slot(prev);
+                    setup.normalize_blank_slot(prev, lang);
                 }
             }
             if hov_clear && !setup.slots[i].name.is_empty() {
@@ -1710,7 +1819,7 @@ pub fn draw_setup_panel(
         let h_hov = draw_button(
             fonts,
             human_btn,
-            "Mensch",
+            t(lang, "human"),
             12.5,
             if is_human { p_col } else { Color::new(0.84, 0.81, 0.75, 1.0) },
             if is_human { p_col } else { Color::new(0.78, 0.75, 0.69, 1.0) },
@@ -1720,15 +1829,15 @@ pub fn draw_setup_panel(
         );
         if h_hov && mouse_clicked {
             setup.slots[i].kind = PlayerKind::Human;
-            if setup.slots[i].name == format!("Computer {}", i + 1) {
-                setup.slots[i].name = format!("Spieler {}", i + 1);
+            if setup.slots[i].name == fmt1(t(lang, "computer_default"), i + 1) {
+                setup.slots[i].name = fmt1(t(lang, "player_default"), i + 1);
             }
         }
 
         let c_hov = draw_button(
             fonts,
             cpu_btn,
-            "Computer",
+            t(lang, "computer"),
             12.5,
             if !is_human { Color::new(0.24, 0.34, 0.44, 1.0) } else { Color::new(0.84, 0.81, 0.75, 1.0) },
             if !is_human { Color::new(0.30, 0.42, 0.54, 1.0) } else { Color::new(0.78, 0.75, 0.69, 1.0) },
@@ -1738,15 +1847,15 @@ pub fn draw_setup_panel(
         );
         if c_hov && mouse_clicked {
             setup.slots[i].kind = PlayerKind::Computer;
-            if setup.slots[i].name == format!("Spieler {}", i + 1) {
-                setup.slots[i].name = format!("Computer {}", i + 1);
+            if setup.slots[i].name == fmt1(t(lang, "player_default"), i + 1) {
+                setup.slots[i].name = fmt1(t(lang, "computer_default"), i + 1);
             }
         }
     }
 
     if mouse_clicked && !clicked_inside_name {
         if let Some(prev) = setup.editor.active_slot {
-            setup.normalize_blank_slot(prev);
+            setup.normalize_blank_slot(prev, lang);
         }
         setup.editor.blur();
     }
@@ -1757,7 +1866,7 @@ pub fn draw_setup_panel(
     draw_rounded_rect(tip_r.x, tip_r.y, tip_r.w, tip_r.h, 9.0, Color::new(0.88, 0.95, 0.90, 1.0));
     draw_rounded_rect_lines(tip_r.x, tip_r.y, tip_r.w, tip_r.h, 9.0, 1.2, Color::new(0.18, 0.56, 0.34, 0.45));
     fonts.draw(
-        "Bonusstatus: Ab 63 Pkt. oben gibt es +35 Bonus",
+        t(lang, "bonus_tip1"),
         tip_r.x + 11.0,
         tip_r.y + 19.0,
         12.5,
@@ -1765,7 +1874,7 @@ pub fn draw_setup_panel(
         true,
     );
     fonts.draw(
-        "Beispiel: 4 Vierer (+4) und 2 Fünfer (−5) = Bonusstatus −1",
+        t(lang, "bonus_tip2"),
         tip_r.x + 11.0,
         tip_r.y + 38.0,
         12.0,
@@ -1778,7 +1887,7 @@ pub fn draw_setup_panel(
     let hovered_start = draw_button(
         fonts,
         start_btn,
-        "Spiel starten  [Enter]",
+        t(lang, "start_game"),
         16.5,
         Color::new(0.12, 0.50, 0.30, 1.0),
         Color::new(0.16, 0.60, 0.36, 1.0),
@@ -1813,7 +1922,7 @@ pub fn setup_dice_center(layout: &Layout, index: usize) -> Vec2 {
 }
 
 /// Handle keyboard typing when a player name field is focused on the setup screen.
-pub fn handle_setup_text_input(setup: &mut SetupState, dt: f32) -> NameEditEvent {
+pub fn handle_setup_text_input(setup: &mut SetupState, dt: f32, lang: Lang) -> NameEditEvent {
     let count = setup.player_count.min(4);
     let kinds = [
         setup.slots[0].kind,
@@ -1824,8 +1933,8 @@ pub fn handle_setup_text_input(setup: &mut SetupState, dt: f32) -> NameEditEvent
     let [s0, s1, s2, s3] = &mut setup.slots;
     let mut refs = [&mut s0.name, &mut s1.name, &mut s2.name, &mut s3.name];
     setup.editor.handle_input(dt, &mut refs[..count], |idx| match kinds[idx] {
-        PlayerKind::Human => format!("Spieler {}", idx + 1),
-        PlayerKind::Computer => format!("Computer {}", idx + 1),
+        PlayerKind::Human => fmt1(t(lang, "player_default"), idx + 1),
+        PlayerKind::Computer => fmt1(t(lang, "computer_default"), idx + 1),
     })
 }
 
@@ -1835,12 +1944,13 @@ pub fn handle_in_game_name_input(
     players: &mut [Player],
     setup: &mut SetupState,
     dt: f32,
+    lang: Lang,
 ) -> NameEditEvent {
     let kinds: Vec<PlayerKind> = players.iter().map(|p| p.kind).collect();
     let mut refs: Vec<&mut String> = players.iter_mut().map(|p| &mut p.name).collect();
     let ev = editor.handle_input(dt, &mut refs, |idx| match kinds[idx] {
-        PlayerKind::Human => format!("Spieler {}", idx + 1),
-        PlayerKind::Computer => format!("Computer {}", idx + 1),
+        PlayerKind::Human => fmt1(t(lang, "player_default"), idx + 1),
+        PlayerKind::Computer => fmt1(t(lang, "computer_default"), idx + 1),
     });
     // Keep SetupState in sync so "Nochmal spielen" / "Neue Auswahl" remember edited names
     for (i, p) in players.iter().enumerate() {
@@ -1858,6 +1968,7 @@ pub fn draw_rules_overlay(
     sh: f32,
     mouse: Vec2,
     mouse_clicked: bool,
+    lang: Lang,
 ) -> bool {
     draw_rectangle(0.0, 0.0, sw, sh, Color::new(0.02, 0.05, 0.04, 0.66));
     let w = 580.0f32.min(sw - 40.0);
@@ -1869,25 +1980,25 @@ pub fn draw_rules_overlay(
     draw_rounded_rect(x, y, w, h, 18.0, Color::new(0.97, 0.95, 0.90, 1.0));
     draw_rounded_rect_lines(x, y, w, h, 18.0, 2.0, Color::new(0.76, 0.63, 0.34, 0.85));
 
-    fonts.draw("KNIFFEL – REGELN & BONUSSTATUS", x + 26.0, y + 40.0, 20.0, Color::new(0.10, 0.35, 0.23, 1.0), true);
+    fonts.draw(t(lang, "rules_title"), x + 26.0, y + 40.0, 20.0, Color::new(0.10, 0.35, 0.23, 1.0), true);
 
     let lines = [
-        ("Spielablauf:", true),
-        ("• Jeder Spieler hat bis zu 3 Würfe pro Runde mit 5 Würfeln (13 Runden).", false),
-        ("• Nach Wurf 1 oder 2 kannst du beliebige Würfel anklicken (oder 1–5 drücken),", false),
-        ("  um sie zu behalten. Die übrigen Würfel werden neu geworfen.", false),
-        ("• Trage dein Ergebnis in ein freies Feld im Spielblock ein (auch 0 = Streichen).", false),
+        (t(lang, "rules_flow_h"), true),
+        (t(lang, "rules_flow1"), false),
+        (t(lang, "rules_flow2"), false),
+        (t(lang, "rules_flow3"), false),
+        (t(lang, "rules_flow4"), false),
         ("", false),
-        ("Oberer Teil & Bonusstatus:", true),
-        ("• Bei 1er bis 6er zählen alle gewürfelten Augen der jeweiligen Zahl.", false),
-        ("• Ab 63 Punkten oben gibt es +35 Bonuspunkte – das entspricht 3× jeder Zahl.", false),
-        ("• Der Bonusstatus zeigt die Gesamtabweichung vom Zielwert (3 × Augenzahl) für alle ausgefüllten Zeilen:", false),
-        ("  Beispiel: 4 Vierer = 16 (Ziel 12 -> +4), 2 Fünfer = 10 (Ziel 15 -> −5) = Status −1.", false),
-        ("  Steht der Bonusstatus am Ende bei ±0 oder höher, ist der +35-Bonus sicher!", false),
+        (t(lang, "rules_upper_h"), true),
+        (t(lang, "rules_upper1"), false),
+        (t(lang, "rules_upper2"), false),
+        (t(lang, "rules_upper3"), false),
+        (t(lang, "rules_upper4"), false),
+        (t(lang, "rules_upper5"), false),
         ("", false),
-        ("Unterer Teil:", true),
-        ("• 3er-/4er-Pasch: Alle Augen · Full House: 25 · Kl. Straße: 30 · Gr. Straße: 40", false),
-        ("• Kniffel (5 gleiche): 50 Punkte · Chance: Summe aller 5 Würfel.", false),
+        (t(lang, "rules_lower_h"), true),
+        (t(lang, "rules_lower1"), false),
+        (t(lang, "rules_lower2"), false),
     ];
 
     let mut ly = y + 72.0;
@@ -1909,7 +2020,7 @@ pub fn draw_rules_overlay(
     let hov = draw_button(
         fonts,
         close_btn,
-        "Schließen",
+        t(lang, "rules_close"),
         15.0,
         Color::new(0.12, 0.48, 0.29, 1.0),
         Color::new(0.16, 0.58, 0.35, 1.0),
@@ -1940,6 +2051,7 @@ pub fn draw_game_over_overlay(
     players: &[Player],
     mouse: Vec2,
     mouse_clicked: bool,
+    lang: Lang,
 ) -> GameOverAction {
     let w = 540.0f32.min(sw - 40.0);
     let h = 420.0f32.min(sh - 40.0);
@@ -1957,11 +2069,11 @@ pub fn draw_game_over_overlay(
     ranked.sort_by(|a, b| b.card.grand_total().cmp(&a.card.grand_total()));
 
     let headline = if ranked.len() == 1 {
-        format!("Spiel beendet: {} Punkte!", ranked[0].card.grand_total())
+        fmt1(t(lang, "game_over_solo"), ranked[0].card.grand_total())
     } else if ranked.len() >= 2 && ranked[0].card.grand_total() == ranked[1].card.grand_total() {
-        format!("Unentschieden bei {} Punkten!", ranked[0].card.grand_total())
+        fmt1(t(lang, "tie"), ranked[0].card.grand_total())
     } else {
-        format!("Gewinner: {}!", ranked[0].name)
+        fmt1(t(lang, "winner"), &ranked[0].name)
     };
     fonts.draw_centered(&headline, x + w * 0.5, y + 40.0, 24.0, Color::new(0.99, 0.88, 0.46, 1.0), true);
 
@@ -1983,14 +2095,14 @@ pub fn draw_game_over_overlay(
         fonts.draw(&p.name, rr.x + 48.0, rr.y + 24.0, 16.0, Color::new(0.14, 0.16, 0.20, 1.0), true);
 
         let bonus_txt = if p.card.upper_bonus() > 0 {
-            format!("Bonusstatus {} · +35 Bonus", format_par_delta(p.card.bonus_status()))
+            fmt1(t(lang, "bonus_35"), format_par_delta(p.card.bonus_status()))
         } else {
-            format!("Bonusstatus {} · kein Bonus", format_par_delta(p.card.bonus_status()))
+            fmt1(t(lang, "no_bonus"), format_par_delta(p.card.bonus_status()))
         };
         fonts.draw(&bonus_txt, rr.x + 48.0, rr.y + 43.0, 12.0, Color::new(0.36, 0.40, 0.38, 1.0), false);
 
         fonts.draw_right(
-            &format!("{} Pkt.", p.card.grand_total()),
+            &fmt1(t(lang, "pts"), p.card.grand_total()),
             rr.x + rr.w - 16.0,
             rr.y + 26.0,
             19.0,
@@ -2005,13 +2117,13 @@ pub fn draw_game_over_overlay(
     let btn2 = Rect::new(x + pad + 172.0, btn_y, 152.0, 44.0);
     let btn3 = Rect::new(x + pad + 336.0, btn_y, 152.0, 44.0);
 
-    if draw_button(fonts, btn1, "Nochmal spielen", 14.5, Color::new(0.12, 0.50, 0.30, 1.0), Color::new(0.16, 0.60, 0.36, 1.0), WHITE, true, mouse) && mouse_clicked {
+    if draw_button(fonts, btn1, t(lang, "play_again"), 14.5, Color::new(0.12, 0.50, 0.30, 1.0), Color::new(0.16, 0.60, 0.36, 1.0), WHITE, true, mouse) && mouse_clicked {
         return GameOverAction::PlayAgain;
     }
-    if draw_button(fonts, btn2, "Neue Auswahl", 14.5, Color::new(0.26, 0.34, 0.42, 1.0), Color::new(0.32, 0.42, 0.52, 1.0), WHITE, true, mouse) && mouse_clicked {
+    if draw_button(fonts, btn2, t(lang, "new_setup"), 14.5, Color::new(0.26, 0.34, 0.42, 1.0), Color::new(0.32, 0.42, 0.52, 1.0), WHITE, true, mouse) && mouse_clicked {
         return GameOverAction::NewSetup;
     }
-    if draw_button(fonts, btn3, "Spielblock ansehen", 13.5, Color::new(0.46, 0.44, 0.38, 1.0), Color::new(0.55, 0.52, 0.45, 1.0), WHITE, true, mouse) && mouse_clicked {
+    if draw_button(fonts, btn3, t(lang, "inspect_board"), 13.5, Color::new(0.46, 0.44, 0.38, 1.0), Color::new(0.55, 0.52, 0.45, 1.0), WHITE, true, mouse) && mouse_clicked {
         return GameOverAction::InspectBoard;
     }
 

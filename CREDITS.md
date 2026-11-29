@@ -41,3 +41,9 @@ standard ruleset. The game's own displayed texts are original.
 
 The application/window name "Kniffel" names the game being built at the person's request;
 no external brand logo or trademark artwork is copied.
+
+## Language
+
+The game is fully localized in German and English; both flag icons on the
+language switch are drawn procedurally at runtime (shapes and colours only —
+no flag images, no copyrighted artwork).

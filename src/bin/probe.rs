@@ -2,6 +2,8 @@
 mod ai;
 #[path = "../rules.rs"]
 mod rules;
+#[path = "../i18n.rs"]
+mod i18n;
 
 use rules::Scorecard;
 
