@@ -9,7 +9,7 @@
     {
       "step": "act",
       "passed": true,
-      "detail": "custom name 'Anna', rolled 2x, scored Vierer=0 pts (Bonusstatus -12), Computer 2 completed turn (1 category, 24 pts) to Round 2, confetti stops after 10s"
+      "detail": "custom name 'Anna', rolled 2x, scored Vierer=0 pts (Bonusstatus -12), Computer 2 completed turn (1 category, 22 pts) to Round 2, confetti stops after 10s"
     },
     {
       "step": "hud",

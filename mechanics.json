@@ -206,6 +206,30 @@
       "estimated": true
     },
     {
+      "name": "ai holds all identical dice",
+      "group": "ai",
+      "value": "with two or more identical dice hold ALL of them (no superfluous); KI.md rule 1",
+      "source": "KI.md (person-provided); reading estimated"
+    },
+    {
+      "name": "ai three ascending beats two identicals when straights needed",
+      "group": "ai",
+      "value": true,
+      "source": "KI.md (person-provided); reading estimated"
+    },
+    {
+      "name": "ai dont break small straight when needed",
+      "group": "ai",
+      "value": "hold exactly the four straight dice; reroll extra; not when kleine+grosse needed; KI.md rule 3",
+      "source": "KI.md (person-provided); reading estimated"
+    },
+    {
+      "name": "ai dont destroy full house when available",
+      "group": "ai",
+      "value": true,
+      "source": "KI.md (person-provided); reading estimated"
+    },
+    {
       "name": "roll key",
       "group": "controls",
       "value": "Space",
@@ -288,8 +312,8 @@
     {
       "name": "highest-value rule",
       "group": "ui",
-      "value": "max enterable value > 0; ties mark all tied rows; filled rows excluded; PLUS rule1: Chance only if nothing else scores; PLUS rule2: open matching upper preferred over Dreierpasch/Viererpasch when its bonus contribution (count*face-3*face) >= 0",
-      "source": "user request"
+      "value": "max enterable value > 0; ties mark all tied rows; filled rows excluded; PLUS Auswahl.md rule order (see separate values)",
+      "source": "user request + Auswahl.md (person-provided)"
     },
     {
       "name": "kniffel bonus extra kniffel counted for highlighting",
@@ -298,16 +322,34 @@
       "source": "cell value only; +100 Kniffel-Bonus shown separately"
     },
     {
-      "name": "chance only best when nothing else possible",
+      "name": "upper section preferred on 3 or 4 identicals",
       "group": "ui",
-      "value": true,
-      "source": "user request"
+      "value": "with 3 or 4 identical dice matching open upper category preferred over any other pick; exceptions: Full House, Kniffel, matching upper already filled; contribution count*face-3*face >= 0",
+      "source": "Auswahl.md (person-provided); reading estimated"
     },
     {
-      "name": "upper preferred over pasch when bonus nonnegative",
+      "name": "upper section preference exception full house kniffel",
       "group": "ui",
-      "value": "matching open upper (count*face-3*face >= 0) preferred over Dreierpasch/Viererpasch",
-      "source": "user request"
+      "value": true,
+      "source": "Auswahl.md (person-provided); reading estimated"
+    },
+    {
+      "name": "chance only best when nothing else possible",
+      "group": "ui",
+      "value": "Chance marked best only if nothing else in lower section scores >0 AND no open upper can reach par (fewer than three identicals possible; Bonusstatus cannot rise)",
+      "source": "Auswahl.md (person-provided); reading estimated"
+    },
+    {
+      "name": "viererpasch before dreierpasch on tie",
+      "group": "ui",
+      "value": true,
+      "source": "Auswahl.md (person-provided); reading estimated"
+    },
+    {
+      "name": "kniffel joker prefers matching open upper",
+      "group": "ui",
+      "value": true,
+      "source": "official Kniffel-Joker order + Auswahl.md; reading estimated"
     },
     {
       "name": "confetti not for computer players",
@@ -320,6 +362,30 @@
       "group": "animation",
       "value": "end-of-game confetti only when at least one human shares top score; none when a computer wins strictly or in computer-only games",
       "source": "user follow-up request; reading estimated"
+    },
+    {
+      "name": "kniffel bonus row shown",
+      "group": "ui",
+      "value": true,
+      "source": "user report: extra Kniffel +100 must be visible; ENDSUMME = Oben mit Bonus + Unten gesamt + Kniffel-Bonus"
+    },
+    {
+      "name": "kniffel cell stays 50 on extra kniffel",
+      "group": "scoring",
+      "value": true,
+      "source": "official Kniffel rules; user report"
+    },
+    {
+      "name": "window icon",
+      "group": "display",
+      "value": "assets/icons/kniffel.svg",
+      "source": "pre-generated icon; rasterized to raw RGBA 16/32/64 set as window icon"
+    },
+    {
+      "name": "window icon sizes",
+      "group": "display",
+      "value": "16/32/64 px RGBA",
+      "source": "miniquad window icon requirement"
     }
   ]
 }

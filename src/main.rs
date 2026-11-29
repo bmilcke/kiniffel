@@ -66,6 +66,13 @@ fn parse_cli() -> CliOptions {
 }
 
 fn window_conf() -> Conf {
+    // Application/window icon: the generated Kniffel die icon (assets/icons/kniffel.svg,
+    // rasterized to raw RGBA at 16/32/64 px). Replaces miniquad's built-in default icon.
+    let icon = macroquad::window::miniquad::conf::Icon {
+        small: *include_bytes!("../assets/icons/kniffel-16.rgba"),
+        medium: *include_bytes!("../assets/icons/kniffel-32.rgba"),
+        big: *include_bytes!("../assets/icons/kniffel-64.rgba"),
+    };
     Conf {
         window_title: "Kniffel – Würfelspiel mit Bonusstatus".to_string(),
         window_width: 1280,
@@ -73,6 +80,7 @@ fn window_conf() -> Conf {
         high_dpi: true,
         window_resizable: true,
         sample_count: 4,
+        icon: Some(icon),
         ..Default::default()
     }
 }
@@ -1278,5 +1286,74 @@ async fn main() {
         }
 
         next_frame().await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // User report repro: roll a Kniffel, then roll a Kniffel again.
+    // Kniffel cell stays 50, a second Kniffel adds +100 Kniffel-Bonus AND is
+    // recorded in a free cell (Kniffel-Joker); totals must reconcile:
+    // ENDSUMME == Oben mit Bonus + Unten gesamt + Kniffel-Bonus == cells + bonuses.
+    #[test]
+    fn test_second_kniffel_repro_totals_reconcile() {
+        let mut g = GameState::new(Some(42));
+        g.players = vec![Player::new("A".into(), PlayerKind::Human, 0)];
+        g.active_player = 0;
+        g.mode = ScreenMode::Playing;
+        g.round = 1;
+
+        // Roll 1: Kniffel (all fours) -> score Kniffel cell = 50.
+        g.dice.iter_mut().for_each(|d| d.value = 4);
+        g.rolls_used = 1;
+        assert!(g.commit_score(Category::Kniffel, 1.0));
+        assert_eq!(g.players[0].card.get(Category::Kniffel), Some(50));
+        assert_eq!(g.players[0].card.kniffel_bonus_points(), 0);
+
+        // back to player 0 (single player advances round)
+        g.active_player = 0;
+
+        // Roll 2: Kniffel again (all fours). Kniffel cell already 50.
+        g.dice.iter_mut().for_each(|d| d.value = 4);
+        g.rolls_used = 1;
+        let before = g.players[0].card.clone();
+        // choose a still-free cell (Kniffel-Joker). matching upper Vierer is free.
+        assert!(!g.players[0].card.is_filled(Category::Vierer));
+        assert!(g.commit_score(Category::Vierer, 1.0));
+
+        let card = &g.players[0].card;
+        // Kniffel cell itself is NOT re-scored; stays 50.
+        assert_eq!(card.get(Category::Kniffel), Some(50));
+        // matching upper cell got its normal value (five 4s in Vierer = 20)
+        assert_eq!(card.get(Category::Vierer), Some(20));
+        // +100 Kniffel-Bonus once
+        assert_eq!(card.kniffel_bonus_count, 1);
+        assert_eq!(card.kniffel_bonus_points(), 100);
+        // no other cells disturbed by the extra Kniffel
+        for c in Category::ALL {
+            if c != Category::Vierer && c != Category::Kniffel {
+                assert_eq!(card.get(c), before.get(c), "cell {:?} changed", c);
+            }
+        }
+        // Reconciliation shown on the scorecard rows:
+        // Oben mit Bonus + Unten gesamt + Kniffel-Bonus == ENDSUMME == grand_total
+        let oben = card.upper_total_with_bonus();
+        let unten = card.lower_sum();
+        let kniffel_bonus = card.kniffel_bonus_points();
+        assert_eq!(card.grand_total(), oben + unten + kniffel_bonus);
+        let cells: u32 = Category::ALL.iter().filter_map(|&c| card.get(c)).sum();
+        assert_eq!(card.grand_total(), cells + card.upper_bonus() + kniffel_bonus);
+        // Without a visible Kniffel-Bonus line, top+bottom would be exactly 100 less.
+        assert_eq!(card.grand_total() - kniffel_bonus, oben + unten);
+    }
+
+    #[test]
+    fn test_window_icon_raw_sizes() {
+        // raw RGBA icons embedded for the window icon
+        assert_eq!(include_bytes!("../assets/icons/kniffel-16.rgba").len(), 16 * 16 * 4);
+        assert_eq!(include_bytes!("../assets/icons/kniffel-32.rgba").len(), 32 * 32 * 4);
+        assert_eq!(include_bytes!("../assets/icons/kniffel-64.rgba").len(), 64 * 64 * 4);
     }
 }

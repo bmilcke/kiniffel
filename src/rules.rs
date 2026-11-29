@@ -136,48 +136,83 @@ pub fn enterable_values(card: &Scorecard, dice: [u8; 5]) -> Vec<(Category, u32)>
         .collect()
 }
 
-/// Which open categories should be marked as "best" (green) for the current `dice`.
+/// Which open categories should be marked as "best" (intense green) for the current `dice`.
 ///
-/// Base rule: every open row where a value != 0 can be entered is a candidate; the row(s)
-/// with the highest enterable value are marked best. On top of that, two user-requested rules:
+/// Base rule ("Ansonsten nach Punkten"): every open row where a value != 0 can be entered is a
+/// candidate; the row(s) with the highest enterable value are marked best. On top of that, the
+/// user-requested rules from `Auswahl.md` (applied in this order):
 ///
-/// 1. **Chance only when nothing else is possible**: `Chance` is only kept in the best set if
-///    no other open category can score any points (> 0) with the current dice.
-/// 2. **Upper section preferred over Pasch**: when a `Dreierpasch`/`Viererpasch` would be
-///    marked best AND the open matching upper category (`Einser`..`Sechser` for the face with
-///    >= 3 dice) has bonus contribution >= 0 once filled with the matching dice
-///    (i.e. `count * face - 3 * face >= 0`), prefer that upper category instead.
+/// **A. Oberer Bereich bevorzugt bei drei oder vier gleichen Würfeln**: with three or four
+///    identical dice the matching open upper category (`Einser`..`Sechser` for that face) is
+///    preferred over any other pick — e.g. 3 Vierer -> `Vierer`, 4 Fünfer -> `Fünfer`.
+///    *Ausnahmen:* nothing is forced when the current hand is a **Full House** or a **Kniffel**,
+///    and nothing is forced when the matching upper field is already filled; then the normal
+///    points order applies. The matching upper contribution is always >= 0 here
+///    (`count * face - 3 * face`, count is 3 or 4).
+/// **B. Chance only when nothing else is possible**: `Chance` is only kept in the best set if
+///    - nothing else in the lower section can score any points (> 0) with the current dice
+///      (`nichts anderes im unteren Bereich möglich ist`), and
+///    - in the upper section only areas with fewer than three identicals are still possible,
+///      i.e. no open upper category can reach its par (`count * face >= 3 * face`; Bonusstatus
+///      cannot rise from any open upper field; `oben nur Bereiche mit weniger als drei Gleichen
+///      möglich sind`, `also Bonusstatus negativ`).
+/// **C. Viererpasch vor Dreierpasch**: with four identical dice, if `Viererpasch` and
+///    `Dreierpasch` tie for best, `Dreierpasch` is dropped (`Bei vier gleichen Würfeln geht
+///    Vierer Pasch vor Dreier Pasch`).
+/// **D. Kniffel-Joker matching upper**: with a fresh Kniffel while Kniffel is already scored 50
+///    and the matching upper field is open, that upper field is preferred (official Joker order).
 pub fn best_categories(card: &Scorecard, dice: [u8; 5]) -> Vec<Category> {
     let enterable = enterable_values(card, dice);
     let max = enterable.iter().map(|&(_, v)| v).max().unwrap_or(0);
     if max == 0 {
         return Vec::new();
     }
-    let mut cands: Vec<Category> =
-        enterable.iter().filter(|&&(_, v)| v == max).map(|&(c, _)| c).collect();
+    let counts = dice_counts(dice);
+    let max_count = counts.iter().copied().max().unwrap_or(0);
+    let is_kniffel = max_count == 5;
+    let is_full_house = !is_kniffel && counts.contains(&3) && counts.contains(&2);
+    let kniffel_joker = is_kniffel && card.kniffel_scored_50();
 
-    // Rule 2: prefer matching upper section over Dreierpasch / Viererpasch.
-    let pasch_marked = cands
-        .iter()
-        .any(|c| matches!(c, Category::Dreierpasch | Category::Viererpasch));
-    if pasch_marked {
-        if let Some((upper, contribution)) = Scorecard::matching_upper_with_pasch(card, dice) {
-            if contribution >= 0 {
-                cands.retain(|c| !matches!(c, Category::Dreierpasch | Category::Viererpasch));
-                if !cands.contains(&upper) {
-                    cands.push(upper);
-                }
+    // Matching open upper category for a face with >= 3 dice, if any.
+    let matching_open_upper = (1u8..=6).find_map(|face| {
+        let idx = (face - 1) as usize;
+        if counts[idx] >= 3 {
+            let upper = Category::upper_for_face(face);
+            if !card.is_filled(upper) {
+                return Some(upper);
             }
+        }
+        None
+    });
+
+    // Rule A + D: prefer matching open upper when 3 or 4 identical dice (not Full House,
+    // not plain Kniffel — "Ausnahme: Full House und Kniffel"), or a Kniffel-Joker.
+    let three_or_four_identical = !is_kniffel && (max_count == 3 || max_count == 4);
+    if !is_full_house && (three_or_four_identical || kniffel_joker) {
+        if let Some(upper) = matching_open_upper {
+            // contribution = count * face - 3 * face >= 0 by construction
+            return vec![upper];
         }
     }
 
-    // Rule 1: Chance only when nothing else is possible.
+    let mut cands: Vec<Category> =
+        enterable.iter().filter(|&&(_, v)| v == max).map(|&(c, _)| c).collect();
+    // Rule C: with four identical dice, Viererpasch beats Dreierpasch on a tie.
+    if max_count == 4 && cands.contains(&Category::Viererpasch) {
+        cands.retain(|c| *c != Category::Dreierpasch);
+    }
+
+    // Rule B: Chance only when nothing else is possible.
     if cands.contains(&Category::Chance) {
-        let nothing_else_possible = enterable
+        let nothing_else_in_lower = enterable
             .iter()
-            .filter(|&&(c, _)| c != Category::Chance)
+            .filter(|&&(c, _)| !c.is_upper() && c != Category::Chance)
             .all(|&(_, v)| v == 0);
-        if !nothing_else_possible {
+        let upper_only_below_par = enterable
+            .iter()
+            .filter(|&&(c, _)| c.is_upper())
+            .all(|&(c, v)| Scorecard::preview_par_delta(c, v).map(|d| d < 0).unwrap_or(true));
+        if !(nothing_else_in_lower && upper_only_below_par) {
             cands.retain(|c| *c != Category::Chance);
         }
     }
@@ -368,24 +403,6 @@ impl Scorecard {
             .iter()
             .filter_map(|&c| self.upper_category_par_delta(c))
             .sum()
-    }
-
-    /// Open matching upper category for a face, if `face` currently has at least 3 dice.
-    /// Returns `(upper_category, bonus contribution after filling it with the dice)`.
-    fn matching_upper_with_pasch(card: &Scorecard, dice: [u8; 5]) -> Option<(Category, i32)> {
-        let counts = dice_counts(dice);
-        for face in 1u8..=6 {
-            let idx = (face - 1) as usize;
-            if counts[idx] >= 3 {
-                let upper = Category::upper_for_face(face);
-                if !card.is_filled(upper) {
-                    // Bonus contribution of this field once filled with matching dice.
-                    let contribution = (counts[idx] as i32) * (face as i32) - 3 * (face as i32);
-                    return Some((upper, contribution));
-                }
-            }
-        }
-        None
     }
 
     /// Maximum still-achievable upper sum if every remaining open upper category scores 5 of a kind.
@@ -592,5 +609,34 @@ mod tests {
         assert_eq!(score_category([2, 3, 4, 5, 6], Category::GrosseStrasse, false), 40);
         assert_eq!(score_category([4, 4, 4, 4, 4], Category::Kniffel, false), 50);
         assert_eq!(score_category([1, 2, 3, 4, 5], Category::Chance, false), 15);
+    }
+
+    #[test]
+    fn test_second_kniffel_totals_consistent() {
+        // Reproduce user report: roll Kniffel twice.
+        // First Kniffel scored 50 in Kniffel cell; second Kniffel (already 50) ...
+        let mut card = Scorecard::default();
+        card.set(Category::Kniffel, 50);
+        // ... counts +100 Kniffel-Bonus ...
+        assert!(is_kniffel([4, 4, 4, 4, 4]));
+        assert!(card.kniffel_scored_50());
+        assert_eq!(kniffel_extra_bonus([4, 4, 4, 4, 4], &card), KNIFFEL_BONUS_POINTS);
+        // ... AND is recorded in a still-free cell (Joker); Kniffel cell stays 50.
+        let joker_pts = score_category([4, 4, 4, 4, 4], Category::Vierer, card.kniffel_scored_50());
+        card.set(Category::Vierer, joker_pts);
+        card.kniffel_bonus_count += 1;
+        assert_eq!(card.get(Category::Kniffel), Some(50));
+        assert_eq!(card.get(Category::Vierer), Some(20)); // 4x four in the matching upper cell
+        // Kniffel cell itself is NOT re-scored; only ONE extra +100 is added.
+        assert_eq!(card.kniffel_bonus_points(), 100);
+
+        // Grand total == Oben mit Bonus + Unten gesamt + Kniffel-Bonus
+        //            == sum of all 13 cells + upper bonus + Kniffel-Bonus.
+        let cells: u32 = Category::ALL.iter().filter_map(|&c| card.get(c)).sum();
+        let shown = card.upper_total_with_bonus() + card.lower_sum() + card.kniffel_bonus_points();
+        assert_eq!(card.grand_total(), shown);
+        assert_eq!(card.grand_total(), cells + card.upper_bonus() + card.kniffel_bonus_points());
+        // Without showing Kniffel-Bonus, top+bottom would be exactly 100 less than ENDSUMME.
+        assert_eq!(card.grand_total() - card.kniffel_bonus_points(), card.upper_total_with_bonus() + card.lower_sum());
     }
 }
