@@ -1,7 +1,8 @@
-# Build a finished macOS .dmg and attach it to a GitHub Release.
-# Trigger: push a tag like v1.0.0, or run manually (workflow_dispatch).
+# Build finished release assets and attach them to a GitHub Release.
+# Trigger: push a tag like v1.0.0, or run manually (workflow_dispatch) to build
+# the assets without publishing a release.
 # The repo root is the app/ folder (it has its own Cargo.toml + .github).
-name: Release (macOS DMG)
+name: Release
 
 on:
   push:
@@ -25,12 +26,55 @@ jobs:
       - name: Build macOS .dmg
         run: bash package-macos.sh
 
-      - name: Attach DMG to GitHub Release
+      - name: Upload DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-dmg
+          path: dist/Kniffel.dmg
+          if-no-files-found: error
+
+  linux-tarball:
+    # Ubuntu 22.04 keeps the glibc requirement low (2.35) for broad compatibility.
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Linux .tar.gz
+        run: bash package-linux.sh
+
+      - name: Upload Linux package
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-tarball
+          path: |
+            dist/kniffel-linux-x86_64.tar.gz
+            dist/kniffel-linux-x86_64.tar.gz.sha256
+          if-no-files-found: error
+
+  release:
+    needs: [macos-dmg, linux-tarball]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: Kniffel ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
-          files: dist/Kniffel.dmg
+          files: |
+            dist/Kniffel.dmg
+            dist/kniffel-linux-x86_64.tar.gz
+            dist/kniffel-linux-x86_64.tar.gz.sha256
           draft: false
           prerelease: false
           generate_release_notes: true
