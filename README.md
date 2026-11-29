@@ -9,11 +9,27 @@ This app was generated with [craft-anything](https://github.com/storytold/craft-
 
 ## Downloads
 
+- **Windows (x86_64):** [Kniffel-Setup.exe](https://github.com/bmilcke/kiniffel/releases/latest/download/Kniffel-Setup.exe) · [ZIP](https://github.com/bmilcke/kiniffel/releases/latest/download/kniffel-windows-x86_64.zip) · [SHA-256 Installer](https://github.com/bmilcke/kiniffel/releases/latest/download/Kniffel-Setup.exe.sha256) · [SHA-256 ZIP](https://github.com/bmilcke/kiniffel/releases/latest/download/kniffel-windows-x86_64.zip.sha256)
 - **Linux (x86_64):** [kniffel-linux-x86_64.tar.gz](https://github.com/bmilcke/kiniffel/releases/latest/download/kniffel-linux-x86_64.tar.gz) · [SHA-256](https://github.com/bmilcke/kiniffel/releases/latest/download/kniffel-linux-x86_64.tar.gz.sha256)
 - **macOS:** [Kniffel.dmg](https://github.com/bmilcke/kiniffel/releases/latest/download/Kniffel.dmg) · [SHA-256](https://github.com/bmilcke/kiniffel/releases/latest/download/Kniffel.dmg.sha256)
 
-Die Prüfsummen lassen sich mit `sha256sum -c` (Linux) bzw.
-`shasum -a 256 -c` (macOS) kontrollieren.
+Die Prüfsummen lassen sich mit `sha256sum -c` (Linux), `shasum -a 256 -c`
+(macOS) bzw. `Get-FileHash` (Windows PowerShell) kontrollieren.
+
+### Windows
+
+1. `Kniffel-Setup.exe` herunterladen und starten.
+2. Dem Installationsassistenten folgen. Die Installation erfolgt ohne
+   Administratorrechte nur für den aktuellen Benutzer.
+3. Kniffel anschließend über das Startmenü starten.
+
+Alternativ gibt es `kniffel-windows-x86_64.zip` als portable Variante:
+entpacken und `kniffel.exe` starten. Installer und EXE sind nicht digital
+signiert; Windows SmartScreen kann beim ersten Start warnen. Dann
+`Weitere Informationen` > `Trotzdem ausführen` wählen.
+
+Voraussetzung ist Windows 10 oder Windows 11 (64-Bit) mit einer grafischen
+Oberfläche und OpenGL-Unterstützung.
 
 ### Linux
 
@@ -60,7 +76,8 @@ Release-Pakete:
 ```sh
 bash package-linux.sh   # dist/kniffel-linux-x86_64.tar.gz + SHA-256
 bash package-macos.sh   # dist/Kniffel.dmg + SHA-256 (nur macOS)
+bash package-windows.sh # dist/kniffel-windows-x86_64.zip + dist/Kniffel-Setup.exe (Git Bash, Inno Setup 6/7)
 ```
 
-Die paketspezifischen Dateien liegen in `linux/` bzw. `macos/` (Installer,
-LIESMICH und Info.plist).
+Die paketspezifischen Dateien liegen in `linux/`, `macos/` bzw. `windows/`
+(Installer, LIESMICH und Info.plist bzw. Inno-Setup-Skript).

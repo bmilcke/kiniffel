@@ -39,6 +39,19 @@ standard ruleset. The game's own displayed texts are original.
   Release on `v*` tags (`softprops/action-gh-release`); not run in this environment.
 - `dist/Kniffel.dmg`, `dist/Kniffel.app` — locally built outputs (not source assets).
 
+## Windows packaging
+
+- `package-windows.sh` — builds `dist/kniffel-windows-x86_64.zip` (portable EXE,
+  `kniffel.ico`, `LIESMICH.txt`) and `dist/Kniffel-Setup.exe` via Inno Setup.
+  The `.ico` is generated from the project's own RGBA icon files by
+  `windows/make-icon.ps1`; no external artwork is added.
+- `windows/kniffel.iss` — Inno Setup definition; the installer is per-user
+  (`PrivilegesRequired=lowest`) and creates Start-menu/optional desktop shortcuts.
+- `.github/workflows/release.yml` — Windows CI job on `windows-latest` builds
+  both Windows assets and attaches them to the GitHub Release on `v*` tags.
+- `dist/Kniffel-Setup.exe`, `dist/kniffel-windows-x86_64.zip` — locally built
+  outputs (not source assets).
+
 The application/window name "Kniffel" names the game being built at the person's request;
 no external brand logo or trademark artwork is copied.
 

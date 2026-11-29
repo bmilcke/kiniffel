@@ -57,8 +57,45 @@ jobs:
             dist/kniffel-linux-x86_64.tar.gz.sha256
           if-no-files-found: error
 
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Ensure Inno Setup
+        shell: pwsh
+        run: |
+          $paths = @(
+            'C:\Program Files\Inno Setup 7\ISCC.exe',
+            'C:\Program Files (x86)\Inno Setup 7\ISCC.exe',
+            'C:\Program Files\Inno Setup 6\ISCC.exe',
+            'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          )
+          if (-not ($paths | Where-Object { Test-Path $_ })) {
+            choco install innosetup --no-progress -y
+          }
+
+      - name: Build Windows ZIP and installer
+        shell: bash
+        run: bash package-windows.sh
+
+      - name: Upload Windows packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-packages
+          path: |
+            dist/kniffel-windows-x86_64.zip
+            dist/kniffel-windows-x86_64.zip.sha256
+            dist/Kniffel-Setup.exe
+            dist/Kniffel-Setup.exe.sha256
+          if-no-files-found: error
+
   release:
-    needs: [macos-dmg, linux-tarball]
+    needs: [macos-dmg, linux-tarball, windows-installer]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
@@ -78,6 +115,10 @@ jobs:
             dist/Kniffel.dmg.sha256
             dist/kniffel-linux-x86_64.tar.gz
             dist/kniffel-linux-x86_64.tar.gz.sha256
+            dist/kniffel-windows-x86_64.zip
+            dist/kniffel-windows-x86_64.zip.sha256
+            dist/Kniffel-Setup.exe
+            dist/Kniffel-Setup.exe.sha256
           draft: false
           prerelease: false
           generate_release_notes: true
