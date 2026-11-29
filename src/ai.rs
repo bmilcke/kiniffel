@@ -1,15 +1,309 @@
+//! Computer-player AI for Kniffel.
+//!
+//! The AI is **parameterised** (`AiParams`): every number that shapes how the
+//! computer plays is a tunable weight, plus on/off switches for the individual
+//! KI.md / "hold" rules. The hand-written defaults reproduce the original
+//! behaviour, but a separate optimiser program (`kniffel-ai`) can search this
+//! space empirically in self-play and save a better `ai_optimized.json`.
+//!
+//! `serde` is used so parameter sets can be read/written as JSON.
+
 use crate::rules::{
     is_kniffel, score_category, Category, Scorecard, KNIFFEL_BONUS_POINTS, UPPER_BONUS_THRESHOLD,
 };
+use serde::{Deserialize, Serialize};
+
+/// Upper-section bonus points (+35). Kept as a float for weighting.
+pub const UPPER_BONUS_POINTS_F: f32 = 35.0;
+
+/// Tunable weights and switches for the computer player.
+///
+/// `Default` reproduces the original hand-tuned behaviour (`baseline()`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AiParams {
+    // ---- scoring-choice weights (category_utility) ----
+    /// Weight on the extra-Kniffel +100 bonus when a Kniffel roll can add it.
+    pub kniffel_extra_weight: f32,
+    /// Bonus added when scoring an upper category secures the +35 upper bonus.
+    pub upper_bonus_weight: f32,
+    /// Weight per par-point of progress toward the +35 upper bonus (while reachable).
+    pub upper_par_weight: f32,
+    /// Extra nudge for an upper category at/above par-3 while the bonus is reachable.
+    pub upper_three_weight: f32,
+    /// Per-category penalty when forced to cross out an upper category with 0
+    /// (order Einser..Sechser).
+    pub zero_sacrifice_upper: [f32; 6],
+    /// Bonus for scoring Kniffel with 50.
+    pub kniffel_scored_bonus: f32,
+    /// Penalty for crossing out Kniffel with 0: base + per-remaining-category.
+    pub kniffel_protect_base: f32,
+    pub kniffel_protect_per_remaining: f32,
+    /// Große Straße scored bonus / cross-out penalty.
+    pub grosse_strasse_bonus: f32,
+    pub grosse_strasse_protect: f32,
+    /// Kleine Straße scored bonus / cross-out penalty.
+    pub kleine_strasse_bonus: f32,
+    pub kleine_strasse_protect: f32,
+    /// Full House scored bonus / cross-out penalty.
+    pub full_house_bonus: f32,
+    pub full_house_protect: f32,
+    /// Viererpasch cross-out penalty / high-score bonus (>= `viererpasch_high_min`).
+    pub viererpasch_zero_penalty: f32,
+    pub viererpasch_high_bonus: f32,
+    pub viererpasch_high_min: f32,
+    /// Dreierpasch cross-out penalty / high-score bonus (>= `dreierpasch_high_min`).
+    pub dreierpasch_zero_penalty: f32,
+    pub dreierpasch_high_bonus: f32,
+    pub dreierpasch_high_min: f32,
+    /// Chance safety-net weights.
+    pub chance_protect_remaining_min: f32,
+    pub chance_low_threshold: f32,
+    pub chance_protect: f32,
+    pub chance_protect_late: f32,
+    pub chance_late_threshold: f32,
+
+    // ---- hold / roll strategy switches & thresholds ----
+    /// Stop immediately and score a Kniffel when that category is open.
+    pub stop_early_kniffel: bool,
+    /// Stop immediately and score Große Straße when that category is open.
+    pub stop_early_grosse_strasse: bool,
+    /// Score an extra Kniffel immediately when Kniffel is already 50.
+    pub stop_early_extra_kniffel: bool,
+    /// KI.md rule 4: score an available Full House instead of rerolling it away.
+    pub ki_rule4_protect_fullhouse: bool,
+    /// KI.md rule 3: don't break a formed kleine Straße while a straight is needed.
+    pub ki_rule3_protect_straight: bool,
+    /// KI.md rule 1 exception: three ascending dice beat two identicals when a straight is needed.
+    pub ki_rule1_ascending_exception: bool,
+    /// KI.md rule 1: with two or more identical dice, hold ALL of them.
+    pub ki_rule1_hold_identicals: bool,
+    /// With no pair, hold pieces of the nearest 4+ run to chase a straight.
+    pub no_pair_straight_fallback: bool,
+
+    /// Extra rollout/search hint reserved for callers (Monte-Carlo samples). 0 = disabled.
+    pub rollout_samples: u32,
+}
+
+impl Default for AiParams {
+    fn default() -> Self {
+        Self::baseline()
+    }
+}
+
+impl AiParams {
+    /// Original hand-tuned computer-player settings.
+    pub fn baseline() -> Self {
+        Self {
+            kniffel_extra_weight: KNIFFEL_BONUS_POINTS as f32,
+            upper_bonus_weight: UPPER_BONUS_POINTS_F,
+            upper_par_weight: 1.35,
+            upper_three_weight: 3.5,
+            zero_sacrifice_upper: [2.0, 4.5, 7.5, 10.5, 13.0, 15.5],
+            kniffel_scored_bonus: 28.0,
+            kniffel_protect_base: 14.0,
+            kniffel_protect_per_remaining: 0.8,
+            grosse_strasse_bonus: 14.0,
+            grosse_strasse_protect: 15.0,
+            kleine_strasse_bonus: 9.0,
+            kleine_strasse_protect: 12.0,
+            full_house_bonus: 8.0,
+            full_house_protect: 11.0,
+            viererpasch_zero_penalty: 8.0,
+            viererpasch_high_bonus: 4.0,
+            viererpasch_high_min: 20.0,
+            dreierpasch_zero_penalty: 9.5,
+            dreierpasch_high_bonus: 3.0,
+            dreierpasch_high_min: 22.0,
+            chance_protect_remaining_min: 3.0,
+            chance_low_threshold: 22.0,
+            chance_protect: 8.5,
+            chance_protect_late: 5.0,
+            chance_late_threshold: 16.0,
+            stop_early_kniffel: true,
+            stop_early_grosse_strasse: true,
+            stop_early_extra_kniffel: true,
+            ki_rule4_protect_fullhouse: true,
+            ki_rule3_protect_straight: true,
+            ki_rule1_ascending_exception: true,
+            ki_rule1_hold_identicals: true,
+            no_pair_straight_fallback: true,
+            rollout_samples: 0,
+        }
+    }
+
+    /// Names of all numeric (continuous) fields the optimiser may tune.
+    pub fn numeric_fields() -> &'static [&'static str] {
+        &[
+            "kniffel_extra_weight",
+            "upper_bonus_weight",
+            "upper_par_weight",
+            "upper_three_weight",
+            "kniffel_scored_bonus",
+            "kniffel_protect_base",
+            "kniffel_protect_per_remaining",
+            "grosse_strasse_bonus",
+            "grosse_strasse_protect",
+            "kleine_strasse_bonus",
+            "kleine_strasse_protect",
+            "full_house_bonus",
+            "full_house_protect",
+            "viererpasch_zero_penalty",
+            "viererpasch_high_bonus",
+            "viererpasch_high_min",
+            "dreierpasch_zero_penalty",
+            "dreierpasch_high_bonus",
+            "dreierpasch_high_min",
+            "chance_protect_remaining_min",
+            "chance_low_threshold",
+            "chance_protect",
+            "chance_protect_late",
+            "chance_late_threshold",
+        ]
+    }
+
+    /// Names of the six per-category zero-sacrifice weights (order Einser..Sechser).
+    pub fn zero_sacrifice_fields() -> &'static [&'static str] {
+        &[
+            "zero_sacrifice_upper.0",
+            "zero_sacrifice_upper.1",
+            "zero_sacrifice_upper.2",
+            "zero_sacrifice_upper.3",
+            "zero_sacrifice_upper.4",
+            "zero_sacrifice_upper.5",
+        ]
+    }
+
+    /// Names of all boolean switches (for ablation testing).
+    pub fn bool_fields() -> &'static [&'static str] {
+        &[
+            "stop_early_kniffel",
+            "stop_early_grosse_strasse",
+            "stop_early_extra_kniffel",
+            "ki_rule4_protect_fullhouse",
+            "ki_rule3_protect_straight",
+            "ki_rule1_ascending_exception",
+            "ki_rule1_hold_identicals",
+            "no_pair_straight_fallback",
+        ]
+    }
+
+    pub fn get_field(&self, name: &str) -> f32 {
+        match name {
+            "kniffel_extra_weight" => self.kniffel_extra_weight,
+            "upper_bonus_weight" => self.upper_bonus_weight,
+            "upper_par_weight" => self.upper_par_weight,
+            "upper_three_weight" => self.upper_three_weight,
+            "kniffel_scored_bonus" => self.kniffel_scored_bonus,
+            "kniffel_protect_base" => self.kniffel_protect_base,
+            "kniffel_protect_per_remaining" => self.kniffel_protect_per_remaining,
+            "grosse_strasse_bonus" => self.grosse_strasse_bonus,
+            "grosse_strasse_protect" => self.grosse_strasse_protect,
+            "kleine_strasse_bonus" => self.kleine_strasse_bonus,
+            "kleine_strasse_protect" => self.kleine_strasse_protect,
+            "full_house_bonus" => self.full_house_bonus,
+            "full_house_protect" => self.full_house_protect,
+            "viererpasch_zero_penalty" => self.viererpasch_zero_penalty,
+            "viererpasch_high_bonus" => self.viererpasch_high_bonus,
+            "viererpasch_high_min" => self.viererpasch_high_min,
+            "dreierpasch_zero_penalty" => self.dreierpasch_zero_penalty,
+            "dreierpasch_high_bonus" => self.dreierpasch_high_bonus,
+            "dreierpasch_high_min" => self.dreierpasch_high_min,
+            "chance_protect_remaining_min" => self.chance_protect_remaining_min,
+            "chance_low_threshold" => self.chance_low_threshold,
+            "chance_protect" => self.chance_protect,
+            "chance_protect_late" => self.chance_protect_late,
+            "chance_late_threshold" => self.chance_late_threshold,
+            _ => {
+                if let Some(rest) = name.strip_prefix("zero_sacrifice_upper.") {
+                    if let Ok(i) = rest.parse::<usize>() {
+                        if i < 6 {
+                            return self.zero_sacrifice_upper[i];
+                        }
+                    }
+                }
+                f32::NAN
+            }
+        }
+    }
+
+    pub fn set_field(&mut self, name: &str, value: f32) {
+        match name {
+            "kniffel_extra_weight" => self.kniffel_extra_weight = value,
+            "upper_bonus_weight" => self.upper_bonus_weight = value,
+            "upper_par_weight" => self.upper_par_weight = value,
+            "upper_three_weight" => self.upper_three_weight = value,
+            "kniffel_scored_bonus" => self.kniffel_scored_bonus = value,
+            "kniffel_protect_base" => self.kniffel_protect_base = value,
+            "kniffel_protect_per_remaining" => self.kniffel_protect_per_remaining = value,
+            "grosse_strasse_bonus" => self.grosse_strasse_bonus = value,
+            "grosse_strasse_protect" => self.grosse_strasse_protect = value,
+            "kleine_strasse_bonus" => self.kleine_strasse_bonus = value,
+            "kleine_strasse_protect" => self.kleine_strasse_protect = value,
+            "full_house_bonus" => self.full_house_bonus = value,
+            "full_house_protect" => self.full_house_protect = value,
+            "viererpasch_zero_penalty" => self.viererpasch_zero_penalty = value,
+            "viererpasch_high_bonus" => self.viererpasch_high_bonus = value,
+            "viererpasch_high_min" => self.viererpasch_high_min = value,
+            "dreierpasch_zero_penalty" => self.dreierpasch_zero_penalty = value,
+            "dreierpasch_high_bonus" => self.dreierpasch_high_bonus = value,
+            "dreierpasch_high_min" => self.dreierpasch_high_min = value,
+            "chance_protect_remaining_min" => self.chance_protect_remaining_min = value,
+            "chance_low_threshold" => self.chance_low_threshold = value,
+            "chance_protect" => self.chance_protect = value,
+            "chance_protect_late" => self.chance_protect_late = value,
+            "chance_late_threshold" => self.chance_late_threshold = value,
+            _ => {
+                if let Some(rest) = name.strip_prefix("zero_sacrifice_upper.") {
+                    if let Ok(i) = rest.parse::<usize>() {
+                        if i < 6 {
+                            self.zero_sacrifice_upper[i] = value;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    pub fn get_bool(&self, name: &str) -> bool {
+        match name {
+            "stop_early_kniffel" => self.stop_early_kniffel,
+            "stop_early_grosse_strasse" => self.stop_early_grosse_strasse,
+            "stop_early_extra_kniffel" => self.stop_early_extra_kniffel,
+            "ki_rule4_protect_fullhouse" => self.ki_rule4_protect_fullhouse,
+            "ki_rule3_protect_straight" => self.ki_rule3_protect_straight,
+            "ki_rule1_ascending_exception" => self.ki_rule1_ascending_exception,
+            "ki_rule1_hold_identicals" => self.ki_rule1_hold_identicals,
+            "no_pair_straight_fallback" => self.no_pair_straight_fallback,
+            _ => false,
+        }
+    }
+
+    pub fn set_bool(&mut self, name: &str, value: bool) {
+        match name {
+            "stop_early_kniffel" => self.stop_early_kniffel = value,
+            "stop_early_grosse_strasse" => self.stop_early_grosse_strasse = value,
+            "stop_early_extra_kniffel" => self.stop_early_extra_kniffel = value,
+            "ki_rule4_protect_fullhouse" => self.ki_rule4_protect_fullhouse = value,
+            "ki_rule3_protect_straight" => self.ki_rule3_protect_straight = value,
+            "ki_rule1_ascending_exception" => self.ki_rule1_ascending_exception = value,
+            "ki_rule1_hold_identicals" => self.ki_rule1_hold_identicals = value,
+            "no_pair_straight_fallback" => self.no_pair_straight_fallback = value,
+            _ => {}
+        }
+    }
+}
 
 /// Heuristic utility of scoring `cat` with `dice` on `card`.
-/// Designed so the Computer player actively pursues the 63-point upper bonus (+35),
-/// values high-scoring lower combinations, and sacrifices low-impact categories when forced to take 0.
-fn category_utility(dice: [u8; 5], cat: Category, card: &Scorecard) -> f32 {
+pub fn category_utility(dice: [u8; 5], cat: Category, card: &Scorecard) -> f32 {
+    category_utility_p(dice, cat, card, &AiParams::baseline())
+}
+
+/// Parameterised version of [`category_utility`].
+pub fn category_utility_p(dice: [u8; 5], cat: Category, card: &Scorecard, p: &AiParams) -> f32 {
     let pts = score_category(dice, cat, card.kniffel_scored_50());
-    // Extra Kniffel with Kniffel already scored 50: +100 Kniffel-Bonus on any open cell.
     let kniffel_extra = if is_kniffel(dice) && card.kniffel_scored_50() {
-        KNIFFEL_BONUS_POINTS as f32
+        p.kniffel_extra_weight
     } else {
         0.0
     };
@@ -19,82 +313,72 @@ fn category_utility(dice: [u8; 5], cat: Category, card: &Scorecard) -> f32 {
         let par_delta = pts as i32 - par;
         let bonus_open = card.upper_sum() < UPPER_BONUS_THRESHOLD && card.bonus_reachable();
         if bonus_open {
-            // Reward staying at or above the target so the +35 bonus is secured.
             if card.upper_sum() + pts >= UPPER_BONUS_THRESHOLD {
-                val += 35.0;
+                val += p.upper_bonus_weight;
             } else {
-                val += (par_delta as f32) * 1.35;
-                // Slightly nudge taking 3+ of a kind in upper section
+                val += (par_delta as f32) * p.upper_par_weight;
                 if par_delta >= 0 {
-                    val += 3.5;
+                    val += p.upper_three_weight;
                 }
             }
         }
-        // If forced to take 0, sacrificing 1er or 2er hurts least
         if pts == 0 {
-            val -= match cat {
-                Category::Einser => 2.0,
-                Category::Zweier => 4.5,
-                Category::Dreier => 7.5,
-                Category::Vierer => 10.5,
-                Category::Fuenfer => 13.0,
-                Category::Sechser => 15.5,
-                _ => 10.0,
-            };
+            let idx = cat.index();
+            if idx < 6 {
+                val -= p.zero_sacrifice_upper[idx];
+            }
         }
     } else {
         match cat {
             Category::Kniffel => {
                 if pts == 50 {
-                    val += 28.0;
+                    val += p.kniffel_scored_bonus;
                 } else {
-                    // Don't cross out Kniffel early unless necessary
                     let remaining = 13 - card.filled_count();
-                    val -= 14.0 + (remaining as f32) * 0.8;
+                    val -= p.kniffel_protect_base + (remaining as f32) * p.kniffel_protect_per_remaining;
                 }
             }
             Category::GrosseStrasse => {
                 if pts == 40 {
-                    val += 14.0;
+                    val += p.grosse_strasse_bonus;
                 } else {
-                    val -= 15.0;
+                    val -= p.grosse_strasse_protect;
                 }
             }
             Category::KleineStrasse => {
                 if pts == 30 {
-                    val += 9.0;
+                    val += p.kleine_strasse_bonus;
                 } else {
-                    val -= 12.0;
+                    val -= p.kleine_strasse_protect;
                 }
             }
             Category::FullHouse => {
                 if pts == 25 {
-                    val += 8.0;
+                    val += p.full_house_bonus;
                 } else {
-                    val -= 11.0;
+                    val -= p.full_house_protect;
                 }
             }
             Category::Viererpasch => {
                 if pts == 0 {
-                    val -= 8.0;
-                } else if pts >= 20 {
-                    val += 4.0;
+                    val -= p.viererpasch_zero_penalty;
+                } else if (pts as f32) >= p.viererpasch_high_min {
+                    val += p.viererpasch_high_bonus;
                 }
             }
             Category::Dreierpasch => {
                 if pts == 0 {
-                    val -= 9.5;
-                } else if pts >= 22 {
-                    val += 3.0;
+                    val -= p.dreierpasch_zero_penalty;
+                } else if (pts as f32) >= p.dreierpasch_high_min {
+                    val += p.dreierpasch_high_bonus;
                 }
             }
             Category::Chance => {
-                // Save Chance as a safety net unless score is high or few categories left
                 let remaining = 13 - card.filled_count();
-                if remaining > 3 && pts < 22 {
-                    val -= 8.5;
-                } else if pts < 16 {
-                    val -= 5.0;
+                if (remaining as f32) > p.chance_protect_remaining_min && (pts as f32) < p.chance_low_threshold {
+                    val -= p.chance_protect;
+                } else if (pts as f32) < p.chance_late_threshold {
+                    val -= p.chance_protect_late;
                 }
             }
             _ => {}
@@ -104,16 +388,20 @@ fn category_utility(dice: [u8; 5], cat: Category, card: &Scorecard) -> f32 {
     val
 }
 
-/// Choose the best open category to score for the final dice of a turn.
+/// Choose the best open category to score for the final dice of a turn (baseline params).
 pub fn choose_best_category(dice: [u8; 5], card: &Scorecard) -> Category {
+    choose_best_category_p(dice, card, &AiParams::baseline())
+}
+
+/// Choose the best open category with explicit params.
+pub fn choose_best_category_p(dice: [u8; 5], card: &Scorecard, p: &AiParams) -> Category {
     let mut best_cat = Category::Chance;
     let mut best_val = f32::NEG_INFINITY;
-
     for &cat in &Category::ALL {
         if card.is_filled(cat) {
             continue;
         }
-        let u = category_utility(dice, cat, card);
+        let u = category_utility_p(dice, cat, card, p);
         if u > best_val {
             best_val = u;
             best_cat = cat;
@@ -122,13 +410,18 @@ pub fn choose_best_category(dice: [u8; 5], card: &Scorecard) -> Category {
     best_cat
 }
 
+/// Highest utility among open categories (baseline params).
 pub fn best_open_utility(dice: [u8; 5], card: &Scorecard) -> f32 {
+    best_open_utility_p(dice, card, &AiParams::baseline())
+}
+
+pub fn best_open_utility_p(dice: [u8; 5], card: &Scorecard, p: &AiParams) -> f32 {
     let mut best = f32::NEG_INFINITY;
     for &cat in &Category::ALL {
         if card.is_filled(cat) {
             continue;
         }
-        let u = category_utility(dice, cat, card);
+        let u = category_utility_p(dice, cat, card, p);
         if u > best {
             best = u;
         }
@@ -136,8 +429,17 @@ pub fn best_open_utility(dice: [u8; 5], card: &Scorecard) -> f32 {
     best
 }
 
-/// Evaluate exact expected best utility after 1 reroll of all dice NOT in `hold_mask`.
+/// Exact expected best utility after one reroll of dice NOT in `hold_mask` (baseline params).
 pub fn expected_utility_after_reroll(dice: [u8; 5], hold_mask: u8, card: &Scorecard) -> f32 {
+    expected_utility_after_reroll_p(dice, hold_mask, card, &AiParams::baseline())
+}
+
+pub fn expected_utility_after_reroll_p(
+    dice: [u8; 5],
+    hold_mask: u8,
+    card: &Scorecard,
+    p: &AiParams,
+) -> f32 {
     let mut unheld_indices = [0usize; 5];
     let mut unheld_count = 0usize;
     for i in 0..5 {
@@ -146,27 +448,22 @@ pub fn expected_utility_after_reroll(dice: [u8; 5], hold_mask: u8, card: &Scorec
             unheld_count += 1;
         }
     }
-
     if unheld_count == 0 {
-        return best_open_utility(dice, card);
+        return best_open_utility_p(dice, card, p);
     }
-
     let mut total_outcomes = 1u32;
     for _ in 0..unheld_count {
         total_outcomes *= 6;
     }
-
     let mut cur = dice;
     let mut sum = 0.0f32;
-
     for mut code in 0..total_outcomes {
         for slot in 0..unheld_count {
             cur[unheld_indices[slot]] = ((code % 6) as u8) + 1;
             code /= 6;
         }
-        sum += best_open_utility(cur, card);
+        sum += best_open_utility_p(cur, card, p);
     }
-
     sum / (total_outcomes as f32)
 }
 
@@ -178,37 +475,44 @@ pub enum AiRollDecision {
     ScoreNow(Category),
 }
 
-/// Decide which dice to hold (or whether to stop early and score) after roll 1 or 2.
-///
-/// Stops immediately for a Kniffel or Large Straight when that category is still open.
-/// Otherwise keeps only dice that genuinely help and never keeps superfluous dice:
-/// with a pair or better it keeps every die showing the most frequent face (tie: higher face),
-/// chasing Kniffel / Pasch / upper-section Par 3; with no pair it keeps the pieces of the
-/// nearest 4+ consecutive run (chasing a straight) or rerolls everything.
+/// Decide which dice to hold (or whether to stop early and score), baseline params.
 pub fn choose_hold_or_score(dice: [u8; 5], rolls_used: u8, card: &Scorecard) -> AiRollDecision {
+    choose_hold_or_score_p(dice, rolls_used, card, &AiParams::baseline())
+}
+
+/// Parameterised version of [`choose_hold_or_score`].
+pub fn choose_hold_or_score_p(
+    dice: [u8; 5],
+    rolls_used: u8,
+    card: &Scorecard,
+    p: &AiParams,
+) -> AiRollDecision {
     if rolls_used >= 3 {
-        return AiRollDecision::ScoreNow(choose_best_category(dice, card));
+        return AiRollDecision::ScoreNow(choose_best_category_p(dice, card, p));
     }
 
-    // Immediate stop for Kniffel (if open) or Large Straight (if open)
-    if !card.is_filled(Category::Kniffel) && score_category(dice, Category::Kniffel, false) == 50 {
+    let kniffel = is_kniffel(dice);
+
+    // Immediate stop for Kniffel (if open).
+    if p.stop_early_kniffel && !card.is_filled(Category::Kniffel)
+        && score_category(dice, Category::Kniffel, false) == 50
+    {
         return AiRollDecision::ScoreNow(Category::Kniffel);
     }
-    // Extra Kniffel with Kniffel already scored 50: stop rolling, +100 Kniffel-Bonus on any open cell.
-    if is_kniffel(dice) && card.kniffel_scored_50() {
-        return AiRollDecision::ScoreNow(choose_best_category(dice, card));
+    // Extra Kniffel with Kniffel already scored 50: stop rolling, +100 on any open cell.
+    if p.stop_early_extra_kniffel && kniffel && card.kniffel_scored_50() {
+        return AiRollDecision::ScoreNow(choose_best_category_p(dice, card, p));
     }
-    if !card.is_filled(Category::GrosseStrasse)
+    // Immediate stop for Große Straße (if open).
+    if p.stop_early_grosse_strasse
+        && !card.is_filled(Category::GrosseStrasse)
         && score_category(dice, Category::GrosseStrasse, card.kniffel_scored_50()) == 40
     {
         return AiRollDecision::ScoreNow(Category::GrosseStrasse);
     }
 
-    // --- Rules from `KI.md` (computer-player guidance) ---
-
-    // KI.md rule 4: don't destroy a Full House while it is still available. A full house can
-    // only stay or improve to Kniffel by rerolling; since it already scores 25, secure it now.
-    if is_full_house(dice) && !card.is_filled(Category::FullHouse) {
+    // KI.md rule 4: don't destroy an available Full House.
+    if p.ki_rule4_protect_fullhouse && is_full_house(dice) && !card.is_filled(Category::FullHouse) {
         return AiRollDecision::ScoreNow(Category::FullHouse);
     }
 
@@ -221,35 +525,36 @@ pub fn choose_hold_or_score(dice: [u8; 5], rolls_used: u8, card: &Scorecard) -> 
 
     let kleine_open = !card.is_filled(Category::KleineStrasse);
     let grosse_open = !card.is_filled(Category::GrosseStrasse);
-    let straights_needed = kleine_open || grosse_open; // "wenn noch Straßen benötigt werden"
+    let straights_needed = kleine_open || grosse_open;
 
-    // KI.md rule 3: don't break an already-complete small straight (kleine Straße) while it is
-    // still needed — kleine itself still open, or große Straße still open. Hold exactly the four
-    // straight dice; reroll the extra die (keeps kleine safe, can still upgrade to große).
-    if straights_needed {
+    // KI.md rule 3: don't break an already-complete small straight while a straight is needed.
+    if p.ki_rule3_protect_straight && straights_needed {
         if let Some(kmask) = kleine_straight_mask(dice) {
             return AiRollDecision::Reroll(mask_to_flags(kmask));
         }
     }
 
-    // KI.md rule 1 exception: three ascending dice (e.g. 3,4,5) are better than two identicals
-    // when a straight is still needed. Requires no triple+ (three identicals are not two).
+    // KI.md rule 1 exception: three ascending dice beat two identicals when a straight is needed.
     let max_dup = counts[1..=6].iter().copied().max().unwrap_or(0);
-    if straights_needed && max_dup <= 2 {
+    if p.ki_rule1_ascending_exception && straights_needed && max_dup <= 2 {
         if let Some(run_mask) = best_ascending_run(dice, 3) {
             return AiRollDecision::Reroll(mask_to_flags(run_mask));
         }
     }
 
     // KI.md rule 1: with two or more identical dice, hold (lay out) *all* of them.
-    let dup_mask = duplicate_mask(dice);
-    if dup_mask != 0 {
-        return AiRollDecision::Reroll(mask_to_flags(dup_mask));
+    if p.ki_rule1_hold_identicals {
+        let dup_mask = duplicate_mask(dice);
+        if dup_mask != 0 {
+            return AiRollDecision::Reroll(mask_to_flags(dup_mask));
+        }
     }
 
     // No pairs at all: hold pieces of the nearest straight, drop junk.
-    if let Some(smask) = best_straight_hold(dice) {
-        return AiRollDecision::Reroll(mask_to_flags(smask));
+    if p.no_pair_straight_fallback {
+        if let Some(smask) = best_straight_hold(dice) {
+            return AiRollDecision::Reroll(mask_to_flags(smask));
+        }
     }
 
     AiRollDecision::Reroll([false; 5])
@@ -284,7 +589,7 @@ fn mask_to_flags(mask: u8) -> [bool; 5] {
     flags
 }
 
-/// Mask of dice that have at least one identical partner (KI.md rule 1: hold two or more equals).
+/// Mask of dice that have at least one identical partner (KI.md rule 1).
 pub fn duplicate_mask(dice: [u8; 5]) -> u8 {
     let mut counts = [0u8; 7];
     for &d in &dice {
@@ -301,16 +606,12 @@ pub fn duplicate_mask(dice: [u8; 5]) -> u8 {
     mask
 }
 
-/// Hold mask for an already-complete kleine Straße (4 consecutive distinct faces): exactly the
-/// four straight dice (one die per face), extras excluded. `None` if no 4-run. Große Straße is
-/// handled earlier as an immediate score.
+/// Hold mask for an already-complete kleine Straße (4 consecutive distinct faces).
 pub fn kleine_straight_mask(dice: [u8; 5]) -> Option<u8> {
     best_ascending_run(dice, 4)
 }
 
-/// Longest run of consecutive distinct faces with length >= `min_len`. Returns a mask holding
-/// one die per face in the chosen run (preferring the longest run; ties -> higher start face
-/// dropped… lowest start kept; never holds duplicate pieces inside the run). `None` if too short.
+/// Longest run of consecutive distinct faces with length >= `min_len`.
 pub fn best_ascending_run(dice: [u8; 5], min_len: usize) -> Option<u8> {
     let mut has = [false; 8];
     for &d in &dice {
@@ -318,7 +619,6 @@ pub fn best_ascending_run(dice: [u8; 5], min_len: usize) -> Option<u8> {
             has[d as usize] = true;
         }
     }
-    // Longest consecutive run of distinct faces.
     let mut best_len = 0usize;
     let mut best_start = 1usize;
     let mut run_len = 0usize;
@@ -340,15 +640,12 @@ pub fn best_ascending_run(dice: [u8; 5], min_len: usize) -> Option<u8> {
     if best_len < min_len {
         return None;
     }
-    let run_end = best_start + best_len; // exclusive
-    // hold one die per face in [best_start, run_end); keep holding to `min_len` pieces for
-    // straight purposes — holding extra duplicate pieces inside the run isn't needed.
+    let run_end = best_start + best_len;
     let mut mask = 0u8;
     let mut taken = [false; 8];
     for i in 0..5 {
         let d = dice[i] as usize;
         if d >= best_start && d < run_end && !taken[d] {
-            // prefer to keep a die that is NOT a duplicate piece... simply first occurrence
             taken[d] = true;
             mask |= 1 << i;
         }
@@ -356,9 +653,6 @@ pub fn best_ascending_run(dice: [u8; 5], min_len: usize) -> Option<u8> {
     Some(mask)
 }
 
-/// Dice worth keeping when chasing a straight on a hand with no pair.
-/// Returns a mask of dice that are part of the longest run of consecutive faces,
-/// or `None` if holding nothing is better.
 fn best_straight_hold(dice: [u8; 5]) -> Option<u8> {
     let mut has = [false; 8];
     for &d in &dice {
@@ -366,7 +660,6 @@ fn best_straight_hold(dice: [u8; 5]) -> Option<u8> {
             has[d as usize] = true;
         }
     }
-    // Longest consecutive run of distinct faces (need 4+ to be worth holding).
     let mut best_len = 0usize;
     let mut best_start = 1usize;
     let mut run_len = 0usize;
@@ -398,6 +691,137 @@ fn best_straight_hold(dice: [u8; 5]) -> Option<u8> {
     Some(mask)
 }
 
+// =========================================================================
+// Headless simulation (no rendering) — used by the `kniffel-ai` optimiser.
+// =========================================================================
+
+/// Deterministic PRNG (xorshift64*) for reproducible self-play; no external deps.
+#[derive(Debug, Clone)]
+pub struct SimRng {
+    state: u64,
+}
+
+impl SimRng {
+    pub fn seeded(seed: u64) -> Self {
+        Self { state: seed.max(1) }
+    }
+
+    pub fn next_u64(&mut self) -> u64 {
+        let mut x = self.state;
+        x ^= x >> 12;
+        x ^= x << 25;
+        x ^= x >> 27;
+        self.state = x;
+        x.wrapping_mul(0x2545_F491_4F6C_DD1D)
+    }
+
+    pub fn die(&mut self) -> u8 {
+        ((self.next_u64() % 6) as u8) + 1
+    }
+}
+
+fn roll_all(rng: &mut SimRng) -> [u8; 5] {
+    let mut d = [0u8; 5];
+    for x in d.iter_mut() {
+        *x = rng.die();
+    }
+    d
+}
+
+fn reroll_unheld(dice: &mut [u8; 5], hold: [bool; 5], rng: &mut SimRng) {
+    for i in 0..5 {
+        if !hold[i] {
+            dice[i] = rng.die();
+        }
+    }
+}
+
+/// Commit `cat` on `card` for `dice`, including Kniffel-Joker and extra-Kniffel +100.
+pub fn commit_score_headless(card: &mut Scorecard, dice: [u8; 5], cat: Category) {
+    let kniffel50 = card.kniffel_scored_50();
+    let pts = score_category(dice, cat, kniffel50);
+    let extra = crate::rules::kniffel_extra_bonus(dice, card);
+    card.set(cat, pts);
+    if extra > 0 {
+        card.kniffel_bonus_count += 1;
+    }
+}
+
+/// Play one full computer turn on `card` (up to 3 rolls, then score one open category).
+pub fn play_turn_headless(card: &mut Scorecard, p: &AiParams, rng: &mut SimRng) {
+    let mut dice = roll_all(rng);
+    let mut rolls_used: u8 = 1;
+    loop {
+        match choose_hold_or_score_p(dice, rolls_used, card, p) {
+            AiRollDecision::ScoreNow(cat) => {
+                commit_score_headless(card, dice, cat);
+                return;
+            }
+            AiRollDecision::Reroll(hold) => {
+                if rolls_used >= 3 {
+                    let cat = choose_best_category_p(dice, card, p);
+                    commit_score_headless(card, dice, cat);
+                    return;
+                }
+                let any_unheld = hold.iter().any(|&h| !h);
+                if any_unheld {
+                    reroll_unheld(&mut dice, hold, rng);
+                    rolls_used += 1;
+                } else {
+                    let cat = choose_best_category_p(dice, card, p);
+                    commit_score_headless(card, dice, cat);
+                    return;
+                }
+            }
+        }
+    }
+}
+
+/// Play a full solo Kniffel game (13 rounds) and return the grand total.
+pub fn simulate_game(p: &AiParams, rng: &mut SimRng) -> u32 {
+    let mut card = Scorecard::default();
+    for _ in 0..13 {
+        play_turn_headless(&mut card, p, rng);
+    }
+    card.grand_total()
+}
+
+/// Seeds used for reproducible, comparable evaluation (common random numbers).
+pub fn eval_seeds(base_seed: u64, games: usize) -> Vec<u64> {
+    (0..games as u64).map(|i| base_seed.wrapping_add(i.wrapping_mul(0x9E37_79B9_7F4A_7C15)).max(1)).collect()
+}
+
+/// Mean solo total score over `games` reproducible games.
+pub fn evaluate_score(p: &AiParams, games: usize, base_seed: u64) -> f64 {
+    let seeds = eval_seeds(base_seed, games);
+    let mut total = 0u64;
+    for s in seeds {
+        let mut rng = SimRng::seeded(s);
+        total += simulate_game(p, &mut rng) as u64;
+    }
+    total as f64 / games.max(1) as f64
+}
+
+/// Paired winrate of `candidate` vs `opponent` over `games` reproducible games.
+/// Returns (winrate in 0..1 counting ties as 0.5, mean score margin).
+pub fn evaluate_versus(candidate: &AiParams, opponent: &AiParams, games: usize, base_seed: u64) -> (f64, f64) {
+    let seeds = eval_seeds(base_seed, games);
+    let mut wins = 0.0f64;
+    let mut margin = 0.0f64;
+    for s in seeds {
+        let a = simulate_game(candidate, &mut SimRng::seeded(s));
+        let b = simulate_game(opponent, &mut SimRng::seeded(s));
+        margin += (a as f64) - (b as f64);
+        if a > b {
+            wins += 1.0;
+        } else if a == b {
+            wins += 0.5;
+        }
+    }
+    let g = games.max(1) as f64;
+    (wins / g, margin / g)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -411,18 +835,12 @@ mod tests {
 
     #[test]
     fn test_ai_does_not_keep_superfluous_dice_6_6_5_3_1() {
-        // User feedback: with 6,6,5,3,1 the computer must not keep extra dice
-        // just because they sit in hand; keeping fewer dice keeps Pasch/straight
-        // completion probability up. Extra kept dice are only allowed when they
-        // genuinely raise the expected outcome (e.g. Chance).
         let card = Scorecard::default();
         let dice = [6u8, 6, 5, 3, 1];
         for rolls_used in [1u8, 2] {
             match choose_hold_or_score(dice, rolls_used, &card) {
                 AiRollDecision::Reroll(held) => {
-                    // Both 6s are always worth keeping...
                     assert!(held[0] && held[1], "keep both 6s (rolls_used={rolls_used})");
-                    // ...and no superfluous dice on top of them may be kept.
                     let kept_total = held.iter().filter(|&&h| h).count();
                     assert!(kept_total <= 3, "no superfluous dice kept (rolls_used={rolls_used}), got {held:?}");
                 }
@@ -434,19 +852,15 @@ mod tests {
     #[test]
     fn test_ai_keeps_pair_for_pasch_not_extra_dice() {
         let card = Scorecard::default();
-        // 4s pair + junk (no straight, no full house): keep exactly the two 4s, reroll the rest.
         match choose_hold_or_score([4, 4, 1, 2, 6], 1, &card) {
             AiRollDecision::Reroll(held) => assert_eq!(held, [true, true, false, false, false]),
             AiRollDecision::ScoreNow(_) => panic!("expected reroll"),
         }
     }
 
-    // ---- KI.md computer-player rules ----
-
     #[test]
     fn ki_rule1_holds_all_identical_dice() {
         let card = Scorecard::default();
-        // Two pairs: hold every identical die, not just one pair.
         match choose_hold_or_score([2, 2, 5, 5, 3], 1, &card) {
             AiRollDecision::Reroll(held) => assert_eq!(held, [true, true, true, true, false]),
             AiRollDecision::ScoreNow(_) => panic!("expected reroll"),
@@ -455,18 +869,14 @@ mod tests {
 
     #[test]
     fn ki_rule1_exception_three_ascending_beats_two_identicals_when_straights_needed() {
-        let card = Scorecard::default(); // straights open
-        // three ascending (3,4,5) + a pair (1,1): when a straight is still needed, 3-4-5 wins
-        // over holding two identicals. (Hand has no kleine Straße / full house itself.)
+        let card = Scorecard::default();
         match choose_hold_or_score([1, 1, 3, 4, 5], 1, &card) {
             AiRollDecision::Reroll(held) => {
-                // hold 3,4,5; drop the pair
                 assert!(held[2] && held[3] && held[4], "hold 3-4-5, got {held:?}");
                 assert!(!held[0] && !held[1], "drop pair when straight needed");
             }
             AiRollDecision::ScoreNow(_) => panic!("expected reroll"),
         }
-        // ... but a triple is not "two identicals": three identicals are kept over a 3-run.
         match choose_hold_or_score([3, 3, 3, 4, 5], 1, &card) {
             AiRollDecision::Reroll(held) => {
                 assert!(held[0] && held[1] && held[2], "keep three identicals");
@@ -477,8 +887,7 @@ mod tests {
 
     #[test]
     fn ki_rule3_dont_break_small_straight_when_needed() {
-        let card = Scorecard::default(); // kleine + grosse open
-        // kleine Straße already formed + extra: keep the four straight dice, reroll the extra.
+        let card = Scorecard::default();
         match choose_hold_or_score([1, 2, 3, 4, 4], 1, &card) {
             AiRollDecision::Reroll(held) => {
                 let kept: Vec<u8> = (0..5).filter(|&i| held[i]).map(|i| [1, 2, 3, 4, 4][i]).collect();
@@ -491,7 +900,7 @@ mod tests {
 
     #[test]
     fn ki_rule4_dont_destroy_full_house_when_available() {
-        let card = Scorecard::default(); // Full House open
+        let card = Scorecard::default();
         match choose_hold_or_score([2, 2, 5, 5, 5], 1, &card) {
             AiRollDecision::ScoreNow(cat) => assert_eq!(cat, Category::FullHouse),
             AiRollDecision::Reroll(held) => panic!("must not reroll away full house, got {held:?}"),
@@ -501,7 +910,6 @@ mod tests {
     #[test]
     fn test_ai_keeps_three_of_kind_only() {
         let card = Scorecard::default();
-        // Three 3s + junk: keep the three 3s, reroll the rest; no extras.
         match choose_hold_or_score([3, 3, 3, 2, 1], 1, &card) {
             AiRollDecision::Reroll(held) => {
                 let kept = held.iter().filter(|&&h| h).count();
@@ -518,10 +926,56 @@ mod tests {
         let card = Scorecard::default();
         let dec = choose_hold_or_score([6, 6, 6, 6, 2], 1, &card);
         match dec {
-            AiRollDecision::Reroll(held) => {
-                assert_eq!(held, [true, true, true, true, false]);
-            }
+            AiRollDecision::Reroll(held) => assert_eq!(held, [true, true, true, true, false]),
             AiRollDecision::ScoreNow(_) => panic!("Expected AI to reroll the single 2"),
         }
+    }
+
+    #[test]
+    fn test_param_serialization_roundtrip() {
+        let p = AiParams::baseline();
+        let s = serde_json::to_string(&p).unwrap();
+        let back: AiParams = serde_json::from_str(&s).unwrap();
+        assert_eq!(p, back);
+    }
+
+    #[test]
+    fn test_param_toggle_off_changes_behavior() {
+        let dice = [1, 1, 3, 4, 5];
+        let card = Scorecard::default();
+        let on = choose_hold_or_score_p(dice, 1, &card, &AiParams::baseline());
+        let mut off = AiParams::baseline();
+        off.ki_rule1_ascending_exception = false;
+        let off = choose_hold_or_score_p(dice, 1, &card, &off);
+        assert_ne!(on, off, "disabling the ascending exception should change hold choice");
+    }
+
+    #[test]
+    fn test_simulate_game_is_reproducible_and_plausible() {
+        let p = AiParams::baseline();
+        let a = simulate_game(&p, &mut SimRng::seeded(123));
+        let b = simulate_game(&p, &mut SimRng::seeded(123));
+        assert_eq!(a, b, "same seed -> same score");
+        assert!(a > 0 && a < 1000, "plausible total {a}");
+    }
+
+    #[test]
+    fn test_evaluate_versus_self_is_even() {
+        let p = AiParams::baseline();
+        let (win, margin) = evaluate_versus(&p, &p, 16, 999);
+        assert!((win - 0.5).abs() < 1e-9, "self vs self ties, got {win}");
+        assert!(margin.abs() < 1e-9, "self vs self margin 0, got {margin}");
+    }
+
+    #[test]
+    fn test_get_set_field() {
+        let mut p = AiParams::baseline();
+        p.set_field("upper_par_weight", 2.0);
+        assert_eq!(p.get_field("upper_par_weight"), 2.0);
+        p.set_field("zero_sacrifice_upper.3", 9.9);
+        assert_eq!(p.zero_sacrifice_upper[3], 9.9);
+        assert!(p.get_field("nonexistent").is_nan());
+        p.set_bool("ki_rule1_hold_identicals", false);
+        assert!(!p.ki_rule1_hold_identicals);
     }
 }

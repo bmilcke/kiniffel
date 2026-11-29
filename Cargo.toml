@@ -2,8 +2,22 @@
 name = "kniffel"
 version = "0.1.0"
 edition = "2021"
+default-run = "kniffel"
+autobins = false
 
 [dependencies]
 macroquad = "0.4"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+
+[[bin]]
+name = "kniffel"
+path = "src/main.rs"
+
+[[bin]]
+name = "kniffel-ai"
+path = "src/bin/kniffel_ai.rs"
+
+[[bin]]
+name = "probe"
+path = "src/bin/probe.rs"

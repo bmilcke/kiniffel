@@ -91,3 +91,17 @@ This game is built from the user's request for a classic German Kniffel (Yahtzee
 - **screenshot frames**: `120` (source: task)
 - **window**: `1280×800` logical, `high_dpi` on → e.g. 2560×1600 px on Retina (estimated)
 - **`--preview-playing` / `--preview-gameover`**: extra visual inspection previews (estimated)
+
+## Computer-Player AI Optimiser (`kniffel-ai`)
+- **Separate program**: `kniffel-ai` (own binary; no rendering; reuses the same `AiParams` + scoring rules as the game) — optimises the computer player empirically instead of trusting hand-written hints. (source: this build; person asked: "kannst Du ein Programm schreiben, mit dem Du die Spieler-KI optimieren kannst?")
+- **Tunables**: `AiParams` (serde JSON). 24 scoring weights + 6 per-category zero-sacrifice weights + 8 KI.md/hold-rule switches + `rollout_samples` reserved. Baseline = original hand-tuned values (`AiParams::baseline`). (source: this build; individual weights estimated)
+- **KI.md hints are testable**: every KI.md rule (`ki_rule1_hold_identicals`, `ki_rule1_ascending_exception`, `ki_rule3_protect_straight`, `ki_rule4_protect_fullhouse`) and every early-stop (`stop_early_*`) is a switch; `kniffel-ai ablate` measures each rule on/off. The person noted the original hints may have been a "wrong track"; the tool measures real effect.
+- **Commands**:
+  - `kniffel-ai defaults` — print baseline params.
+  - `kniffel-ai train --iterations N --games M --seed S --objective score|winrate --step X --output FILE [--baseline FILE] [--start FILE]` — coordinate descent maximising objective; writes best params JSON; prints baseline vs optimised.
+  - `kniffel-ai ablate --games M --seed S [--baseline FILE]` — toggle each rule off; table of score delta.
+  - `kniffel-ai benchmark [FILE] --games M --seed S` / `kniffel-ai eval [FILE] ...` — metrics for a params file vs baseline.
+- **Objective**: `score` = mean solo 13-round total; `winrate` = paired winrate (ties 0.5) + 0.001·mean-margin vs baseline. **Reproducible**: fixed seed; common random numbers (same dice sequences across candidates). `estimated`: no published Kniffel-optimal weights; values discovered by this tool on this engine. (source: this build)
+- **How the game uses it**: computer player reads `app/ai_optimized.json` / `ai_optimized.json`, or `KNIFFEL_AI_PARAMS=<file>`, else baseline. Output of `kniffel-ai train --output app/ai_optimized.json` is picked up on next start. (source: this build)
+- **Empirical result here (sample run, `train --iterations 25 --games 120` + held-out check `games=400 seed=777`)**: baseline ≈ 198.9 avg solo score vs optimised ≈ 205.3; winrate ≈ 0.645 vs baseline; margin ≈ +6.1. Numbers are `estimated` (measured on this engine; vary with seed/sample size). The optimised set is **not** shipped as a forced default; baseline stays unless you run `kniffel-ai train`.
+- **Self-play has no opponent interaction**: Kniffel scoring is per-player independent; winrate reduces to paired solo scores vs baseline on identical dice. `estimated` reading. (source: this build; standard Kniffel has no scoring interaction between players)

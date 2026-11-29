@@ -398,6 +398,30 @@
       "group": "ui",
       "value": "dark underlay 0.10,0.20,0.14,0.55 on selected/hovered open field; plus intense green best underlay 0.14,0.72,0.38,0.52 + bold",
       "estimated": true
+    },
+    {
+      "name": "kniffel-ai optimizer program",
+      "group": "ai",
+      "value": "kniffel-ai train|ablate|benchmark|eval|defaults; optimizes AiParams in reproducible headless self-play; writes ai_optimized.json",
+      "source": "this build"
+    },
+    {
+      "name": "ai parameter source",
+      "group": "ai",
+      "value": "AiParams::baseline(); computer loads app/ai_optimized.json or ai_optimized.json or KNIFFEL_AI_PARAMS if present, else baseline",
+      "source": "this build"
+    },
+    {
+      "name": "ai optimization objective",
+      "group": "ai",
+      "value": "score = average solo total; winrate = paired winrate vs baseline + margin; coordinate descent; common random numbers; fixed seed",
+      "source": "this build"
+    },
+    {
+      "name": "ai ki rule toggles",
+      "group": "ai",
+      "value": "stop_early_kniffel, stop_early_grosse_strasse, stop_early_extra_kniffel, ki_rule4_protect_fullhouse, ki_rule3_protect_straight, ki_rule1_ascending_exception, ki_rule1_hold_identicals, no_pair_straight_fallback (all default on; kniffel-ai ablate tests them)",
+      "source": "this build"
     }
   ]
 }

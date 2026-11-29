@@ -4,7 +4,7 @@ mod dice3d;
 mod rules;
 mod ui;
 
-use ai::{choose_best_category, choose_hold_or_score, AiRollDecision};
+use ai::{choose_best_category_p, choose_hold_or_score_p, AiRollDecision, AiParams};
 use confetti::ConfettiSystem;
 use dice3d::{draw_die_3d, target_rot_for_value, DieVisual};
 use macroquad::prelude::*;
@@ -148,6 +148,7 @@ struct GameState {
     last_scored: Option<(usize, Category, f32)>,
     ai_phase: AiPhase,
     ai_timer: f32,
+    ai_params: AiParams,
     show_rules: bool,
     status_message: String,
     rng: Rng,
@@ -183,6 +184,7 @@ impl GameState {
             last_scored: None,
             ai_phase: AiPhase::Idle,
             ai_timer: 0.0,
+            ai_params: load_ai_params(),
             show_rules: false,
             status_message: "Wähle 1–4 Spieler und starte das Spiel.".to_string(),
             rng,
@@ -404,7 +406,7 @@ impl GameState {
                 // Finished a roll — decide whether to hold & reroll or score now
                 let vals = self.dice_values();
                 let card = &self.players[self.active_player].card;
-                match choose_hold_or_score(vals, self.rolls_used, card) {
+                match choose_hold_or_score_p(vals, self.rolls_used, card, &self.ai_params) {
                     AiRollDecision::Reroll(hold_flags) => {
                         let any_unheld = hold_flags.iter().any(|&h| !h);
                         if any_unheld && self.rolls_used < 3 {
@@ -421,7 +423,7 @@ impl GameState {
                             self.ai_phase = AiPhase::WaitingAfterHold;
                             self.ai_timer = 0.55 / speed_scale;
                         } else {
-                            let cat = choose_best_category(vals, card);
+                            let cat = choose_best_category_p(vals, card, &self.ai_params);
                             self.enter_ai_highlight(cat, speed_scale);
                         }
                     }
@@ -548,6 +550,27 @@ fn confetti_rule_check() -> bool {
     let solo_human_ok = c5.confetti.is_active() && c5.confetti_allowed();
 
     computer_only_ok && computer_wins_ok && human_wins_ok && human_tie_ok && solo_human_ok
+}
+
+
+/// Load computer-player AI parameters. Optional `ai_optimized.json`
+/// (produced by the `kniffel-ai` optimiser) overrides the built-in baseline.
+/// `KNIFFEL_AI_PARAMS` env var points at an explicit file. Falls back to baseline.
+fn load_ai_params() -> AiParams {
+    let mut candidates: Vec<std::path::PathBuf> = Vec::new();
+    if let Ok(p) = std::env::var("KNIFFEL_AI_PARAMS") {
+        candidates.push(p.into());
+    }
+    candidates.push("ai_optimized.json".into());
+    candidates.push("app/ai_optimized.json".into());
+    for path in candidates {
+        if let Ok(text) = std::fs::read_to_string(&path) {
+            if let Ok(p) = serde_json::from_str::<AiParams>(&text) {
+                return p;
+            }
+        }
+    }
+    AiParams::baseline()
 }
 
 fn build_players_from_setup(setup: &SetupState) -> Vec<Player> {

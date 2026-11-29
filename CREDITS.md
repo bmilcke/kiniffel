@@ -20,6 +20,10 @@ files are used.
 No assets were generated with fal.ai in this build (asset budget $0.00 spent);
 the icon above was generated earlier and is listed for completeness.
 
+## Computer-player AI optimiser
+
+- `kniffel-ai` (`src/bin/kniffel_ai.rs`) — separate program to optimise the computer player; reuses `src/ai.rs` + `src/rules.rs`. No external assets.
+
 ## Rules
 
 Classic German **Kniffel** (Yahtzee-style) scoring rules, implemented from the
