@@ -1,14 +1,15 @@
 #!/bin/bash
-# Build a macOS .app bundle and wrap it in a .dmg (Apple Silicon + Intel-friendly staging).
-# Everything is produced inside app/dist. No network, no signing identity required:
-# the bundle is ad-hoc signed so it launches on Apple Silicon; it is NOT notarized.
+# Build a macOS .app bundle and wrap it in a .dmg.
+# Everything is produced inside app/dist. No network and no signing identity
+# required: the bundle is ad-hoc signed so it launches on Apple Silicon, but it
+# is NOT notarized.
 set -euo pipefail
 
 APP_NAME="Kniffel"
 BIN_NAME="kniffel"
 BUNDLE_ID="app.kniffel"
-VERSION="1.0.0"
-BUILD_NUMBER="1"
+VERSION="${VERSION:-1.0.0}"
+BUILD_NUMBER="${BUILD_NUMBER:-1}"
 MIN_MACOS="11.0"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -16,36 +17,26 @@ DIST="$ROOT/dist"
 BUNDLE="$DIST/$APP_NAME.app"
 STAGING="$DIST/dmg-staging"
 DMG="$DIST/$APP_NAME.dmg"
+CHECKSUM="$DMG.sha256"
 
-echo "==> Building release binary"
-cargo build --release --bin "$BIN_NAME" --manifest-path "$ROOT/Cargo.toml"
+echo "==> Building release binary ($APP_NAME $VERSION)"
+cargo build --release --locked --bin "$BIN_NAME" --manifest-path "$ROOT/Cargo.toml"
 
 echo "==> Creating app bundle: $BUNDLE"
-rm -rf "$BUNDLE" "$STAGING" "$DMG"
+rm -rf "$BUNDLE" "$STAGING" "$DMG" "$CHECKSUM"
 mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources"
 cp "$ROOT/target/release/$BIN_NAME" "$BUNDLE/Contents/MacOS/$BIN_NAME"
 chmod +x "$BUNDLE/Contents/MacOS/$BIN_NAME"
 
-cat > "$BUNDLE/Contents/Info.plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>CFBundleName</key><string>$APP_NAME</string>
-    <key>CFBundleDisplayName</key><string>$APP_NAME</string>
-    <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
-    <key>CFBundleVersion</key><string>$BUILD_NUMBER</string>
-    <key>CFBundleShortVersionString</key><string>$VERSION</string>
-    <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleExecutable</key><string>$BIN_NAME</string>
-    <key>CFBundleIconFile</key><string>AppIcon</string>
-    <key>CFBundleIconName</key><string>AppIcon</string>
-    <key>LSMinimumSystemVersion</key><string>$MIN_MACOS</string>
-    <key>NSHighResolutionCapable</key><true/>
-    <key>NSPrincipalClass</key><string>NSApplication</string>
-</dict>
-</plist>
-PLIST
+echo "==> Writing Info.plist"
+sed \
+    -e "s/__APP_NAME__/$APP_NAME/g" \
+    -e "s/__BIN_NAME__/$BIN_NAME/g" \
+    -e "s/__BUNDLE_ID__/$BUNDLE_ID/g" \
+    -e "s/__VERSION__/$VERSION/g" \
+    -e "s/__BUILD_NUMBER__/$BUILD_NUMBER/g" \
+    -e "s/__MIN_MACOS__/$MIN_MACOS/g" \
+    "$ROOT/macos/Info.plist" > "$BUNDLE/Contents/Info.plist"
 
 echo "==> Generating app icon (AppIcon.icns)"
 ICONSET="$DIST/$APP_NAME.iconset"
@@ -74,9 +65,18 @@ if command -v codesign >/dev/null 2>&1; then
 fi
 
 echo "==> Staging DMG"
+case "$(uname -m)" in
+    arm64|aarch64) ARCH_NAME="Apple Silicon (arm64)" ;;
+    x86_64)        ARCH_NAME="Intel (x86_64)" ;;
+    *)             ARCH_NAME="$(uname -m)" ;;
+esac
 mkdir -p "$STAGING"
 cp -R "$BUNDLE" "$STAGING/$APP_NAME.app"
 ln -sfn /Applications "$STAGING/Applications"
+sed "s/__ARCH__/$ARCH_NAME/g" "$ROOT/macos/LIESMICH.txt" > "$STAGING/LIESMICH.txt"
+cp "$ROOT/macos/install.command" "$STAGING/install.command"
+cp "$ROOT/macos/uninstall.command" "$STAGING/uninstall.command"
+chmod +x "$STAGING/install.command" "$STAGING/uninstall.command"
 
 echo "==> Creating DMG: $DMG"
 hdiutil create \
@@ -87,4 +87,8 @@ hdiutil create \
     "$DMG" >/dev/null
 
 rm -rf "$STAGING"
+
+echo "==> Writing checksum: $CHECKSUM"
+( cd "$DIST" && shasum -a 256 "$(basename "$DMG")" > "$(basename "$CHECKSUM")" )
+
 echo "==> Done: $DMG"

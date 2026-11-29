@@ -30,7 +30,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: macos-dmg
-          path: dist/Kniffel.dmg
+          path: |
+            dist/Kniffel.dmg
+            dist/Kniffel.dmg.sha256
           if-no-files-found: error
 
   linux-tarball:
@@ -73,6 +75,7 @@ jobs:
           tag_name: ${{ github.ref_name }}
           files: |
             dist/Kniffel.dmg
+            dist/Kniffel.dmg.sha256
             dist/kniffel-linux-x86_64.tar.gz
             dist/kniffel-linux-x86_64.tar.gz.sha256
           draft: false
