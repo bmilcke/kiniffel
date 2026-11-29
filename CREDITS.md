@@ -28,3 +28,16 @@ the icon above was generated earlier and is listed for completeness.
 
 Classic German **Kniffel** (Yahtzee-style) scoring rules, implemented from the
 standard ruleset. The game's own displayed texts are original.
+
+## macOS packaging
+
+- `package-macos.sh` — original packaging script (builds `.app`, generates `AppIcon.icns`
+  from `assets/icons/kniffel.svg` via `sips` + `iconutil`, ad-hoc signs, creates `dist/Kniffel.dmg`
+  via `hdiutil`). No third-party artwork added; the app icon reuses the project's own
+  `kniffel.svg`. No fal.ai assets used; budget spend $0.00.
+- `.github/workflows/release.yml` — CI workflow to build the `.dmg` and attach it to a GitHub
+  Release on `v*` tags (`softprops/action-gh-release`); not run in this environment.
+- `dist/Kniffel.dmg`, `dist/Kniffel.app` — locally built outputs (not source assets).
+
+The application/window name "Kniffel" names the game being built at the person's request;
+no external brand logo or trademark artwork is copied.

@@ -422,6 +422,42 @@
       "group": "ai",
       "value": "stop_early_kniffel, stop_early_grosse_strasse, stop_early_extra_kniffel, ki_rule4_protect_fullhouse, ki_rule3_protect_straight, ki_rule1_ascending_exception, ki_rule1_hold_identicals, no_pair_straight_fallback (all default on; kniffel-ai ablate tests them)",
       "source": "this build"
+    },
+    {
+      "name": "macos app version",
+      "group": "packaging",
+      "value": "1.0.0",
+      "source": "this build (package-macos.sh)"
+    },
+    {
+      "name": "macos bundle id",
+      "group": "packaging",
+      "value": "app.kniffel",
+      "source": "this build (package-macos.sh)"
+    },
+    {
+      "name": "macos minimum version",
+      "group": "packaging",
+      "value": "11.0",
+      "source": "this build (package-macos.sh)"
+    },
+    {
+      "name": "macos architecture",
+      "group": "packaging",
+      "value": "aarch64-apple-darwin",
+      "source": "this machine (Apple Silicon); CI builds macos-latest"
+    },
+    {
+      "name": "macos code signing",
+      "group": "packaging",
+      "value": "ad-hoc (not notarized)",
+      "source": "this build (package-macos.sh)"
+    },
+    {
+      "name": "dmg volume name",
+      "group": "packaging",
+      "value": "Kniffel",
+      "source": "this build (package-macos.sh)"
     }
   ]
 }

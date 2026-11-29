@@ -105,3 +105,16 @@ This game is built from the user's request for a classic German Kniffel (Yahtzee
 - **How the game uses it**: computer player reads `app/ai_optimized.json` / `ai_optimized.json`, or `KNIFFEL_AI_PARAMS=<file>`, else baseline. Output of `kniffel-ai train --output app/ai_optimized.json` is picked up on next start. (source: this build)
 - **Empirical result here (sample run, `train --iterations 25 --games 120` + held-out check `games=400 seed=777`)**: baseline ≈ 198.9 avg solo score vs optimised ≈ 205.3; winrate ≈ 0.645 vs baseline; margin ≈ +6.1. Numbers are `estimated` (measured on this engine; vary with seed/sample size). The optimised set is **not** shipped as a forced default; baseline stays unless you run `kniffel-ai train`.
 - **Self-play has no opponent interaction**: Kniffel scoring is per-player independent; winrate reduces to paired solo scores vs baseline on identical dice. `estimated` reading. (source: this build; standard Kniffel has no scoring interaction between players)
+
+## macOS Packaging & GitHub Release (`.dmg`)
+- **Packaging script**: `package-macos.sh` (macOS) builds `cargo build --release --bin kniffel`, wraps it in `dist/Kniffel.app`, generates `AppIcon.icns`, ad-hoc code-signs (`codesign --sign -`, **not notarized**), and creates `dist/Kniffel.dmg` (`hdiutil`, volume `Kniffel`, includes an `/Applications` symlink). Everything is procedural; fonts + window icon are embedded in the binary, so the bundle needs no external assets. (source: this build)
+- **App version**: `1.0.0`; **build**: `1` (estimated; no upstream versioning source)
+- **Bundle id**: `app.kniffel` (source: this build; not a registered Apple identifier)
+- **Minimum macOS**: `11.0` (estimated; macroquad/miniquad target; Apple Silicon build host)
+- **Architecture**: `aarch64-apple-darwin` (this machine, Apple Silicon). CI builds on `macos-latest`. Universal arm64+x86_64 not produced locally (no x86_64-apple-darwin toolchain here); `estimated`.
+- **DMG verification**: `hdiutil verify` → checksum VALID; bundled binary `--screenshot` (2560×1600 PNG) and `--self-test` (move/act/hud all pass) re-verified. (source: this build)
+- **GitHub Release**: `.github/workflows/release.yml` — on tag `v*` (or manual) on `macos-latest`, runs `package-macos.sh`, attaches `dist/Kniffel.dmg` to a GitHub Release via `softprops/action-gh-release`, `contents: write`. **Not triggered here** (no `gh`, no GitHub token, no network push in this environment); `estimated`, needs the repo + a tag to run.
+- **Notarization**: not performed (needs Apple Developer account); first launch on another Mac may require right-click→Open. `estimated`.
+
+## Screenshot no-focus limitation (re-stated)
+- `--screenshot` draws ~120 frames and saves a PNG; it does **not** pause when unfocused, but macroquad 0.4.16 / miniquad 0.4.11 exposes **no** portable "open without taking focus / always-on-bottom / activate-ignoring-other-apps" switch, so the window may take focus on macOS. Previously-recorded unknown; not silently dropped. `estimated`.
