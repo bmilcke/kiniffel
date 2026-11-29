@@ -477,6 +477,28 @@ impl GameState {
         };
         self.keyboard_cat = Some(next);
     }
+
+    /// [Enter] auto-fill ("das dunkel unterlegte Feld automatisch ausfüllen"):
+    /// commit the currently highlighted open field with the score for the current dice.
+    /// Falls back to the best-marked field, then to any still-open field. No-op when
+    /// nothing can be scored. Returns whether a score was entered.
+    fn enter_auto_fill(&mut self, ai_speed_scale: f32) -> bool {
+        if self.rolls_used == 0 || self.any_die_rolling() {
+            return false;
+        }
+        let active = self.active_player;
+        let card = &self.players[active].card;
+        let dice_vals = self.dice_values();
+        let chosen = self
+            .keyboard_cat
+            .filter(|&c| !card.is_filled(c))
+            .or_else(|| rules::best_categories(card, dice_vals).into_iter().next())
+            .or_else(|| Category::ALL.iter().copied().find(|&c| !card.is_filled(c)));
+        match chosen {
+            Some(cat) => self.commit_score(cat, ai_speed_scale),
+            None => false,
+        }
+    }
 }
 
 /// End-of-game confetti rule check (user follow-up): confetti at the end must NOT
@@ -1221,10 +1243,12 @@ async fn main() {
                 if is_key_pressed(KeyCode::Up) {
                     game.cycle_keyboard_category(-1);
                 }
-                if is_key_pressed(KeyCode::Enter) {
-                    if let Some(cat) = game.keyboard_cat {
-                        game.commit_score(cat, 1.0);
-                    }
+                // [Enter] / [Num-Enter]: auto-fill the darkly highlighted field ("dunkel
+                // unterlegtes Feld"). The highlighted open field wins; if none is explicitly
+                // selected, fall back to the best-marked field, then to any open field.
+                let enter_pressed = is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter);
+                if enter_pressed {
+                    game.enter_auto_fill(1.0);
                 }
             }
             if is_key_pressed(KeyCode::R) {
@@ -1292,6 +1316,53 @@ async fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn playing_game_with_dice(dice: [u8; 5]) -> GameState {
+        let mut g = GameState::new(Some(42));
+        g.players = vec![Player::new("A".into(), PlayerKind::Human, 0)];
+        g.active_player = 0;
+        g.mode = ScreenMode::Playing;
+        g.round = 1;
+        g.rolls_used = 1;
+        for (i, d) in g.dice.iter_mut().enumerate() {
+            d.value = dice[i];
+            d.is_rolling = false;
+            d.held = false;
+        }
+        g
+    }
+
+    // [Enter] auto-fills the darkly highlighted field with the score for the current dice.
+    #[test]
+    fn test_enter_auto_fill_commits_highlighted_field() {
+        let mut g = playing_game_with_dice([4, 4, 4, 4, 1]);
+        g.keyboard_cat = Some(Category::Vierer);
+        assert!(g.enter_auto_fill(1.0));
+        assert_eq!(g.players[0].card.get(Category::Vierer), Some(16));
+        assert!(g.players[0].card.is_filled(Category::Vierer));
+    }
+
+    // [Enter] with no explicit selection falls back to the best-marked field.
+    #[test]
+    fn test_enter_auto_fill_falls_back_to_best() {
+        let mut g = playing_game_with_dice([4, 4, 4, 4, 1]);
+        g.keyboard_cat = None;
+        assert!(g.enter_auto_fill(1.0));
+        // four identical -> matching open upper preferred (Auswahl.md rule A)
+        assert_eq!(g.players[0].card.get(Category::Vierer), Some(16));
+    }
+
+    // [Enter] can scratch (enter 0) a field when nothing scores, but needs a roll first.
+    #[test]
+    fn test_enter_auto_fill_requires_roll_and_can_scratch() {
+        let mut g = playing_game_with_dice([1, 1, 1, 1, 1]);
+        g.rolls_used = 0;
+        assert!(!g.enter_auto_fill(1.0)); // no roll yet -> nothing to fill
+        g.rolls_used = 1;
+        g.keyboard_cat = Some(Category::Sechser);
+        assert!(g.enter_auto_fill(1.0));
+        assert_eq!(g.players[0].card.get(Category::Sechser), Some(0)); // scratched
+    }
 
     // User report repro: roll a Kniffel, then roll a Kniffel again.
     // Kniffel cell stays 50, a second Kniffel adds +100 Kniffel-Bonus AND is

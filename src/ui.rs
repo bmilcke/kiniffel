@@ -950,10 +950,14 @@ pub fn draw_scorecard(
             }
         }
 
-        // Highlight interactive category row on hover/select
+        // Highlight interactive category row on hover/select with a DARK underlay
+        // ("dunkel unterlegtes Feld") — this is the field [Enter] auto-fills.
         if let Some(cat) = row_to_category(row_idx) {
-            if highlighted_cat == Some(cat) && (can_score_now || ai_preview_cat == Some(cat)) {
-                draw_rectangle(inner_x, ry, inner_w, row_h, Color::new(0.98, 0.85, 0.36, 0.34));
+            if highlighted_cat == Some(cat)
+                && (can_score_now || ai_preview_cat == Some(cat))
+                && !players[active_player_idx].card.is_filled(cat)
+            {
+                draw_rectangle(inner_x, ry, inner_w, row_h, Color::new(0.10, 0.20, 0.14, 0.55));
             }
         }
 

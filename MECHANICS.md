@@ -59,6 +59,7 @@ This game is built from the user's request for a classic German Kniffel (Yahtzee
 - **Click any die / Keys `1`–`5`**: Toggle hold (`Behalten`) on die 1–5 after the first roll (estimated)
 - **Hover & Click category cell**: Preview score & Bonusstatus delta, then record score (estimated)
 - **Arrow Up/Down + `Enter`**: Keyboard navigation for scoring categories (estimated)
+- **`Enter` auto-fill** (user follow-up): during a human turn once at least one roll is done and no die is animating, `Enter` **and Numpad Enter (`KpEnter`)** automatically fill the **darkly underlaid ("dunkel unterlegte") field** with the score for the current dice (category value or `0` scratch). Priority: the currently highlighted/selected open field -> the best-marked field (`rules::best_categories`, `Auswahl.md`) -> any still-open field. No-op before the first roll, while a die is rolling, on a computer turn, or when the field is already used. The selected open field is rendered with a dark underlay (`0.10,0.20,0.14,0.55`); the best field additionally intense green + bold; `Enter` triggers `GameState::enter_auto_fill`. (source: user request; colors estimated)
 - **`R` / `Regeln` button**: Toggle rules & Bonusstatus help overlay (estimated)
 - **`N` / `Neues Spiel` button**: Return to player setup (estimated)
 
