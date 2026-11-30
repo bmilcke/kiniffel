@@ -106,6 +106,46 @@ impl Fonts {
         measure_text(&clean, font, size.round() as u16, 1.0)
     }
 
+    /// Largest font size (down to `min_size`) that keeps `text` inside `max_width`.
+    pub fn fitted_size(&self, text: &str, max_width: f32, preferred: f32, min_size: f32, bold: bool) -> f32 {
+        let mut size = preferred.max(min_size);
+        while size > min_size && self.measure(text, size, bold).width > max_width {
+            size -= 0.5;
+        }
+        size.max(min_size)
+    }
+
+    pub fn draw_fitted(
+        &self,
+        text: &str,
+        x: f32,
+        y: f32,
+        max_width: f32,
+        size: f32,
+        min_size: f32,
+        color: Color,
+        bold: bool,
+    ) {
+        let fitted = self.fitted_size(text, max_width, size, min_size, bold);
+        self.draw(text, x, y, fitted, color, bold);
+    }
+
+    pub fn draw_centered_fitted(
+        &self,
+        text: &str,
+        cx: f32,
+        cy: f32,
+        max_width: f32,
+        size: f32,
+        min_size: f32,
+        color: Color,
+        bold: bool,
+    ) {
+        let fitted = self.fitted_size(text, max_width, size, min_size, bold);
+        let m = self.measure(text, fitted, bold);
+        self.draw(text, cx - m.width * 0.5, cy + m.offset_y * 0.42, fitted, color, bold);
+    }
+
     pub fn draw_centered(&self, text: &str, cx: f32, cy: f32, size: f32, color: Color, bold: bool) {
         let m = self.measure(text, size, bold);
         self.draw(text, cx - m.width * 0.5, cy + m.offset_y * 0.42, size, color, bold);
@@ -298,52 +338,248 @@ pub fn draw_flag_english(x: f32, y: f32, w: f32, h: f32) {
     draw_rectangle(x, y + h * 0.5 - rh * 0.5, w, rh, red);
 }
 
-pub const LANG_FLAG_W: f32 = 26.0;
-pub const LANG_FLAG_H: f32 = 17.0;
+/// Small procedural flag: French vertical tricolour.
+pub fn draw_flag_french(x: f32, y: f32, w: f32, h: f32) {
+    let third = w / 3.0;
+    draw_rectangle(x, y, third, h, Color::new(0.10, 0.25, 0.60, 1.0)); // blue
+    draw_rectangle(x + third, y, third, h, Color::new(0.97, 0.97, 0.95, 1.0)); // white
+    draw_rectangle(x + third * 2.0, y, third, h, Color::new(0.82, 0.10, 0.14, 1.0)); // red
+}
 
-/// Small two-flag language switch (German / English). Current language is gold-framed.
-/// Returns `Some(lang)` when a flag is clicked.
-pub fn draw_lang_switch(
-    x: f32,
-    y: f32,
+/// Small procedural flag: Dutch horizontal tricolour.
+pub fn draw_flag_dutch(x: f32, y: f32, w: f32, h: f32) {
+    let third = h / 3.0;
+    draw_rectangle(x, y, w, third, Color::new(0.80, 0.10, 0.14, 1.0)); // red
+    draw_rectangle(x, y + third, w, third, Color::new(0.97, 0.97, 0.95, 1.0)); // white
+    draw_rectangle(x, y + third * 2.0, w, third, Color::new(0.10, 0.25, 0.55, 1.0)); // blue
+}
+
+/// Small procedural flag: Spanish red-yellow-red bands.
+pub fn draw_flag_spanish(x: f32, y: f32, w: f32, h: f32) {
+    let q = h * 0.25;
+    draw_rectangle(x, y, w, q, Color::new(0.78, 0.10, 0.14, 1.0)); // red
+    draw_rectangle(x, y + q, w, h - q * 2.0, Color::new(0.98, 0.78, 0.16, 1.0)); // yellow
+    draw_rectangle(x, y + h - q, w, q, Color::new(0.78, 0.10, 0.14, 1.0)); // red
+    // simplified emblem hint
+    draw_rectangle(x + w * 0.22, y + h * 0.40, w * 0.10, h * 0.22, Color::new(0.72, 0.42, 0.12, 0.85));
+}
+
+/// Small procedural flag: Portuguese green/red with a simplified armillary sphere.
+pub fn draw_flag_portuguese(x: f32, y: f32, w: f32, h: f32) {
+    let split = w * 0.40;
+    draw_rectangle(x, y, w, h, Color::new(0.78, 0.10, 0.14, 1.0)); // red
+    draw_rectangle(x, y, split, h, Color::new(0.10, 0.52, 0.22, 1.0)); // green
+    let cx = x + split;
+    let cy = y + h * 0.5;
+    let r = (h * 0.30).max(2.0);
+    draw_circle(cx, cy, r, Color::new(0.98, 0.78, 0.16, 1.0));
+    draw_circle(cx, cy, r * 0.55, Color::new(0.78, 0.10, 0.14, 1.0));
+    draw_circle(cx, cy, r * 0.28, Color::new(0.97, 0.97, 0.95, 1.0));
+}
+
+pub fn draw_lang_flag(lang: Lang, x: f32, y: f32, w: f32, h: f32) {
+    match lang {
+        Lang::De => draw_flag_german(x, y, w, h),
+        Lang::En => draw_flag_english(x, y, w, h),
+        Lang::Fr => draw_flag_french(x, y, w, h),
+        Lang::Nl => draw_flag_dutch(x, y, w, h),
+        Lang::Es => draw_flag_spanish(x, y, w, h),
+        Lang::Pt => draw_flag_portuguese(x, y, w, h),
+    }
+}
+
+fn draw_ellipse_outline(cx: f32, cy: f32, rx: f32, ry: f32, thickness: f32, color: Color) {
+    const SEGS: usize = 28;
+    let mut prev = vec2(cx + rx, cy);
+    for i in 1..=SEGS {
+        let a = (i as f32) * (2.0 * std::f32::consts::PI / SEGS as f32);
+        let curr = vec2(cx + a.cos() * rx, cy + a.sin() * ry);
+        draw_line(prev.x, prev.y, curr.x, curr.y, thickness, color);
+        prev = curr;
+    }
+}
+
+/// Procedural globe glyph for the language button.
+fn draw_globe_icon(cx: f32, cy: f32, r: f32, color: Color) {
+    draw_circle_lines(cx, cy, r, 1.4, color);
+    draw_line(cx - r, cy, cx + r, cy, 1.1, color);
+    for factor in [-0.55f32, 0.55] {
+        let half_w = r * (1.0 - factor * factor).sqrt();
+        let y = cy + r * factor;
+        draw_line(cx - half_w, y, cx + half_w, y, 1.0, color);
+    }
+    draw_ellipse_outline(cx, cy, r * 0.46, r, 1.1, color);
+}
+
+pub const LANG_BTN_W: f32 = 54.0;
+pub const LANG_BTN_H: f32 = 30.0;
+
+/// Compact globe button showing the active language code. Returns `true` when clicked.
+pub fn draw_lang_button(
+    fonts: &Fonts,
+    rect: Rect,
     lang: Lang,
     mouse: Vec2,
     mouse_clicked: bool,
-) -> Option<Lang> {
-    let fw = LANG_FLAG_W;
-    let fh = LANG_FLAG_H;
-    let gap = 6.0;
-    let mut clicked = None;
+    open: bool,
+) -> bool {
+    let hovered = rect_contains(rect, mouse);
+    let bg = if open {
+        Color::new(0.30, 0.40, 0.36, 1.0)
+    } else if hovered {
+        Color::new(0.32, 0.40, 0.37, 1.0)
+    } else {
+        Color::new(0.24, 0.30, 0.28, 1.0)
+    };
+    draw_rounded_rect(rect.x, rect.y, rect.w, rect.h, 7.0, bg);
+    let border = if open {
+        Color::new(0.98, 0.78, 0.22, 1.0)
+    } else {
+        Color::new(1.0, 1.0, 1.0, 0.16)
+    };
+    draw_rounded_rect_lines(rect.x, rect.y, rect.w, rect.h, 7.0, 1.2, border);
 
-    // soft panel behind the two flags
-    draw_rounded_rect(x - 4.0, y - 4.0, fw * 2.0 + gap + 8.0, fh + 8.0, 7.0, Color::new(0.0, 0.0, 0.0, 0.22));
+    let fg = Color::new(0.96, 0.94, 0.82, 1.0);
+    draw_globe_icon(rect.x + 16.0, rect.y + rect.h * 0.5, 7.2, fg);
+    fonts.draw_centered(lang.code_upper(), rect.x + 37.0, rect.y + rect.h * 0.5, 11.0, fg, true);
 
-    for (i, this_lang) in [Lang::De, Lang::En].iter().enumerate() {
-        let fx = x + (i as f32) * (fw + gap);
-        let r = Rect::new(fx, y, fw, fh);
-        // hover lift
-        let hovered = rect_contains(r, mouse);
-        if hovered {
-            draw_rounded_rect(fx - 1.5, y - 1.5, fw + 3.0, fh + 3.0, 4.0, Color::new(1.0, 1.0, 1.0, 0.18));
-        }
-        match this_lang {
-            Lang::De => draw_flag_german(fx, y, fw, fh),
-            Lang::En => draw_flag_english(fx, y, fw, fh),
-        }
-        // border: gold when active language
-        let active = *this_lang == lang;
-        let border_col = if active {
-            Color::new(0.98, 0.78, 0.22, 1.0)
+    hovered && mouse_clicked
+}
+
+pub enum LangDialogAction {
+    None,
+    Close,
+    Select(Lang),
+}
+
+/// Centered dialog listing all supported UI languages.
+pub fn draw_language_dialog(
+    fonts: &Fonts,
+    sw: f32,
+    sh: f32,
+    current: Lang,
+    lang: Lang,
+    mouse: Vec2,
+    mouse_clicked: bool,
+) -> LangDialogAction {
+    draw_rectangle(0.0, 0.0, sw, sh, Color::new(0.02, 0.05, 0.04, 0.66));
+
+    let w = 420.0f32.min(sw - 40.0);
+    let h = 468.0f32.min(sh - 40.0);
+    let x = (sw - w) * 0.5;
+    let y = (sh - h) * 0.5;
+    let panel = Rect::new(x, y, w, h);
+
+    draw_rounded_rect(x + 4.0, y + 6.0, w, h, 18.0, Color::new(0.0, 0.0, 0.0, 0.45));
+    draw_rounded_rect(x, y, w, h, 18.0, Color::new(0.97, 0.95, 0.90, 1.0));
+    draw_rounded_rect_lines(x, y, w, h, 18.0, 2.0, Color::new(0.76, 0.63, 0.34, 0.85));
+    draw_top_rounded_rect(x, y, w, 56.0, 18.0, Color::new(0.10, 0.35, 0.23, 1.0));
+
+    fonts.draw(
+        t(lang, "language_title"),
+        x + 24.0,
+        y + 35.0,
+        20.0,
+        Color::new(0.98, 0.88, 0.54, 1.0),
+        true,
+    );
+    fonts.draw_fitted(
+        t(lang, "language_hint"),
+        x + 24.0,
+        y + 78.0,
+        w - 48.0,
+        12.5,
+        9.0,
+        Color::new(0.36, 0.40, 0.38, 1.0),
+        false,
+    );
+
+    let mut action = LangDialogAction::None;
+    let row_x = x + 24.0;
+    let row_w = w - 48.0;
+    let row_h = 45.0;
+    let gap = 7.0;
+    let mut ry = y + 94.0;
+
+    for this_lang in Lang::ALL {
+        let row = Rect::new(row_x, ry, row_w, row_h);
+        let hovered = rect_contains(row, mouse);
+        let selected = this_lang == current;
+        let bg = if selected {
+            Color::new(0.99, 0.94, 0.74, 1.0)
+        } else if hovered {
+            Color::new(0.94, 0.92, 0.86, 1.0)
         } else {
-            Color::new(0.0, 0.0, 0.0, 0.45)
+            Color::new(0.92, 0.90, 0.84, 1.0)
         };
-        draw_rounded_rect_lines(fx, y, fw, fh, 3.0, if active { 1.8 } else { 1.0 }, border_col);
-        if hovered && mouse_clicked {
-            clicked = Some(*this_lang);
+        draw_rounded_rect(row.x, row.y, row.w, row.h, 9.0, bg);
+        draw_rounded_rect_lines(
+            row.x,
+            row.y,
+            row.w,
+            row.h,
+            9.0,
+            if selected { 1.8 } else { 1.0 },
+            if selected {
+                Color::new(0.88, 0.68, 0.20, 1.0)
+            } else {
+                Color::new(0.72, 0.68, 0.60, 0.8)
+            },
+        );
+
+        draw_lang_flag(this_lang, row.x + 14.0, row.y + (row_h - 18.0) * 0.5, 30.0, 18.0);
+        fonts.draw(
+            this_lang.self_name(),
+            row.x + 58.0,
+            row.y + 28.0,
+            16.0,
+            Color::new(0.14, 0.16, 0.20, 1.0),
+            selected,
+        );
+        fonts.draw_right(
+            this_lang.code_upper(),
+            row.x + row.w - 34.0,
+            row.y + row_h * 0.5,
+            11.5,
+            Color::new(0.38, 0.40, 0.38, 1.0),
+            true,
+        );
+
+        if selected {
+            // small check mark
+            let cx = row.x + row.w - 19.0;
+            let cy = row.y + row_h * 0.5;
+            draw_line(cx - 5.0, cy, cx - 1.0, cy + 4.0, 2.0, Color::new(0.16, 0.52, 0.30, 1.0));
+            draw_line(cx - 1.0, cy + 4.0, cx + 5.0, cy - 5.0, 2.0, Color::new(0.16, 0.52, 0.30, 1.0));
         }
+
+        if hovered && mouse_clicked {
+            action = LangDialogAction::Select(this_lang);
+        }
+        ry += row_h + gap;
     }
 
-    clicked
+    let close_btn = Rect::new(x + (w - 170.0) * 0.5, y + h - 56.0, 170.0, 40.0);
+    if draw_button(
+        fonts,
+        close_btn,
+        t(lang, "rules_close"),
+        15.0,
+        Color::new(0.12, 0.48, 0.29, 1.0),
+        Color::new(0.16, 0.58, 0.35, 1.0),
+        WHITE,
+        true,
+        mouse,
+    ) && mouse_clicked
+    {
+        action = LangDialogAction::Close;
+    }
+
+    if mouse_clicked && !rect_contains(panel, mouse) {
+        action = LangDialogAction::Close;
+    }
+
+    action
 }
 
 pub fn rect_contains(r: Rect, pt: Vec2) -> bool {
@@ -395,7 +631,16 @@ pub fn draw_button(
     } else {
         Color::new(text_color.r, text_color.g, text_color.b, 0.55)
     };
-    fonts.draw_centered(label, rect.x + rect.w * 0.5, rect.y + rect.h * 0.5, font_size, tc, true);
+    fonts.draw_centered_fitted(
+        label,
+        rect.x + rect.w * 0.5,
+        rect.y + rect.h * 0.5,
+        rect.w - 16.0,
+        font_size,
+        9.0,
+        tc,
+        true,
+    );
     hovered
 }
 
@@ -426,15 +671,15 @@ impl Layout {
 
         // Top utility buttons inside left panel header
         let btn_h = 30.0;
-        // reserve room on the right for the small German/English flag switch
-        let lang_w = LANG_FLAG_W * 2.0 + 6.0 + 8.0 + 4.0;
+        // reserve room on the right for the compact globe language button
+        let lang_w = LANG_BTN_W + 8.0;
         let rules_btn = Rect::new(left_panel.x + left_panel.w - lang_w - 92.0, left_panel.y + 12.0, 80.0, btn_h);
         let new_game_btn = Rect::new(rules_btn.x - 114.0, left_panel.y + 12.0, 106.0, btn_h);
         let lang_switch = Rect::new(
-            left_panel.x + left_panel.w - lang_w + 4.0,
-            left_panel.y + 12.0 + (btn_h - LANG_FLAG_H) * 0.5,
-            LANG_FLAG_W * 2.0 + 6.0,
-            LANG_FLAG_H,
+            left_panel.x + left_panel.w - LANG_BTN_W - 12.0,
+            left_panel.y + 12.0,
+            LANG_BTN_W,
+            LANG_BTN_H,
         );
 
         // Wooden framed felt dice table sits below the status/bonus header and above the roll button
@@ -711,11 +956,13 @@ pub fn draw_table_and_hud(
     let hr = layout.hold_rail;
     draw_rounded_rect(hr.x, hr.y, hr.w, hr.h, 12.0, Color::new(0.05, 0.22, 0.15, 0.82));
     draw_rounded_rect_lines(hr.x, hr.y, hr.w, hr.h, 12.0, 1.6, Color::new(0.88, 0.73, 0.30, 0.48));
-    fonts.draw(
+    fonts.draw_fitted(
         t(lang, "hold_rail"),
         hr.x + 14.0,
         hr.y + 19.0,
+        hr.w - 28.0,
         12.0,
+        8.5,
         Color::new(0.94, 0.84, 0.48, 0.85),
         true,
     );
@@ -744,11 +991,13 @@ pub fn draw_table_and_hud(
     }
 
     // Helpful status bar below roll button
-    fonts.draw_centered(
+    fonts.draw_centered_fitted(
         status_message,
         lp.x + lp.w * 0.5,
         lp.y + lp.h - 15.0,
+        lp.w - 24.0,
         13.5,
+        9.0,
         Color::new(0.83, 0.89, 0.85, 0.92),
         false,
     );
@@ -1865,29 +2114,37 @@ pub fn draw_setup_panel(
     let tip_r = Rect::new(card_x + pad, tip_y, card_w - pad * 2.0, 50.0);
     draw_rounded_rect(tip_r.x, tip_r.y, tip_r.w, tip_r.h, 9.0, Color::new(0.88, 0.95, 0.90, 1.0));
     draw_rounded_rect_lines(tip_r.x, tip_r.y, tip_r.w, tip_r.h, 9.0, 1.2, Color::new(0.18, 0.56, 0.34, 0.45));
-    fonts.draw(
+    fonts.draw_fitted(
         t(lang, "bonus_tip1"),
         tip_r.x + 11.0,
         tip_r.y + 19.0,
+        tip_r.w - 22.0,
         12.5,
+        9.5,
         Color::new(0.08, 0.40, 0.22, 1.0),
         true,
     );
-    fonts.draw(
+    fonts.draw_fitted(
         t(lang, "bonus_tip2"),
         tip_r.x + 11.0,
         tip_r.y + 38.0,
+        tip_r.w - 22.0,
         12.0,
+        9.5,
         Color::new(0.18, 0.26, 0.22, 1.0),
         false,
     );
 
-    // Start Game button
-    let start_btn = Rect::new(card_x + (card_w - 250.0) * 0.5, tip_y + 64.0, 250.0, 46.0);
+    // Start Game button (width grows for longer translations)
+    let start_label = t(lang, "start_game");
+    let start_w = (fonts.measure(start_label, 16.5, true).width + 48.0)
+        .max(250.0)
+        .min(card_w - 40.0);
+    let start_btn = Rect::new(card_x + (card_w - start_w) * 0.5, tip_y + 64.0, start_w, 46.0);
     let hovered_start = draw_button(
         fonts,
         start_btn,
-        t(lang, "start_game"),
+        start_label,
         16.5,
         Color::new(0.12, 0.50, 0.30, 1.0),
         Color::new(0.16, 0.60, 0.36, 1.0),
@@ -1971,7 +2228,7 @@ pub fn draw_rules_overlay(
     lang: Lang,
 ) -> bool {
     draw_rectangle(0.0, 0.0, sw, sh, Color::new(0.02, 0.05, 0.04, 0.66));
-    let w = 580.0f32.min(sw - 40.0);
+    let w = 680.0f32.min(sw - 40.0);
     let h = 470.0f32.min(sh - 40.0);
     let x = (sw - w) * 0.5;
     let y = (sh - h) * 0.5;
@@ -1980,7 +2237,16 @@ pub fn draw_rules_overlay(
     draw_rounded_rect(x, y, w, h, 18.0, Color::new(0.97, 0.95, 0.90, 1.0));
     draw_rounded_rect_lines(x, y, w, h, 18.0, 2.0, Color::new(0.76, 0.63, 0.34, 0.85));
 
-    fonts.draw(t(lang, "rules_title"), x + 26.0, y + 40.0, 20.0, Color::new(0.10, 0.35, 0.23, 1.0), true);
+    fonts.draw_fitted(
+        t(lang, "rules_title"),
+        x + 26.0,
+        y + 40.0,
+        w - 52.0,
+        20.0,
+        11.0,
+        Color::new(0.10, 0.35, 0.23, 1.0),
+        true,
+    );
 
     let lines = [
         (t(lang, "rules_flow_h"), true),
@@ -2011,7 +2277,16 @@ pub fn draw_rules_overlay(
             } else {
                 Color::new(0.20, 0.22, 0.25, 1.0)
             };
-            fonts.draw(line, x + 26.0, ly, if bold { 14.5 } else { 13.0 }, col, bold);
+            fonts.draw_fitted(
+                line,
+                x + 26.0,
+                ly,
+                w - 52.0,
+                if bold { 14.5 } else { 13.0 },
+                9.5,
+                col,
+                bold,
+            );
             ly += 21.0;
         }
     }

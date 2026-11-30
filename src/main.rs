@@ -5,6 +5,7 @@ mod confetti;
 mod dice3d;
 mod i18n;
 mod rules;
+mod settings;
 mod ui;
 
 use ai::{choose_best_category_p, choose_hold_or_score_p, AiRollDecision, AiParams};
@@ -17,11 +18,11 @@ use serde::Serialize;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 use ui::{
-    draw_button, draw_game_over_backdrop, draw_game_over_overlay, draw_lang_switch, draw_rounded_rect,
-    draw_rounded_rect_lines, draw_rules_overlay, draw_scorecard, draw_setup_panel,
-    draw_smooth_ellipse, draw_table_and_hud, handle_in_game_name_input, handle_setup_text_input,
-    rect_contains, setup_dice_center, Fonts, GameOverAction, Layout, NameEditEvent, NameEditor,
-    SetupState,
+    draw_button, draw_game_over_backdrop, draw_game_over_overlay, draw_lang_button,
+    draw_language_dialog, draw_rounded_rect, draw_rounded_rect_lines, draw_rules_overlay,
+    draw_scorecard, draw_setup_panel, draw_smooth_ellipse, draw_table_and_hud,
+    handle_in_game_name_input, handle_setup_text_input, rect_contains, setup_dice_center, Fonts,
+    GameOverAction, LangDialogAction, Layout, NameEditEvent, NameEditor, SetupState,
 };
 
 #[derive(Debug, Clone)]
@@ -78,7 +79,7 @@ fn window_conf() -> Conf {
         big: *include_bytes!("../assets/icons/kniffel-64.rgba"),
     };
     Conf {
-        window_title: t(Lang::default(), "app_title").to_string(),
+        window_title: t(settings::preferred_lang(), "app_title").to_string(),
         window_width: 1280,
         window_height: 800,
         high_dpi: true,
@@ -154,6 +155,7 @@ struct GameState {
     ai_timer: f32,
     ai_params: AiParams,
     show_rules: bool,
+    show_lang_dialog: bool,
     status_message: String,
     lang: Lang,
     rng: Rng,
@@ -167,8 +169,9 @@ impl GameState {
             Some(s) => Rng::seeded(s),
             None => Rng::from_time(),
         };
-        let setup = SetupState::default();
-        let players = build_players_from_setup(&setup, Lang::default());
+        let lang = settings::preferred_lang();
+        let setup = SetupState::for_lang(lang);
+        let players = build_players_from_setup(&setup, lang);
         let dice = [
             DieVisual::new(0, 1),
             DieVisual::new(1, 4),
@@ -191,8 +194,9 @@ impl GameState {
             ai_timer: 0.0,
             ai_params: load_ai_params(),
             show_rules: false,
-            status_message: t(Lang::default(), "status_setup").to_string(),
-            lang: Lang::default(),
+            show_lang_dialog: false,
+            status_message: t(lang, "status_setup").to_string(),
+            lang,
             rng,
             idle_time: 0.0,
             confetti: ConfettiSystem::new(),
@@ -450,8 +454,9 @@ impl GameState {
         self.ai_timer = 0.65 / speed_scale;
     }
 
-    /// Switch UI language (German/English); renames untouched default names.
+    /// Switch UI language; renames untouched default names and remembers the choice.
     fn set_lang(&mut self, lang: Lang) {
+        settings::save_lang(lang);
         if self.lang == lang {
             return;
         }
@@ -941,6 +946,8 @@ async fn main() {
         let layout = Layout::compute(sw, sh);
         let mouse: Vec2 = mouse_position().into();
         let mouse_clicked = is_mouse_button_pressed(MouseButton::Left) && self_test.is_none();
+        // Clicks that may reach the game/setup/overlays underneath a modal dialog.
+        let ui_clicked = mouse_clicked && !game.show_rules && !game.show_lang_dialog;
 
         // Update animations
         for d in &mut game.dice {
@@ -955,11 +962,11 @@ async fn main() {
         let mut in_game_name_event = NameEditEvent::None;
 
         if game.mode == ScreenMode::Setup {
-            if self_test.is_none() && !game.show_rules {
+            if self_test.is_none() && !game.show_rules && !game.show_lang_dialog {
                 setup_name_event = handle_setup_text_input(&mut game.setup, dt, game.lang);
             }
         } else if game.mode == ScreenMode::Playing {
-            if self_test.is_none() && !game.show_rules {
+            if self_test.is_none() && !game.show_rules && !game.show_lang_dialog {
                 in_game_name_event = handle_in_game_name_input(
                     &mut game.in_game_name_editor,
                     &mut game.players,
@@ -977,7 +984,7 @@ async fn main() {
             game.in_game_name_editor.is_editing() || in_game_name_event == NameEditEvent::Confirmed;
 
         // Advance Computer AI in normal play (self-test ticks AI itself with accelerated speed)
-        if self_test.is_none() && !game.show_rules {
+        if self_test.is_none() && !game.show_rules && !game.show_lang_dialog {
             game.step_ai(dt, 1.0);
         }
 
@@ -986,17 +993,20 @@ async fn main() {
             is_playing && game.players[game.active_player].kind == PlayerKind::Human;
         let can_interact_dice = active_is_human
             && !game.show_rules
+            && !game.show_lang_dialog
             && !is_editing_in_game_name
             && game.rolls_used > 0
             && game.rolls_used < 3
             && !game.any_die_rolling();
         let can_score_now = active_is_human
             && !game.show_rules
+            && !game.show_lang_dialog
             && !is_editing_in_game_name
             && game.rolls_used > 0
             && !game.any_die_rolling();
         let can_roll_now = active_is_human
             && !game.show_rules
+            && !game.show_lang_dialog
             && !is_editing_in_game_name
             && game.rolls_used < 3
             && !game.any_die_rolling()
@@ -1061,7 +1071,7 @@ async fn main() {
                 &layout,
                 &mut game.setup,
                 mouse,
-                mouse_clicked && !game.show_rules,
+                ui_clicked,
                 game.lang,
             );
             game.sync_preview_players();
@@ -1082,6 +1092,7 @@ async fn main() {
             // Keyboard Enter starts game ONLY when not editing (and not just confirmed) a player name
             let enter_start = self_test.is_none()
                 && !game.show_rules
+                && !game.show_lang_dialog
                 && !game.setup.editor.is_editing()
                 && setup_name_event != NameEditEvent::Confirmed
                 && (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter));
@@ -1164,7 +1175,7 @@ async fn main() {
                 }
             }
 
-            if mouse_clicked && !game.show_rules {
+            if ui_clicked {
                 if let Some(di) = hovered_die {
                     game.toggle_hold(di);
                 }
@@ -1221,7 +1232,7 @@ async fn main() {
                     WHITE,
                     true,
                     mouse,
-                ) && mouse_clicked
+                ) && ui_clicked
                 {
                     game.mode = ScreenMode::GameOver {
                         inspect_board: false,
@@ -1231,7 +1242,8 @@ async fn main() {
         }
 
         // Draw the full Kniffel Scorecard on the right panel (visible in ALL modes!)
-        let allow_header_rename = game.mode == ScreenMode::Playing && !game.show_rules;
+        let allow_header_rename =
+            game.mode == ScreenMode::Playing && !game.show_rules && !game.show_lang_dialog;
         let sc_out = draw_scorecard(
             &fonts,
             &layout,
@@ -1249,7 +1261,7 @@ async fn main() {
                 None
             },
             mouse,
-            mouse_clicked && !game.show_rules,
+            ui_clicked,
             game.lang,
         );
 
@@ -1290,7 +1302,7 @@ async fn main() {
         }
 
         // Top utility button clicks
-        if mouse_clicked && !game.show_rules {
+        if ui_clicked {
             if hover_new {
                 game.return_to_setup();
             } else if hover_rules {
@@ -1302,6 +1314,7 @@ async fn main() {
         // Keyboard shortcuts during gameplay (suppressed while typing a player name)
         if self_test.is_none()
             && !game.show_rules
+            && !game.show_lang_dialog
             && game.mode == ScreenMode::Playing
             && !is_editing_in_game_name
         {
@@ -1346,6 +1359,8 @@ async fn main() {
             if is_key_pressed(KeyCode::N) {
                 game.return_to_setup();
             }
+        } else if self_test.is_none() && game.show_lang_dialog && is_key_pressed(KeyCode::Escape) {
+            game.show_lang_dialog = false;
         } else if self_test.is_none() && game.show_rules && is_key_pressed(KeyCode::Escape) {
             game.show_rules = false;
         }
@@ -1355,7 +1370,7 @@ async fn main() {
             ScreenMode::GameOver { inspect_board: false } => {
                 draw_game_over_backdrop(sw, sh);
                 game.confetti.draw_layer(false);
-                let action = draw_game_over_overlay(&fonts, sw, sh, &game.players, mouse, mouse_clicked, game.lang);
+                let action = draw_game_over_overlay(&fonts, sw, sh, &game.players, mouse, ui_clicked, game.lang);
                 game.confetti.draw_layer(true);
                 match action {
                     GameOverAction::PlayAgain => game.start_game(),
@@ -1377,15 +1392,57 @@ async fn main() {
         }
 
         if game.show_rules {
-            if draw_rules_overlay(&fonts, sw, sh, mouse, mouse_clicked, game.lang) {
+            if draw_rules_overlay(
+                &fonts,
+                sw,
+                sh,
+                mouse,
+                mouse_clicked && !game.show_lang_dialog,
+                game.lang,
+            ) {
                 game.show_rules = false;
             }
         }
 
-        // Small German/English flag switch (top right of the left panel, always visible)
-        let lr = layout.lang_switch;
-        if let Some(new_lang) = draw_lang_switch(lr.x, lr.y, game.lang, mouse, mouse_clicked) {
-            game.set_lang(new_lang);
+        // Globe button opens the language dialog (top right of the left panel).
+        let mut lang_button_clicked = false;
+        if !game.show_rules {
+            let lr = layout.lang_switch;
+            if draw_lang_button(
+                &fonts,
+                lr,
+                game.lang,
+                mouse,
+                mouse_clicked,
+                game.show_lang_dialog,
+            ) {
+                lang_button_clicked = true;
+                if let Some(prev) = game.setup.editor.active_slot {
+                    game.setup.normalize_blank_slot(prev, game.lang);
+                }
+                game.setup.editor.blur();
+                game.in_game_name_editor.blur();
+                game.show_lang_dialog = !game.show_lang_dialog;
+            }
+        }
+
+        if game.show_lang_dialog {
+            match draw_language_dialog(
+                &fonts,
+                sw,
+                sh,
+                game.lang,
+                game.lang,
+                mouse,
+                mouse_clicked && !lang_button_clicked,
+            ) {
+                LangDialogAction::Select(lang) => {
+                    game.set_lang(lang);
+                    game.show_lang_dialog = false;
+                }
+                LangDialogAction::Close => game.show_lang_dialog = false,
+                LangDialogAction::None => {}
+            }
         }
 
         // Automated --self-test driver
