@@ -39,5 +39,6 @@
   "ki_rule1_ascending_exception": true,
   "ki_rule1_hold_identicals": true,
   "no_pair_straight_fallback": true,
-  "rollout_samples": 0
+  "rollout_samples": 0,
+  "ev_hold_search": true
 }

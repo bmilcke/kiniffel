@@ -19,7 +19,8 @@ pub const UPPER_BONUS_POINTS_F: f32 = 35.0;
 
 /// Tunable weights and switches for the computer player.
 ///
-/// `Default` reproduces the original hand-tuned behaviour (`baseline()`).
+/// `Default` is the current tuned built-in policy. With `ev_hold_search = false`
+/// the legacy KI.md rule cascade is used instead.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AiParams {
@@ -95,32 +96,32 @@ impl Default for AiParams {
 }
 
 impl AiParams {
-    /// Original hand-tuned computer-player settings.
+    /// Built-in, benchmark-tuned computer-player settings.
     pub fn baseline() -> Self {
         Self {
             kniffel_extra_weight: KNIFFEL_BONUS_POINTS as f32,
-            upper_bonus_weight: UPPER_BONUS_POINTS_F,
-            upper_par_weight: 1.35,
-            upper_three_weight: 3.5,
-            zero_sacrifice_upper: [2.0, 4.5, 7.5, 10.5, 13.0, 15.5],
+            upper_bonus_weight: 17.5,
+            upper_par_weight: 0.0,
+            upper_three_weight: 11.484375,
+            zero_sacrifice_upper: [4.0, 9.0, 15.0, 21.0, 13.0, 15.5],
             kniffel_scored_bonus: 28.0,
-            kniffel_protect_base: 14.0,
-            kniffel_protect_per_remaining: 0.8,
+            kniffel_protect_base: 0.0,
+            kniffel_protect_per_remaining: 1.8,
             grosse_strasse_bonus: 14.0,
             grosse_strasse_protect: 15.0,
-            kleine_strasse_bonus: 9.0,
+            kleine_strasse_bonus: 0.0,
             kleine_strasse_protect: 12.0,
-            full_house_bonus: 8.0,
+            full_house_bonus: 0.0,
             full_house_protect: 11.0,
-            viererpasch_zero_penalty: 8.0,
+            viererpasch_zero_penalty: 10.0,
             viererpasch_high_bonus: 4.0,
-            viererpasch_high_min: 20.0,
+            viererpasch_high_min: 0.0,
             dreierpasch_zero_penalty: 9.5,
-            dreierpasch_high_bonus: 3.0,
+            dreierpasch_high_bonus: 0.0,
             dreierpasch_high_min: 22.0,
-            chance_protect_remaining_min: 3.0,
-            chance_low_threshold: 22.0,
-            chance_protect: 8.5,
+            chance_protect_remaining_min: 2.25,
+            chance_low_threshold: 44.0,
+            chance_protect: 11.953125,
             chance_protect_late: 5.0,
             chance_late_threshold: 16.0,
             stop_early_kniffel: true,
