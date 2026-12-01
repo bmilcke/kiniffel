@@ -2,7 +2,7 @@
 name = "kniffel"
 version = "0.1.0"
 edition = "2021"
-default-run = "kniffel"
+default-run = "kiniffel"
 autobins = false
 
 [dependencies]
@@ -11,7 +11,7 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 
 [[bin]]
-name = "kniffel"
+name = "kiniffel"
 path = "src/main.rs"
 
 [[bin]]

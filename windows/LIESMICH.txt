@@ -1,17 +1,17 @@
-Kniffel für Windows (64-Bit)
-============================
+KIniffel für Windows (64-Bit)
+=============================
 
-Du kannst Kniffel auf zwei Arten auf deinem Windows-Rechner nutzen.
+Du kannst KIniffel auf zwei Arten auf deinem Windows-Rechner nutzen.
 
 
 1. Installer (empfohlen)
 ------------------------
-1. Doppelklick auf "Kniffel-Setup.exe".
+1. Doppelklick auf "KIniffel-Setup.exe".
 2. Folge dem Installationsassistenten.
-3. Starte Kniffel anschließend über das Startmenü oder die optionale
+3. Starte KIniffel anschließend über das Startmenü oder die optionale
    Desktopverknüpfung.
 
-Kniffel wird standardmäßig nur für den aktuellen Benutzer installiert.
+KIniffel wird standardmäßig nur für den aktuellen Benutzer installiert.
 Administratorrechte sind dafür nicht nötig. Der Installer legt auch einen
 Eintrag unter "Apps" bzw. "Programme und Features" an, über den Du das Spiel
 wieder deinstallieren kannst.
@@ -19,12 +19,12 @@ wieder deinstallieren kannst.
 
 2. Ohne Installation (ZIP)
 --------------------------
-1. Entpacke "kniffel-windows-x86_64.zip".
-2. Wechsle in den Ordner "kniffel-windows-x86_64".
-3. Starte "kniffel.exe" per Doppelklick.
+1. Entpacke "kiniffel-windows-x86_64.zip".
+2. Wechsle in den Ordner "kiniffel-windows-x86_64".
+3. Starte "kiniffel.exe" per Doppelklick.
 
 Es werden keine Dateien außerhalb des entpackten Ordners angelegt. Zum
-Entfernen genügt es, den Ordner zu löschen. Die Datei "kniffel.ico" liegt bei,
+Entfernen genügt es, den Ordner zu löschen. Die Datei "kiniffel.ico" liegt bei,
 falls Du Dir eine eigene Verknüpfung mit dem Würfel-Symbol anlegen möchtest.
 
 
@@ -40,10 +40,10 @@ Deinstallation
 --------------
 Bei einer Installation über den Installer:
 
-    Einstellungen > Apps > Installierte Apps > Kniffel > Deinstallieren
+    Einstellungen > Apps > Installierte Apps > KIniffel > Deinstallieren
 
-Alternativ findest Du im Startmenü unter "Kniffel" einen Eintrag
-"Kniffel deinstallieren".
+Alternativ findest Du im Startmenü unter "KIniffel" einen Eintrag
+"KIniffel deinstallieren".
 
 Bei der ZIP-Variante genügt es, den entpackten Ordner zu löschen.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Install Kniffel for the current user (no administrator rights required).
+# Install KIniffel for the current user (no administrator rights required).
 set -eu
 
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
@@ -8,29 +8,29 @@ DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}"
 APP_DIR="$DATA_DIR/applications"
 ICON_DIR="$DATA_DIR/icons/hicolor/scalable/apps"
 
-if [ ! -f "$SCRIPT_DIR/kniffel" ]; then
-    echo "Fehler: Die Programmdatei 'kniffel' wurde nicht im selben Ordner wie install.sh gefunden." >&2
+if [ ! -f "$SCRIPT_DIR/kiniffel" ]; then
+    echo "Fehler: Die Programmdatei 'kiniffel' wurde nicht im selben Ordner wie install.sh gefunden." >&2
     exit 1
 fi
 
 mkdir -p "$BIN_DIR" "$APP_DIR" "$ICON_DIR"
 
-install -m 755 "$SCRIPT_DIR/kniffel" "$BIN_DIR/kniffel"
-if [ -f "$SCRIPT_DIR/kniffel.svg" ]; then
-    install -m 644 "$SCRIPT_DIR/kniffel.svg" "$ICON_DIR/kniffel.svg"
+install -m 755 "$SCRIPT_DIR/kiniffel" "$BIN_DIR/kiniffel"
+if [ -f "$SCRIPT_DIR/kiniffel.svg" ]; then
+    install -m 644 "$SCRIPT_DIR/kiniffel.svg" "$ICON_DIR/kiniffel.svg"
 fi
 
-cat > "$APP_DIR/kniffel.desktop" <<EOF
+cat > "$APP_DIR/kiniffel.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Kniffel
+Name=KIniffel
 Comment=Würfelspiel für 1 bis 4 Spieler mit Bonusstatus und Computergegner
-Exec="$BIN_DIR/kniffel"
-TryExec=$BIN_DIR/kniffel
-Icon=kniffel
+Exec="$BIN_DIR/kiniffel"
+TryExec=$BIN_DIR/kiniffel
+Icon=kiniffel
 Terminal=false
 Categories=Game;BoardGame;
-StartupWMClass=kniffel
+StartupWMClass=kiniffel
 EOF
 
 if command -v update-desktop-database >/dev/null 2>&1; then
@@ -40,9 +40,9 @@ if command -v gtk-update-icon-cache >/dev/null 2>&1; then
     gtk-update-icon-cache -f -t "$DATA_DIR/icons/hicolor" >/dev/null 2>&1 || true
 fi
 
-echo "Fertig! Kniffel wurde installiert."
-echo "Du findest das Spiel jetzt unter dem Namen 'Kniffel' in deinem Anwendungsmenü"
-echo "oder kannst es direkt mit '$BIN_DIR/kniffel' starten."
+echo "Fertig! KIniffel wurde installiert."
+echo "Du findest das Spiel jetzt unter dem Namen 'KIniffel' in deinem Anwendungsmenü"
+echo "oder kannst es direkt mit '$BIN_DIR/kiniffel' starten."
 
 case ":$PATH:" in
     *":$BIN_DIR:"*) ;;

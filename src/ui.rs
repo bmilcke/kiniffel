@@ -1821,6 +1821,27 @@ impl SetupState {
             self.slots[idx].name = self.default_name_for(idx, lang);
         }
     }
+
+    /// Overlay names saved in a previous session. Missing or blank entries keep
+    /// the localized default names from `for_lang`.
+    pub fn apply_saved_names(&mut self, names: &[String]) {
+        for (slot, saved) in self.slots.iter_mut().zip(names.iter()) {
+            let trimmed = saved.trim();
+            if !trimmed.is_empty() {
+                slot.name = trimmed.to_string();
+            }
+        }
+    }
+
+    /// Current names for all four setup slots.
+    pub fn names(&self) -> [String; 4] {
+        [
+            self.slots[0].name.clone(),
+            self.slots[1].name.clone(),
+            self.slots[2].name.clone(),
+            self.slots[3].name.clone(),
+        ]
+    }
 }
 
 /// Draw the Player Setup panel cleanly inside the left panel (with live 3D dice visible below it
@@ -2228,8 +2249,8 @@ pub fn draw_rules_overlay(
     lang: Lang,
 ) -> bool {
     draw_rectangle(0.0, 0.0, sw, sh, Color::new(0.02, 0.05, 0.04, 0.66));
-    let w = 680.0f32.min(sw - 40.0);
-    let h = 470.0f32.min(sh - 40.0);
+    let w = 720.0f32.min(sw - 40.0);
+    let h = 560.0f32.min(sh - 40.0);
     let x = (sw - w) * 0.5;
     let y = (sh - h) * 0.5;
 
@@ -2265,12 +2286,18 @@ pub fn draw_rules_overlay(
         (t(lang, "rules_lower_h"), true),
         (t(lang, "rules_lower1"), false),
         (t(lang, "rules_lower2"), false),
+        (t(lang, "rules_lower3"), false),
+        (t(lang, "rules_lower4"), false),
+        (t(lang, "rules_lower5"), false),
+        (t(lang, "rules_lower6"), false),
+        (t(lang, "rules_lower7"), false),
+        (t(lang, "rules_joker"), false),
     ];
 
     let mut ly = y + 72.0;
     for (line, bold) in lines {
         if line.is_empty() {
-            ly += 10.0;
+            ly += 8.0;
         } else {
             let col = if bold {
                 Color::new(0.10, 0.38, 0.24, 1.0)
@@ -2287,7 +2314,7 @@ pub fn draw_rules_overlay(
                 col,
                 bold,
             );
-            ly += 21.0;
+            ly += 19.0;
         }
     }
 

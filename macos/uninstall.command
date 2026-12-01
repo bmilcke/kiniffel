@@ -1,8 +1,8 @@
 #!/bin/bash
-# Remove a Kniffel installation from /Applications or ~/Applications.
+# Remove a KIniffel installation from /Applications or ~/Applications.
 set -euo pipefail
 
-APP_NAME="Kniffel"
+APP_NAME="KIniffel"
 REMOVED=0
 
 for dir in "/Applications" "$HOME/Applications"; do
@@ -15,7 +15,7 @@ for dir in "/Applications" "$HOME/Applications"; do
 done
 
 if [ "$REMOVED" -eq 0 ]; then
-    echo "Keine Kniffel-Installation in /Applications oder ~/Applications gefunden."
+    echo "Keine KIniffel-Installation in /Applications oder ~/Applications gefunden."
 fi
 
 if [ -t 0 ]; then

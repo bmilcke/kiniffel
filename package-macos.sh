@@ -5,9 +5,9 @@
 # is NOT notarized.
 set -euo pipefail
 
-APP_NAME="Kniffel"
-BIN_NAME="kniffel"
-BUNDLE_ID="app.kniffel"
+APP_NAME="KIniffel"
+BIN_NAME="kiniffel"
+BUNDLE_ID="app.kiniffel"
 VERSION="${VERSION:-1.0.0}"
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
 MIN_MACOS="11.0"

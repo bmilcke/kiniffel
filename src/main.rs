@@ -161,16 +161,24 @@ struct GameState {
     rng: Rng,
     idle_time: f32,
     confetti: ConfettiSystem,
+    persist_player_names: bool,
+    saved_player_names: [String; 4],
 }
 
 impl GameState {
-    fn new(deterministic_seed: Option<u64>) -> Self {
+    fn new(deterministic_seed: Option<u64>, persist_player_names: bool) -> Self {
         let rng = match deterministic_seed {
             Some(s) => Rng::seeded(s),
             None => Rng::from_time(),
         };
         let lang = settings::preferred_lang();
-        let setup = SetupState::for_lang(lang);
+        let mut setup = SetupState::for_lang(lang);
+        if persist_player_names {
+            if let Some(names) = settings::load_player_names() {
+                setup.apply_saved_names(&names);
+            }
+        }
+        let saved_player_names = setup.names();
         let players = build_players_from_setup(&setup, lang);
         let dice = [
             DieVisual::new(0, 1),
@@ -200,6 +208,8 @@ impl GameState {
             rng,
             idle_time: 0.0,
             confetti: ConfettiSystem::new(),
+            persist_player_names,
+            saved_player_names,
         }
     }
 
@@ -483,6 +493,18 @@ impl GameState {
         self.refresh_status();
     }
 
+    /// Remember the current setup names when they differ from the last saved set.
+    fn persist_player_names(&mut self) {
+        if !self.persist_player_names {
+            return;
+        }
+        let names = self.setup.names();
+        if names != self.saved_player_names {
+            settings::save_player_names(&names);
+            self.saved_player_names = names;
+        }
+    }
+
     /// Re-render the current status line in the active language.
     fn refresh_status(&mut self) {
         match self.mode {
@@ -567,7 +589,7 @@ impl GameState {
 /// come for computer players — only when at least one human shares the top score.
 fn confetti_rule_check() -> bool {
     let make = |kinds: &[PlayerKind], winner_idx: usize, winner_pts: u32| -> GameState {
-        let mut g = GameState::new(Some(7));
+        let mut g = GameState::new(Some(7), false);
         g.players = kinds
             .iter()
             .enumerate()
@@ -892,8 +914,11 @@ async fn main() {
     } else {
         None
     };
+    // Self-test and screenshot previews must not overwrite the real user names.
+    let persist_player_names =
+        cli.self_test_path.is_none() && !cli.preview_playing && !cli.preview_gameover;
 
-    let mut game = GameState::new(deterministic);
+    let mut game = GameState::new(deterministic, persist_player_names);
 
     // Optional visual-inspection preview modes (only when explicitly passed via CLI)
     if cli.preview_playing {
@@ -1445,6 +1470,9 @@ async fn main() {
             }
         }
 
+        // Persist player names as soon as they change (typing, language switch, ...).
+        game.persist_player_names();
+
         // Automated --self-test driver
         if let Some(ref mut driver) = self_test {
             if driver.tick(&mut game, dt, sc_out.hud_bounds_valid) {
@@ -1470,7 +1498,7 @@ mod tests {
     use super::*;
 
     fn playing_game_with_dice(dice: [u8; 5]) -> GameState {
-        let mut g = GameState::new(Some(42));
+        let mut g = GameState::new(Some(42), false);
         g.players = vec![Player::new("A".into(), PlayerKind::Human, 0)];
         g.active_player = 0;
         g.mode = ScreenMode::Playing;
@@ -1522,7 +1550,7 @@ mod tests {
     // ENDSUMME == Oben mit Bonus + Unten gesamt + Kniffel-Bonus == cells + bonuses.
     #[test]
     fn test_second_kniffel_repro_totals_reconcile() {
-        let mut g = GameState::new(Some(42));
+        let mut g = GameState::new(Some(42), false);
         g.players = vec![Player::new("A".into(), PlayerKind::Human, 0)];
         g.active_player = 0;
         g.mode = ScreenMode::Playing;

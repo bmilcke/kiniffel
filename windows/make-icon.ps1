@@ -1,5 +1,5 @@
 param(
-    [string]$OutputPath = (Join-Path $PSScriptRoot '..\dist\kniffel.ico'),
+    [string]$OutputPath = (Join-Path $PSScriptRoot '..\dist\kiniffel.ico'),
     [string]$SourceDir = (Join-Path $PSScriptRoot '..\assets\icons')
 )
 

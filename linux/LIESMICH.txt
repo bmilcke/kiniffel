@@ -1,24 +1,24 @@
-Kniffel für Linux (64-Bit / x86_64)
-===================================
+KIniffel für Linux (64-Bit / x86_64)
+====================================
 
-Du kannst Kniffel auf zwei Arten auf deinem Linux-Rechner nutzen.
+Du kannst KIniffel auf zwei Arten auf deinem Linux-Rechner nutzen.
 
 
 1. Direkt starten (ohne Installation)
 -------------------------------------
 Entpacke das Archiv:
 
-    tar -xzf kniffel-linux-x86_64.tar.gz
-    cd kniffel-linux-x86_64
+    tar -xzf kiniffel-linux-x86_64.tar.gz
+    cd kiniffel-linux-x86_64
 
 Starte das Spiel anschließend mit:
 
-    ./kniffel
+    ./kiniffel
 
 Falls die Datei nicht ausführbar ist, hilft:
 
-    chmod +x kniffel
-    ./kniffel
+    chmod +x kiniffel
+    ./kiniffel
 
 
 2. Ins Anwendungsmenü installieren (empfohlen)
@@ -27,9 +27,9 @@ Führe im entpackten Ordner aus:
 
     ./install.sh
 
-Danach erscheint "Kniffel" mit eigenem Würfel-Symbol ganz normal im
+Danach erscheint "KIniffel" mit eigenem Würfel-Symbol ganz normal im
 Anwendungs- bzw. Startmenü. Es werden keine Administrator-Rechte benötigt.
-Das Spiel wird nach ~/.local/bin/kniffel installiert.
+Das Spiel wird nach ~/.local/bin/kiniffel installiert.
 
 Zum späteren Entfernen führe im selben Ordner aus:
 

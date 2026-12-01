@@ -1,16 +1,16 @@
-Kniffel für macOS
-=================
+KIniffel für macOS
+==================
 
 Installation
 ------------
-1. Öffne die Datei "Kniffel.dmg" mit einem Doppelklick.
-2. Ziehe "Kniffel" im geöffneten Fenster auf den Ordner "Programme"
+1. Öffne die Datei "KIniffel.dmg" mit einem Doppelklick.
+2. Ziehe "KIniffel" im geöffneten Fenster auf den Ordner "Programme"
    (englisch: "Applications").
-3. Wirf das Kniffel-Laufwerk im Finder aus.
-4. Starte Kniffel aus "Programme".
+3. Wirf das KIniffel-Laufwerk im Finder aus.
+4. Starte KIniffel aus "Programme".
 
 Alternativ kannst Du im geöffneten DMG die Datei "install.command"
-doppelklicken. Sie kopiert Kniffel ebenfalls nach "Programme" (oder nach
+doppelklicken. Sie kopiert KIniffel ebenfalls nach "Programme" (oder nach
 "~/Programme", falls Du dort keine Schreibrechte hast). Falls macOS auch das
 Skript blockiert, starte es ebenfalls per Rechtsklick > "Öffnen".
 
@@ -21,7 +21,7 @@ deshalb möglicherweise mit einer Sicherheitswarnung.
 
 So startest Du es trotzdem:
 
-- Rechtsklick (oder Ctrl-Klick) auf "Kniffel" > "Öffnen" > "Öffnen".
+- Rechtsklick (oder Ctrl-Klick) auf "KIniffel" > "Öffnen" > "Öffnen".
 - Oder: Systemeinstellungen > Datenschutz & Sicherheit >
   "Dennoch öffnen".
 
@@ -29,7 +29,7 @@ Das ist nur beim ersten Start nötig.
 
 Deinstallation
 --------------
-Ziehe "Kniffel" aus "Programme" in den Papierkorb. Das Spiel speichert keine
+Ziehe "KIniffel" aus "Programme" in den Papierkorb. Das Spiel speichert keine
 Benutzerdaten. Alternativ kannst Du im geöffneten DMG "uninstall.command"
 ausführen.
 

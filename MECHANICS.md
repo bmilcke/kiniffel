@@ -1,9 +1,10 @@
-# Kniffel — Mechanics & Tuning Sheet
+# KIniffel — Mechanics & Tuning Sheet
 
 ## Language (i18n)
 - **Languages**: German (`Deutsch`) and English (`English`); **default English** (source: user request "eine englischsprachige Version", toggleable)
 - **Switch**: small procedural two-flag button (German tricolour + simplified Union Jack, drawn with shapes; no external artwork) in the top-right of the left panel on every screen; click a flag to switch; current language gold-framed; all on-screen texts, category names, status messages, rules and game-over texts are localized (`src/i18n.rs`); untouched default player names are renamed on switch (`Spieler N`↔`Player N`, `Computer N`↔`Computer N`) (source: user request)
 - **Flag size**: 26×17 px each (estimated)
+- **Saved player names**: names entered in the setup or inline in the scorecard are stored together with the language in `settings.json` and restored on the next start (`src/settings.rs`); self-test and preview modes never overwrite them (source: user request)
 
 This game is built from the user's request for a classic German Kniffel (Yahtzee) game for 1–4 players (Human or Computer AI) with 3D animated dice and an upper-section Bonusstatus tracker.
 
@@ -112,13 +113,13 @@ This game is built from the user's request for a classic German Kniffel (Yahtzee
 - **Self-play has no opponent interaction**: Kniffel scoring is per-player independent; winrate reduces to paired solo scores vs baseline on identical dice. `estimated` reading. (source: this build; standard Kniffel has no scoring interaction between players)
 
 ## macOS Packaging & GitHub Release (`.dmg`)
-- **Packaging script**: `package-macos.sh` (macOS) builds `cargo build --release --bin kniffel`, wraps it in `dist/Kniffel.app`, generates `AppIcon.icns`, ad-hoc code-signs (`codesign --sign -`, **not notarized**), and creates `dist/Kniffel.dmg` (`hdiutil`, volume `Kniffel`, includes an `/Applications` symlink). Everything is procedural; fonts + window icon are embedded in the binary, so the bundle needs no external assets. (source: this build)
+- **Packaging script**: `package-macos.sh` (macOS) builds `cargo build --release --bin kiniffel`, wraps it in `dist/KIniffel.app`, generates `AppIcon.icns`, ad-hoc code-signs (`codesign --sign -`, **not notarized**), and creates `dist/KIniffel.dmg` (`hdiutil`, volume `KIniffel`, includes an `/Applications` symlink). Everything is procedural; fonts + window icon are embedded in the binary, so the bundle needs no external assets. (source: this build)
 - **App version**: `1.0.0`; **build**: `1` (estimated; no upstream versioning source)
-- **Bundle id**: `app.kniffel` (source: this build; not a registered Apple identifier)
+- **Bundle id**: `app.kiniffel` (source: this build; not a registered Apple identifier)
 - **Minimum macOS**: `11.0` (estimated; macroquad/miniquad target; Apple Silicon build host)
 - **Architecture**: `aarch64-apple-darwin` (this machine, Apple Silicon). CI builds on `macos-latest`. Universal arm64+x86_64 not produced locally (no x86_64-apple-darwin toolchain here); `estimated`.
 - **DMG verification**: `hdiutil verify` → checksum VALID; bundled binary `--screenshot` (2560×1600 PNG) and `--self-test` (move/act/hud all pass) re-verified. (source: this build)
-- **GitHub Release**: `.github/workflows/release.yml` — on tag `v*` (or manual) on `macos-latest`, runs `package-macos.sh`, attaches `dist/Kniffel.dmg` to a GitHub Release via `softprops/action-gh-release`, `contents: write`. **Not triggered here** (no `gh`, no GitHub token, no network push in this environment); `estimated`, needs the repo + a tag to run.
+- **GitHub Release**: `.github/workflows/release.yml` — on tag `v*` (or manual) on `macos-latest`, runs `package-macos.sh`, attaches `dist/KIniffel.dmg` to a GitHub Release via `softprops/action-gh-release`, `contents: write`. **Not triggered here** (no `gh`, no GitHub token, no network push in this environment); `estimated`, needs the repo + a tag to run.
 - **Notarization**: not performed (needs Apple Developer account); first launch on another Mac may require right-click→Open. `estimated`.
 
 ## Screenshot no-focus limitation (re-stated)

@@ -4,14 +4,14 @@
 # German readme. Output is written to app/dist.
 set -euo pipefail
 
-APP_NAME="Kniffel"
-BIN_NAME="kniffel"
+APP_NAME="KIniffel"
+BIN_NAME="kiniffel"
 ARCH="x86_64"
 VERSION="${VERSION:-1.0.0}"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIST="$ROOT/dist"
-STAGE_NAME="kniffel-linux-$ARCH"
+STAGE_NAME="kiniffel-linux-$ARCH"
 STAGE="$DIST/$STAGE_NAME"
 TARBALL="$DIST/$STAGE_NAME.tar.gz"
 CHECKSUM="$TARBALL.sha256"
@@ -25,7 +25,7 @@ mkdir -p "$STAGE"
 
 cp "$ROOT/target/release/$BIN_NAME" "$STAGE/$BIN_NAME"
 chmod +x "$STAGE/$BIN_NAME"
-cp "$ROOT/assets/icons/kniffel.svg" "$STAGE/kniffel.svg"
+cp "$ROOT/assets/icons/kniffel.svg" "$STAGE/kiniffel.svg"
 cp "$ROOT/linux/install.sh" "$STAGE/install.sh"
 cp "$ROOT/linux/uninstall.sh" "$STAGE/uninstall.sh"
 cp "$ROOT/linux/LIESMICH.txt" "$STAGE/LIESMICH.txt"

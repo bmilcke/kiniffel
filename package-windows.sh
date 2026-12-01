@@ -2,17 +2,17 @@
 # Build the Windows x86_64 release artifacts for GitHub Releases.
 #
 # Outputs inside app/dist:
-#   kniffel-windows-x86_64.zip       portable version (folder + EXE + LIESMICH)
-#   kniffel-windows-x86_64.zip.sha256
-#   Kniffel-Setup.exe                Inno Setup installer
-#   Kniffel-Setup.exe.sha256
+#   kiniffel-windows-x86_64.zip       portable version (folder + EXE + LIESMICH)
+#   kiniffel-windows-x86_64.zip.sha256
+#   KIniffel-Setup.exe                Inno Setup installer
+#   KIniffel-Setup.exe.sha256
 #
 # Run this from Git Bash on Windows. Inno Setup 6 or 7 must be installed for
 # the installer; set SKIP_INSTALLER=1 to build only the ZIP.
 set -euo pipefail
 
-APP_NAME="Kniffel"
-BIN_NAME="kniffel"
+APP_NAME="KIniffel"
+BIN_NAME="kiniffel"
 ARCH="x86_64"
 VERSION="${VERSION:-1.0.0}"
 VERSION="${VERSION#v}"
@@ -29,13 +29,13 @@ esac
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIST="$ROOT/dist"
-STAGE_NAME="kniffel-windows-$ARCH"
+STAGE_NAME="kiniffel-windows-$ARCH"
 STAGE="$DIST/$STAGE_NAME"
 ZIP="$DIST/$STAGE_NAME.zip"
 ZIP_CHECKSUM="$ZIP.sha256"
 SETUP="$DIST/$APP_NAME-Setup.exe"
 SETUP_CHECKSUM="$SETUP.sha256"
-ICON="$DIST/kniffel.ico"
+ICON="$DIST/kiniffel.ico"
 
 POWERSHELL="${POWERSHELL:-powershell}"
 
@@ -133,7 +133,7 @@ echo "==> Generating Windows icon"
 "$POWERSHELL" -NoProfile -NonInteractive -ExecutionPolicy Bypass \
     -File "$(to_win_path "$ROOT/windows/make-icon.ps1")" \
     -OutputPath "$(to_win_path "$ICON")"
-cp "$ICON" "$STAGE/kniffel.ico"
+cp "$ICON" "$STAGE/kiniffel.ico"
 
 echo "==> Creating archive: $ZIP"
 STAGE_WIN="$(to_win_path "$STAGE")" \
@@ -161,7 +161,7 @@ else
         "/DMyAppVersion=$VERSION" \
         "/DMyAppVersionNumeric=$VERSION_NUMERIC" \
         "/DIconFile=$(to_win_path "$ICON")" \
-        "$(to_win_path "$ROOT/windows/kniffel.iss")"
+        "$(to_win_path "$ROOT/windows/kiniffel.iss")"
 
     if [ ! -f "$SETUP" ]; then
         echo "Fehler: Inno Setup hat $SETUP nicht erzeugt." >&2

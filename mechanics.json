@@ -432,7 +432,7 @@
     {
       "name": "macos bundle id",
       "group": "packaging",
-      "value": "app.kniffel",
+      "value": "app.kiniffel",
       "source": "this build (package-macos.sh)"
     },
     {
@@ -456,7 +456,7 @@
     {
       "name": "dmg volume name",
       "group": "packaging",
-      "value": "Kniffel",
+      "value": "KIniffel",
       "source": "this build (package-macos.sh)"
     },
     {

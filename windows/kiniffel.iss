@@ -10,11 +10,11 @@
 #endif
 
 #ifndef IconFile
-  #define IconFile "..\dist\kniffel.ico"
+  #define IconFile "..\dist\kiniffel.ico"
 #endif
 
-#define MyAppName "Kniffel"
-#define MyAppExeName "kniffel.exe"
+#define MyAppName "KIniffel"
+#define MyAppExeName "kiniffel.exe"
 
 [Setup]
 AppId={{8F0A6C1E-2B7D-4C9A-9E3F-5A1D7C4B2E60}
@@ -27,9 +27,9 @@ DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\dist
-OutputBaseFilename=Kniffel-Setup
+OutputBaseFilename=KIniffel-Setup
 SetupIconFile={#IconFile}
-UninstallDisplayIcon={app}\kniffel.ico
+UninstallDisplayIcon={app}\kiniffel.ico
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -43,7 +43,7 @@ ArchitecturesInstallIn64BitMode=x64
 VersionInfoVersion={#MyAppVersionNumeric}
 VersionInfoProductName={#MyAppName}
 VersionInfoProductVersion={#MyAppVersionNumeric}
-VersionInfoDescription=Kniffel fuer Windows
+VersionInfoDescription=KIniffel fuer Windows
 VersionInfoCompany={#MyAppName}
 
 [Languages]
@@ -53,14 +53,14 @@ Name: "german"; MessagesFile: "compiler:Languages\German.isl"
 Name: "desktopicon"; Description: "Desktopverknuepfung erstellen"; GroupDescription: "Zusaetzliche Verknuepfungen:"; Flags: unchecked
 
 [Files]
-Source: "..\dist\kniffel-windows-x86_64\kniffel.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\dist\kniffel-windows-x86_64\kniffel.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\kiniffel-windows-x86_64\kiniffel.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\kiniffel-windows-x86_64\kiniffel.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LIESMICH.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\kniffel.ico"; WorkingDir: "{app}"
-Name: "{group}\{#MyAppName} deinstallieren"; Filename: "{uninstallexe}"; IconFilename: "{app}\kniffel.ico"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\kniffel.ico"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\kiniffel.ico"; WorkingDir: "{app}"
+Name: "{group}\{#MyAppName} deinstallieren"; Filename: "{uninstallexe}"; IconFilename: "{app}\kiniffel.ico"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\kiniffel.ico"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent

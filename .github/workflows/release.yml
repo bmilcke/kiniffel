@@ -31,8 +31,8 @@ jobs:
         with:
           name: macos-dmg
           path: |
-            dist/Kniffel.dmg
-            dist/Kniffel.dmg.sha256
+            dist/KIniffel.dmg
+            dist/KIniffel.dmg.sha256
           if-no-files-found: error
 
   linux-tarball:
@@ -53,8 +53,8 @@ jobs:
         with:
           name: linux-tarball
           path: |
-            dist/kniffel-linux-x86_64.tar.gz
-            dist/kniffel-linux-x86_64.tar.gz.sha256
+            dist/kiniffel-linux-x86_64.tar.gz
+            dist/kiniffel-linux-x86_64.tar.gz.sha256
           if-no-files-found: error
 
   windows-installer:
@@ -88,10 +88,10 @@ jobs:
         with:
           name: windows-packages
           path: |
-            dist/kniffel-windows-x86_64.zip
-            dist/kniffel-windows-x86_64.zip.sha256
-            dist/Kniffel-Setup.exe
-            dist/Kniffel-Setup.exe.sha256
+            dist/kiniffel-windows-x86_64.zip
+            dist/kiniffel-windows-x86_64.zip.sha256
+            dist/KIniffel-Setup.exe
+            dist/KIniffel-Setup.exe.sha256
           if-no-files-found: error
 
   release:
@@ -108,17 +108,17 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Kniffel ${{ github.ref_name }}
+          name: KIniffel ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
           files: |
-            dist/Kniffel.dmg
-            dist/Kniffel.dmg.sha256
-            dist/kniffel-linux-x86_64.tar.gz
-            dist/kniffel-linux-x86_64.tar.gz.sha256
-            dist/kniffel-windows-x86_64.zip
-            dist/kniffel-windows-x86_64.zip.sha256
-            dist/Kniffel-Setup.exe
-            dist/Kniffel-Setup.exe.sha256
+            dist/KIniffel.dmg
+            dist/KIniffel.dmg.sha256
+            dist/kiniffel-linux-x86_64.tar.gz
+            dist/kiniffel-linux-x86_64.tar.gz.sha256
+            dist/kiniffel-windows-x86_64.zip
+            dist/kiniffel-windows-x86_64.zip.sha256
+            dist/KIniffel-Setup.exe
+            dist/KIniffel-Setup.exe.sha256
           draft: false
           prerelease: false
           generate_release_notes: true
