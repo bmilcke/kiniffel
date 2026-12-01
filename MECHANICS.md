@@ -48,16 +48,19 @@ This game is built from the user's request for a classic German Kniffel (Yahtzee
 - **Computer AI score commit delay**: `0.65` s highlighting chosen category before committing (estimated)
 
 ## Computer AI Strategy
-- **Immediate stops**: scores `Kniffel` immediately when open; scores `Große Straße` immediately when open; scores `Full House` immediately when available (**KI.md rule 4**, estimated reading); extra Kniffel with Kniffel already 50 stops and scores on the best open cell (estimated)
-- **KI.md rule 1 — hold identicals**: with **two or more identical dice, hold (lay out) ALL of them** (no superfluous dice added; two pairs keep both pairs); no longer only the single most-frequent face (tie: higher face) (source: `KI.md`, person-provided; implementation estimated)
-- **KI.md rule 1 exception — three ascending**: when a straight is still needed (`Kleine Straße` or `Große Straße` open) and there is no triple+, **three ascending dice (e.g. 3,4,5) are kept over two identicals**; a triple+ identical still wins (source: `KI.md`; reading estimated)
-- **KI.md rule 3 — don't break a small straight**: when a straight is still needed, an already-complete **kleine Straße** is not broken: exactly its four straight dice are held, the extra die rerolled; also not broken when only `Große Straße` is still open (source: `KI.md`; reading estimated)
-- **KI.md rule 4 — don't destroy Full House**: a Full House is not rerolled away when `Full House` is still available; it is scored (source: `KI.md`; reading estimated)
-- **No-pair fallback**: with no identical dice, pieces of the nearest 4+ consecutive run are held to chase a straight; otherwise reroll all (estimated)
-- **Scoring utility**: picks the open category with highest `category_utility` = points + adjustments (estimated)
-- **Upper bonus weight**: `+1.35` bonus multiplier per par-point while upper bonus is still reachable, strongly pursuing ≥ 63 upper total; `+35` once a category reaches/secures ≥ 63 (estimated)
-- **Zero-sacrifice preference**: avoids zeroing `Kniffel`, `Große Straße`, `Kleine Straße`, and `Full House` early; prefers sacrificing `Einser` or `Zweier` when forced to cross out a category (estimated)
-- **Exact expectation helper**: `expected_utility_after_reroll` evaluates all `2^5 = 32` keep/reroll masks across exact single-roll dice distributions (`6^k` outcomes, ≤ `6^5 = 7776` per mask); used by the `probe` tool (estimated)
+- **Default — exact one-turn expected-value search** (`ev_hold_search = true`): all `2^5 = 32` hold masks are evaluated over both remaining rolls. The search uses the 252 possible sorted five-dice multisets; `V0` = best open-category utility, `V1` = value with one reroll left, `V2` = value with two rerolls left. Ties prefer more held dice. Deterministic, uses only the player's own dice and open categories.
+- **Scoring utility**: picks the open category with highest `category_utility` = points + upper-bonus/Kniffel/straight/Full-House/Chance adjustments from `AiParams` (estimated).
+- **Upper bonus default weights**: `upper_bonus_weight = 17.5`, `upper_par_weight = 0`, `upper_three_weight = 11.484375`; secures the +35 once an upper category reaches ≥ 63 (measured/tuned on this engine).
+- **Zero-sacrifice default weights** (Einser..Sechser): `[4.0, 9.0, 15.0, 21.0, 13.0, 15.5]` (measured/tuned).
+- **Held dice are mapped back to original positions**: the search table sorts dice for indexing; hold masks are translated by face value. This prevents holding the wrong physical die when the UI order differs from sorted order (verified by `ev_does_not_hold_dead_pair`).
+- **Legacy mode (`ev_hold_search = false`)**: restores the KI.md rule cascade below; used for ablation/backward comparison.
+  - **Immediate stops**: scores `Kniffel` immediately when open; scores `Große Straße` immediately when open; scores `Full House` immediately when available (**KI.md rule 4**, estimated reading); extra Kniffel with Kniffel already 50 stops and scores on the best open cell (estimated).
+  - **KI.md rule 1 — hold identicals**: with **two or more identical dice, hold (lay out) ALL of them** (no superfluous dice added; two pairs keep both pairs) (source: `KI.md`, person-provided; implementation estimated).
+  - **KI.md rule 1 exception — three ascending**: when a straight is still needed (`Kleine Straße` or `Große Straße` open) and there is no triple+, **three ascending dice (e.g. 3,4,5) are kept over two identicals**; a triple+ identical still wins (source: `KI.md`; reading estimated).
+  - **KI.md rule 3 — don't break a small straight**: when a straight is still needed, an already-complete **kleine Straße** is not broken: exactly its four straight dice are held, the extra die rerolled; also not broken when only `Große Straße` is still open (source: `KI.md`; reading estimated).
+  - **KI.md rule 4 — don't destroy Full House**: a Full House is not rerolled away when `Full House` is still available; it is scored (source: `KI.md`; reading estimated).
+  - **No-pair fallback**: with no identical dice, pieces of the nearest 4+ consecutive run are held to chase a straight; otherwise reroll all (estimated).
+- **Exact expectation helper**: `expected_utility_after_reroll` still evaluates all 32 masks over exact single-roll distributions (`6^k` outcomes, ≤ 7776 per mask); used by the `probe` tool (estimated). The production policy uses the faster precomputed transition tables instead.
 
 ## Controls
 - **Click player name (Setup or Scorecard header)**: Rename any player inline (`Tab` cycles players, `×` clears, `Enter`/`Esc` confirms) (source: user follow-up request)
@@ -100,17 +103,24 @@ This game is built from the user's request for a classic German Kniffel (Yahtzee
 
 ## Computer-Player AI Optimiser (`kniffel-ai`)
 - **Separate program**: `kniffel-ai` (own binary; no rendering; reuses the same `AiParams` + scoring rules as the game) — optimises the computer player empirically instead of trusting hand-written hints. (source: this build; person asked: "kannst Du ein Programm schreiben, mit dem Du die Spieler-KI optimieren kannst?")
-- **Tunables**: `AiParams` (serde JSON). 24 scoring weights + 6 per-category zero-sacrifice weights + 8 KI.md/hold-rule switches + `rollout_samples` reserved. Baseline = original hand-tuned values (`AiParams::baseline`). (source: this build; individual weights estimated)
-- **KI.md hints are testable**: every KI.md rule (`ki_rule1_hold_identicals`, `ki_rule1_ascending_exception`, `ki_rule3_protect_straight`, `ki_rule4_protect_fullhouse`) and every early-stop (`stop_early_*`) is a switch; `kniffel-ai ablate` measures each rule on/off. The person noted the original hints may have been a "wrong track"; the tool measures real effect.
+- **Tunables**: `AiParams` (serde JSON). 24 scoring weights + 6 per-category zero-sacrifice weights + 9 policy switches (including `ev_hold_search`) + `rollout_samples` reserved. `AiParams::baseline()` now contains the benchmark-tuned built-in values, and `ev_hold_search` is on by default. (source: this build; individual weights measured on this engine)
+- **Hold-policy switch**: `ev_hold_search` selects the exact expected-value search (default). Set it to `false` to restore the legacy KI.md rule cascade. `kniffel-ai ablate` can measure the switch like any other bool.
+- **KI.md hints remain testable in legacy mode**: every KI.md rule (`ki_rule1_hold_identicals`, `ki_rule1_ascending_exception`, `ki_rule3_protect_straight`, `ki_rule4_protect_fullhouse`) and every early-stop (`stop_early_*`) is a switch; `kniffel-ai ablate` measures each rule on/off. The person noted the original hints may have been a "wrong track"; the tool measures real effect.
 - **Commands**:
   - `kniffel-ai defaults` — print baseline params.
   - `kniffel-ai train --iterations N --games M --seed S --objective score|winrate --step X --output FILE [--baseline FILE] [--start FILE]` — coordinate descent maximising objective; writes best params JSON; prints baseline vs optimised.
   - `kniffel-ai ablate --games M --seed S [--baseline FILE]` — toggle each rule off; table of score delta.
   - `kniffel-ai benchmark [FILE] --games M --seed S` / `kniffel-ai eval [FILE] ...` — metrics for a params file vs baseline.
 - **Objective**: `score` = mean solo 13-round total; `winrate` = paired winrate (ties 0.5) + 0.001·mean-margin vs baseline. **Reproducible**: fixed seed; common random numbers (same dice sequences across candidates). `estimated`: no published Kniffel-optimal weights; values discovered by this tool on this engine. (source: this build)
-- **How the game uses it**: computer player reads `app/ai_optimized.json` / `ai_optimized.json`, or `KNIFFEL_AI_PARAMS=<file>`, else baseline. Output of `kniffel-ai train --output app/ai_optimized.json` is picked up on next start. (source: this build)
-- **Empirical result here (sample run, `train --iterations 25 --games 120` + held-out check `games=400 seed=777`)**: baseline ≈ 198.9 avg solo score vs optimised ≈ 205.3; winrate ≈ 0.645 vs baseline; margin ≈ +6.1. Numbers are `estimated` (measured on this engine; vary with seed/sample size). The optimised set is **not** shipped as a forced default; baseline stays unless you run `kniffel-ai train`.
-- **Self-play has no opponent interaction**: Kniffel scoring is per-player independent; winrate reduces to paired solo scores vs baseline on identical dice. `estimated` reading. (source: this build; standard Kniffel has no scoring interaction between players)
+- **How the game uses it**: computer player reads `app/ai_optimized.json` / `ai_optimized.json`, or `KNIFFEL_AI_PARAMS=<file>`, else the built-in tuned baseline. Output of `kniffel-ai train --output app/ai_optimized.json` is picked up on next start. The built-in defaults match `ai_optimized.json`, so packaged builds get the tuned policy even without the JSON file. (source: this build)
+- **Measured result (2026-12-01, 5,000 reproducible games each)**:
+  - legacy rule AI + old tuned weights (`ev_hold_search = false`): **205.18** avg solo, seed `424242`
+  - new expected-value AI (`ai_optimized.json` / built-in defaults): **237.39** avg solo, seed `424242`
+  - new expected-value AI: **236.12** avg solo, independent seed `777777`
+  - legacy vs new on seed `424242`: winrate **0.253** for legacy, avg margin **−32.61** for legacy
+  - final 10,000-game check on seed `424242`: new **236.53**, legacy **204.57**
+  - Numbers are measured on this engine and vary with seed/sample size.
+- **No hidden information / no opponent interaction**: the search uses only the player's own five dice and open categories; Kniffel scoring is per-player independent, so winrate reduces to paired solo scores on identical dice. (source: this build; standard Kniffel has no scoring interaction between players)
 
 ## macOS Packaging & GitHub Release (`.dmg`)
 - **Packaging script**: `package-macos.sh` (macOS) builds `cargo build --release --bin kiniffel`, wraps it in `dist/KIniffel.app`, generates `AppIcon.icns`, ad-hoc code-signs (`codesign --sign -`, **not notarized**), and creates `dist/KIniffel.dmg` (`hdiutil`, volume `KIniffel`, includes an `/Applications` symlink). Everything is procedural; fonts + window icon are embedded in the binary, so the bundle needs no external assets. (source: this build)
