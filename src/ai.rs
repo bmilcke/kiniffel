@@ -12,6 +12,7 @@ use crate::rules::{
     is_kniffel, score_category, Category, Scorecard, KNIFFEL_BONUS_POINTS, UPPER_BONUS_THRESHOLD,
 };
 use serde::{Deserialize, Serialize};
+use std::sync::OnceLock;
 
 /// Upper-section bonus points (+35). Kept as a float for weighting.
 pub const UPPER_BONUS_POINTS_F: f32 = 35.0;
@@ -692,6 +693,157 @@ fn best_straight_hold(dice: [u8; 5]) -> Option<u8> {
 }
 
 // =========================================================================
+// Exact one-turn hold search: 252 dice multisets and reroll transitions.
+// =========================================================================
+
+/// Number of distinct unordered five-dice hands (combinations with repetition).
+pub const HAND_COUNT: usize = 252;
+const COUNT_KEY_COUNT: usize = 46_656;
+
+struct HandTables {
+    hands: [[u8; 5]; HAND_COUNT],
+    index_by_counts: [u16; COUNT_KEY_COUNT],
+    offsets: [[u32; 33]; HAND_COUNT],
+    outcomes: Vec<(u16, f32)>,
+}
+
+impl HandTables {
+    fn index(&self, mut dice: [u8; 5]) -> usize {
+        dice.sort_unstable();
+        self.index_by_counts[counts_key(&dice_counts6(&dice))] as usize
+    }
+
+    fn expected(&self, hand: usize, mask: u8, values: &[f32; HAND_COUNT]) -> f32 {
+        let start = self.offsets[hand][mask as usize] as usize;
+        let end = self.offsets[hand][mask as usize + 1] as usize;
+        self.outcomes[start..end]
+            .iter()
+            .map(|&(idx, prob)| values[idx as usize] * prob)
+            .sum()
+    }
+
+    fn best_mask(&self, hand: usize, values: &[f32; HAND_COUNT]) -> (u8, f32) {
+        let mut best_mask = 0b11111u8;
+        let mut best_value = f32::NEG_INFINITY;
+        for mask in 0..32u8 {
+            let value = self.expected(hand, mask, values);
+            let more_held = mask.count_ones() > best_mask.count_ones();
+            if value > best_value + 1e-6 || ((value - best_value).abs() <= 1e-6 && more_held) {
+                best_mask = mask;
+                best_value = value;
+            }
+        }
+        (best_mask, best_value)
+    }
+}
+
+fn dice_counts6(dice: &[u8; 5]) -> [u8; 6] {
+    let mut c = [0u8; 6];
+    for &d in dice {
+        if (1..=6).contains(&d) {
+            c[(d - 1) as usize] += 1;
+        }
+    }
+    c
+}
+
+fn counts_key(counts: &[u8; 6]) -> usize {
+    counts.iter().enumerate().map(|(i, &c)| (c as usize) * 6usize.pow(i as u32)).sum()
+}
+
+fn reroll_outcomes() -> &'static [Vec<([u8; 6], f32)>; 6] {
+    static DIST: OnceLock<[Vec<([u8; 6], f32)>; 6]> = OnceLock::new();
+    DIST.get_or_init(|| {
+        std::array::from_fn(|k| {
+            let mut out = Vec::new();
+            let mut counts = [0u8; 6];
+            gen_reroll_outcomes(0, k as u8, 1.0, &mut counts, &mut out);
+            out
+        })
+    })
+}
+
+fn gen_reroll_outcomes(
+    face: usize,
+    remaining: u8,
+    prob: f32,
+    counts: &mut [u8; 6],
+    out: &mut Vec<([u8; 6], f32)>,
+) {
+    if face == 6 {
+        if remaining == 0 {
+            out.push((*counts, prob));
+        }
+        return;
+    }
+    for c in 0..=remaining {
+        counts[face] = c;
+        let p = prob * binomial(remaining as usize, c as usize) as f32 / 6f32.powi(c as i32);
+        gen_reroll_outcomes(face + 1, remaining - c, p, counts, out);
+    }
+}
+
+fn binomial(n: usize, k: usize) -> usize {
+    if k == 0 || k == n {
+        return 1;
+    }
+    (1..=k).fold(1, |acc, i| acc * (n + 1 - i) / i)
+}
+
+fn hand_tables() -> &'static HandTables {
+    static TABLES: OnceLock<HandTables> = OnceLock::new();
+    TABLES.get_or_init(|| {
+        let mut hands = Vec::with_capacity(HAND_COUNT);
+        gen_hands(1, 0, &mut [0u8; 5], &mut hands);
+        assert_eq!(hands.len(), HAND_COUNT);
+        let hands: [[u8; 5]; HAND_COUNT] = hands.try_into().expect("252 hands");
+
+        let mut index_by_counts = [u16::MAX; COUNT_KEY_COUNT];
+        for (i, h) in hands.iter().enumerate() {
+            index_by_counts[counts_key(&dice_counts6(h))] = i as u16;
+        }
+
+        let dist = reroll_outcomes();
+        let mut offsets = [[0u32; 33]; HAND_COUNT];
+        let mut outcomes = Vec::with_capacity(500_000);
+        for (h, hand) in hands.iter().enumerate() {
+            for mask in 0..32u8 {
+                offsets[h][mask as usize] = outcomes.len() as u32;
+                let mut held = [0u8; 6];
+                for i in 0..5 {
+                    if mask & (1 << i) != 0 {
+                        held[(hand[i] - 1) as usize] += 1;
+                    }
+                }
+                let k = 5 - held.iter().sum::<u8>() as usize;
+                for (reroll, prob) in &dist[k] {
+                    let mut counts = [0u8; 6];
+                    for f in 0..6 {
+                        counts[f] = held[f] + reroll[f];
+                    }
+                    let idx = index_by_counts[counts_key(&counts)];
+                    outcomes.push((idx, *prob));
+                }
+            }
+            offsets[h][32] = outcomes.len() as u32;
+        }
+
+        HandTables { hands, index_by_counts, offsets, outcomes }
+    })
+}
+
+fn gen_hands(face: u8, pos: usize, dice: &mut [u8; 5], out: &mut Vec<[u8; 5]>) {
+    if pos == 5 {
+        out.push(*dice);
+        return;
+    }
+    for v in face..=6 {
+        dice[pos] = v;
+        gen_hands(v, pos + 1, dice, out);
+    }
+}
+
+// =========================================================================
 // Headless simulation (no rendering) — used by the `kniffel-ai` optimiser.
 // =========================================================================
 
@@ -977,5 +1129,42 @@ mod tests {
         assert!(p.get_field("nonexistent").is_nan());
         p.set_bool("ki_rule1_hold_identicals", false);
         assert!(!p.ki_rule1_hold_identicals);
+    }
+
+    #[test]
+    fn hand_table_contains_all_252_sorted_hands() {
+        let t = hand_tables();
+        assert_eq!(t.hands.len(), HAND_COUNT);
+        for h in &t.hands {
+            assert!(h.windows(2).all(|w| w[0] <= w[1]), "hand not sorted: {h:?}");
+        }
+    }
+
+    #[test]
+    fn hand_index_roundtrips_for_every_hand() {
+        let t = hand_tables();
+        for (i, h) in t.hands.iter().enumerate() {
+            assert_eq!(t.index(*h), i, "wrong index for {h:?}");
+        }
+    }
+
+    #[test]
+    fn reroll_outcome_probabilities_sum_to_one() {
+        let dist = reroll_outcomes();
+        let expected_counts = [1usize, 6, 21, 56, 126, 252];
+        for k in 0..=5 {
+            assert_eq!(dist[k].len(), expected_counts[k], "wrong multiset count for k={k}");
+            let sum: f32 = dist[k].iter().map(|(_, p)| *p).sum();
+            assert!((sum - 1.0).abs() < 1e-4, "probabilities for k={k} sum to {sum}");
+        }
+    }
+
+    #[test]
+    fn holding_all_dice_returns_the_hand_value() {
+        let t = hand_tables();
+        let values = [1.25f32; HAND_COUNT];
+        for h in 0..HAND_COUNT {
+            assert!((t.expected(h, 0b11111, &values) - 1.25).abs() < 1e-6);
+        }
     }
 }
