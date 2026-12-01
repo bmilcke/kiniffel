@@ -81,6 +81,8 @@ pub struct AiParams {
     pub ki_rule1_hold_identicals: bool,
     /// With no pair, hold pieces of the nearest 4+ run to chase a straight.
     pub no_pair_straight_fallback: bool,
+    /// Exact one-turn expected-value search over all hold masks (vs. legacy rules).
+    pub ev_hold_search: bool,
 
     /// Extra rollout/search hint reserved for callers (Monte-Carlo samples). 0 = disabled.
     pub rollout_samples: u32,
@@ -129,6 +131,7 @@ impl AiParams {
             ki_rule1_ascending_exception: true,
             ki_rule1_hold_identicals: true,
             no_pair_straight_fallback: true,
+            ev_hold_search: true,
             rollout_samples: 0,
         }
     }
@@ -186,6 +189,7 @@ impl AiParams {
             "ki_rule1_ascending_exception",
             "ki_rule1_hold_identicals",
             "no_pair_straight_fallback",
+            "ev_hold_search",
         ]
     }
 
@@ -276,6 +280,7 @@ impl AiParams {
             "ki_rule1_ascending_exception" => self.ki_rule1_ascending_exception,
             "ki_rule1_hold_identicals" => self.ki_rule1_hold_identicals,
             "no_pair_straight_fallback" => self.no_pair_straight_fallback,
+            "ev_hold_search" => self.ev_hold_search,
             _ => false,
         }
     }
@@ -290,6 +295,7 @@ impl AiParams {
             "ki_rule1_ascending_exception" => self.ki_rule1_ascending_exception = value,
             "ki_rule1_hold_identicals" => self.ki_rule1_hold_identicals = value,
             "no_pair_straight_fallback" => self.no_pair_straight_fallback = value,
+            "ev_hold_search" => self.ev_hold_search = value,
             _ => {}
         }
     }
@@ -476,6 +482,36 @@ pub enum AiRollDecision {
     ScoreNow(Category),
 }
 
+fn build_v0(card: &Scorecard, p: &AiParams) -> [f32; HAND_COUNT] {
+    let t = hand_tables();
+    std::array::from_fn(|i| best_open_utility_p(t.hands[i], card, p))
+}
+
+fn build_v1(v0: &[f32; HAND_COUNT]) -> [f32; HAND_COUNT] {
+    let t = hand_tables();
+    std::array::from_fn(|h| t.best_mask(h, v0).1)
+}
+
+fn choose_hold_ev(
+    dice: [u8; 5],
+    rolls_used: u8,
+    card: &Scorecard,
+    p: &AiParams,
+) -> AiRollDecision {
+    let t = hand_tables();
+    let mut sorted = dice;
+    sorted.sort_unstable();
+    let hand = t.index(sorted);
+    let v0 = build_v0(card, p);
+    let values = if rolls_used <= 1 { build_v1(&v0) } else { v0 };
+    let (mask, _) = t.best_mask(hand, &values);
+    if mask == 0b11111 {
+        AiRollDecision::ScoreNow(choose_best_category_p(dice, card, p))
+    } else {
+        AiRollDecision::Reroll(mask_to_original_flags(mask, sorted, dice))
+    }
+}
+
 /// Decide which dice to hold (or whether to stop early and score), baseline params.
 pub fn choose_hold_or_score(dice: [u8; 5], rolls_used: u8, card: &Scorecard) -> AiRollDecision {
     choose_hold_or_score_p(dice, rolls_used, card, &AiParams::baseline())
@@ -490,6 +526,10 @@ pub fn choose_hold_or_score_p(
 ) -> AiRollDecision {
     if rolls_used >= 3 {
         return AiRollDecision::ScoreNow(choose_best_category_p(dice, card, p));
+    }
+
+    if p.ev_hold_search {
+        return choose_hold_ev(dice, rolls_used, card, p);
     }
 
     let kniffel = is_kniffel(dice);
@@ -586,6 +626,27 @@ fn mask_to_flags(mask: u8) -> [bool; 5] {
     let mut flags = [false; 5];
     for i in 0..5 {
         flags[i] = mask & (1 << i) != 0;
+    }
+    flags
+}
+
+/// The search table indexes sorted dice; translate its hold mask back to the
+/// original dice positions. Duplicate faces are interchangeable, so matching
+/// by face value is enough.
+fn mask_to_original_flags(mask: u8, sorted: [u8; 5], original: [u8; 5]) -> [bool; 5] {
+    let mut held_counts = [0u8; 7];
+    for i in 0..5 {
+        if mask & (1 << i) != 0 {
+            held_counts[sorted[i] as usize] += 1;
+        }
+    }
+    let mut flags = [false; 5];
+    for i in 0..5 {
+        let face = original[i] as usize;
+        if held_counts[face] > 0 {
+            flags[i] = true;
+            held_counts[face] -= 1;
+        }
     }
     flags
 }
@@ -978,6 +1039,12 @@ pub fn evaluate_versus(candidate: &AiParams, opponent: &AiParams, games: usize, 
 mod tests {
     use super::*;
 
+    fn legacy_params() -> AiParams {
+        let mut p = AiParams::baseline();
+        p.ev_hold_search = false;
+        p
+    }
+
     #[test]
     fn test_ai_keeps_kniffel() {
         let card = Scorecard::default();
@@ -990,7 +1057,7 @@ mod tests {
         let card = Scorecard::default();
         let dice = [6u8, 6, 5, 3, 1];
         for rolls_used in [1u8, 2] {
-            match choose_hold_or_score(dice, rolls_used, &card) {
+            match choose_hold_or_score_p(dice, rolls_used, &card, &legacy_params()) {
                 AiRollDecision::Reroll(held) => {
                     assert!(held[0] && held[1], "keep both 6s (rolls_used={rolls_used})");
                     let kept_total = held.iter().filter(|&&h| h).count();
@@ -1004,7 +1071,7 @@ mod tests {
     #[test]
     fn test_ai_keeps_pair_for_pasch_not_extra_dice() {
         let card = Scorecard::default();
-        match choose_hold_or_score([4, 4, 1, 2, 6], 1, &card) {
+        match choose_hold_or_score_p([4, 4, 1, 2, 6], 1, &card, &legacy_params()) {
             AiRollDecision::Reroll(held) => assert_eq!(held, [true, true, false, false, false]),
             AiRollDecision::ScoreNow(_) => panic!("expected reroll"),
         }
@@ -1013,7 +1080,7 @@ mod tests {
     #[test]
     fn ki_rule1_holds_all_identical_dice() {
         let card = Scorecard::default();
-        match choose_hold_or_score([2, 2, 5, 5, 3], 1, &card) {
+        match choose_hold_or_score_p([2, 2, 5, 5, 3], 1, &card, &legacy_params()) {
             AiRollDecision::Reroll(held) => assert_eq!(held, [true, true, true, true, false]),
             AiRollDecision::ScoreNow(_) => panic!("expected reroll"),
         }
@@ -1022,14 +1089,14 @@ mod tests {
     #[test]
     fn ki_rule1_exception_three_ascending_beats_two_identicals_when_straights_needed() {
         let card = Scorecard::default();
-        match choose_hold_or_score([1, 1, 3, 4, 5], 1, &card) {
+        match choose_hold_or_score_p([1, 1, 3, 4, 5], 1, &card, &legacy_params()) {
             AiRollDecision::Reroll(held) => {
                 assert!(held[2] && held[3] && held[4], "hold 3-4-5, got {held:?}");
                 assert!(!held[0] && !held[1], "drop pair when straight needed");
             }
             AiRollDecision::ScoreNow(_) => panic!("expected reroll"),
         }
-        match choose_hold_or_score([3, 3, 3, 4, 5], 1, &card) {
+        match choose_hold_or_score_p([3, 3, 3, 4, 5], 1, &card, &legacy_params()) {
             AiRollDecision::Reroll(held) => {
                 assert!(held[0] && held[1] && held[2], "keep three identicals");
             }
@@ -1040,7 +1107,7 @@ mod tests {
     #[test]
     fn ki_rule3_dont_break_small_straight_when_needed() {
         let card = Scorecard::default();
-        match choose_hold_or_score([1, 2, 3, 4, 4], 1, &card) {
+        match choose_hold_or_score_p([1, 2, 3, 4, 4], 1, &card, &legacy_params()) {
             AiRollDecision::Reroll(held) => {
                 let kept: Vec<u8> = (0..5).filter(|&i| held[i]).map(|i| [1, 2, 3, 4, 4][i]).collect();
                 assert_eq!(kept.len(), 4, "hold exactly the 4 straight dice, got {held:?}");
@@ -1053,7 +1120,7 @@ mod tests {
     #[test]
     fn ki_rule4_dont_destroy_full_house_when_available() {
         let card = Scorecard::default();
-        match choose_hold_or_score([2, 2, 5, 5, 5], 1, &card) {
+        match choose_hold_or_score_p([2, 2, 5, 5, 5], 1, &card, &legacy_params()) {
             AiRollDecision::ScoreNow(cat) => assert_eq!(cat, Category::FullHouse),
             AiRollDecision::Reroll(held) => panic!("must not reroll away full house, got {held:?}"),
         }
@@ -1062,7 +1129,7 @@ mod tests {
     #[test]
     fn test_ai_keeps_three_of_kind_only() {
         let card = Scorecard::default();
-        match choose_hold_or_score([3, 3, 3, 2, 1], 1, &card) {
+        match choose_hold_or_score_p([3, 3, 3, 2, 1], 1, &card, &legacy_params()) {
             AiRollDecision::Reroll(held) => {
                 let kept = held.iter().filter(|&&h| h).count();
                 assert!(kept >= 3, "keep the three 3s");
@@ -1095,9 +1162,10 @@ mod tests {
     fn test_param_toggle_off_changes_behavior() {
         let dice = [1, 1, 3, 4, 5];
         let card = Scorecard::default();
-        let on = choose_hold_or_score_p(dice, 1, &card, &AiParams::baseline());
-        let mut off = AiParams::baseline();
+        let on = legacy_params();
+        let mut off = legacy_params();
         off.ki_rule1_ascending_exception = false;
+        let on = choose_hold_or_score_p(dice, 1, &card, &on);
         let off = choose_hold_or_score_p(dice, 1, &card, &off);
         assert_ne!(on, off, "disabling the ascending exception should change hold choice");
     }
@@ -1166,5 +1234,72 @@ mod tests {
         for h in 0..HAND_COUNT {
             assert!((t.expected(h, 0b11111, &values) - 1.25).abs() < 1e-6);
         }
+    }
+
+    #[test]
+    fn ev_hold_search_is_on_by_default_and_survives_old_json() {
+        assert!(AiParams::baseline().ev_hold_search);
+        let old: AiParams = serde_json::from_str(r#"{"upper_par_weight":1.0}"#).unwrap();
+        assert!(old.ev_hold_search);
+    }
+
+    #[test]
+    fn ev_does_not_hold_dead_pair() {
+        let mut card = Scorecard::default();
+        for c in Category::ALL {
+            if c != Category::Einser {
+                card.set(c, 0);
+            }
+        }
+        let p = AiParams::baseline();
+        match choose_hold_or_score_p([6, 6, 5, 3, 1], 1, &card, &p) {
+            AiRollDecision::Reroll(held) => {
+                assert!(!held[0] && !held[1], "dead 6-pair must not be held: {held:?}");
+            }
+            AiRollDecision::ScoreNow(cat) => panic!("expected a reroll, scored {cat:?}"),
+        }
+    }
+
+    #[test]
+    fn legacy_rules_still_hold_the_dead_pair_when_ev_is_off() {
+        let mut card = Scorecard::default();
+        for c in Category::ALL {
+            if c != Category::Einser {
+                card.set(c, 0);
+            }
+        }
+        let mut p = AiParams::baseline();
+        p.ev_hold_search = false;
+        match choose_hold_or_score_p([6, 6, 5, 3, 1], 1, &card, &p) {
+            AiRollDecision::Reroll(held) => assert!(held[0] && held[1], "legacy pair hold expected"),
+            AiRollDecision::ScoreNow(cat) => panic!("legacy path unexpectedly scored {cat:?}"),
+        }
+    }
+
+    #[test]
+    fn ev_scores_a_kniffel_immediately() {
+        let p = AiParams::baseline();
+        assert_eq!(
+            choose_hold_or_score_p([6, 6, 6, 6, 6], 1, &Scorecard::default(), &p),
+            AiRollDecision::ScoreNow(Category::Kniffel)
+        );
+    }
+
+    #[test]
+    fn ev_is_deterministic() {
+        let card = Scorecard::default();
+        let p = AiParams::baseline();
+        let a = choose_hold_or_score_p([2, 2, 5, 5, 3], 1, &card, &p);
+        let b = choose_hold_or_score_p([2, 2, 5, 5, 3], 1, &card, &p);
+        assert_eq!(a, b);
+    }
+
+    #[test]
+    fn ev_handles_a_full_scorecard_without_panicking() {
+        let mut card = Scorecard::default();
+        for c in Category::ALL {
+            card.set(c, 0);
+        }
+        let _ = choose_hold_or_score_p([1, 2, 3, 4, 5], 1, &card, &AiParams::baseline());
     }
 }
