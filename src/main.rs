@@ -8,10 +8,10 @@ mod rules;
 mod settings;
 mod ui;
 
-use ai::{choose_best_category_p, choose_hold_or_score_p, AiRollDecision, AiParams};
+use ai::{choose_best_category_p, choose_hold_or_score_p, AiParams, AiRollDecision};
 use confetti::ConfettiSystem;
-use i18n::{fmt1, fmt2, fmt3, fmt4, t, Lang};
 use dice3d::{draw_die_3d, target_rot_for_value, DieVisual};
+use i18n::{fmt1, fmt2, fmt3, fmt4, t, Lang};
 use macroquad::prelude::*;
 use rules::{format_par_delta, score_category, Category, Player, PlayerKind};
 use serde::Serialize;
@@ -106,9 +106,7 @@ impl Rng {
     }
 
     fn seeded(seed: u64) -> Self {
-        Self {
-            state: seed.max(1),
-        }
+        Self { state: seed.max(1) }
     }
 
     fn next_u64(&mut self) -> u64 {
@@ -275,8 +273,15 @@ impl GameState {
         if self.players.is_empty() {
             return false;
         }
-        let top = self.players.iter().map(|p| p.card.grand_total()).max().unwrap_or(0);
-        self.players.iter().any(|p| p.kind == PlayerKind::Human && p.card.grand_total() == top)
+        let top = self
+            .players
+            .iter()
+            .map(|p| p.card.grand_total())
+            .max()
+            .unwrap_or(0);
+        self.players
+            .iter()
+            .any(|p| p.kind == PlayerKind::Human && p.card.grand_total() == top)
     }
 
     fn begin_turn(&mut self, ai_speed_scale: f32) {
@@ -459,7 +464,12 @@ impl GameState {
         let vals = self.dice_values();
         let p = &self.players[self.active_player];
         let pts = score_category(vals, cat, p.card.kniffel_scored_50());
-        self.status_message = fmt3(t(self.lang, "status_ai_scores"), &p.name, pts, cat.label(self.lang));
+        self.status_message = fmt3(
+            t(self.lang, "status_ai_scores"),
+            &p.name,
+            pts,
+            cat.label(self.lang),
+        );
         self.ai_phase = AiPhase::HighlightingCategory(cat);
         self.ai_timer = 0.65 / speed_scale;
     }
@@ -518,7 +528,8 @@ impl GameState {
                         if self.rolls_used == 0 {
                             self.status_message = fmt1(t(self.lang, "status_your_turn"), &p.name);
                         } else if self.rolls_used < 3 {
-                            self.status_message = fmt1(t(self.lang, "status_roll_n"), self.rolls_used);
+                            self.status_message =
+                                fmt1(t(self.lang, "status_roll_n"), self.rolls_used);
                         } else {
                             self.status_message = t(self.lang, "status_rolls_done").to_string();
                         }
@@ -545,7 +556,10 @@ impl GameState {
             self.keyboard_cat = None;
             return;
         }
-        let next = match self.keyboard_cat.and_then(|c| open.iter().position(|&o| o == c)) {
+        let next = match self
+            .keyboard_cat
+            .and_then(|c| open.iter().position(|&o| o == c))
+        {
             Some(pos) => {
                 let len = open.len() as i32;
                 let idx = (pos as i32 + dir).rem_euclid(len) as usize;
@@ -633,7 +647,6 @@ fn confetti_rule_check() -> bool {
 
     computer_only_ok && computer_wins_ok && human_wins_ok && human_tie_ok && solo_human_ok
 }
-
 
 /// Load computer-player AI parameters. Optional `ai_optimized.json`
 /// (produced by the `kniffel-ai` optimiser) overrides the built-in baseline.
@@ -830,7 +843,11 @@ impl SelfTestDriver {
                     // Verify end-of-game confetti rule: NEVER for computer players,
                     // fires only when a human shares the top score.
                     let confetti_rule_ok = confetti_rule_check();
-                    self.act_passed = cpu_filled == 1 && bonus_ok && custom_name_ok && confetti_ok && confetti_rule_ok;
+                    self.act_passed = cpu_filled == 1
+                        && bonus_ok
+                        && custom_name_ok
+                        && confetti_ok
+                        && confetti_rule_ok;
                     self.act_detail = format!(
                         "custom name '{}', rolled 2x, scored Vierer={} pts (Bonusstatus {}), Computer 2 completed turn (1 category, {} pts) to Round 2, confetti stops after 10s",
                         game.players[0].name,
@@ -839,7 +856,10 @@ impl SelfTestDriver {
                         cpu_total
                     );
                     self.hud_passed = hud_ok
-                        && game.dice.iter().all(|d| d.last_rect.w > 20.0 && d.last_rect.h > 20.0);
+                        && game
+                            .dice
+                            .iter()
+                            .all(|d| d.last_rect.w > 20.0 && d.last_rect.h > 20.0);
                     self.hud_detail = format!(
                         "drawn 5 3D dice, active player banner, Bonusstatus ({}), roll counter, and 13-category scorecard for {} players",
                         format_par_delta(self.human_bonus_status),
@@ -935,7 +955,8 @@ async fn main() {
         let preview_vals = [1u8, 4, 4, 5, 6];
         for (i, &v) in preview_vals.iter().enumerate() {
             game.dice[i].value = v;
-            game.dice[i].end_rot = target_rot_for_value(v, game.dice[i].rest_yaw, game.dice[i].rest_pitch);
+            game.dice[i].end_rot =
+                target_rot_for_value(v, game.dice[i].rest_yaw, game.dice[i].rest_pitch);
             game.dice[i].held = i == 1 || i == 2;
             game.dice[i].hold_lerp = if game.dice[i].held { 1.0 } else { 0.0 };
         }
@@ -1076,9 +1097,31 @@ async fn main() {
                 Color::new(0.14, 0.19, 0.17, 0.48),
             );
             let lp = layout.left_panel;
-            draw_rounded_rect(lp.x, lp.y, lp.w, lp.h, 16.0, Color::new(0.14, 0.19, 0.17, 0.96));
-            draw_rounded_rect_lines(lp.x, lp.y, lp.w, lp.h, 16.0, 1.5, Color::new(0.32, 0.42, 0.36, 0.5));
-            fonts.draw(t(game.lang, "title"), lp.x + 18.0, lp.y + 34.0, 26.0, Color::new(0.97, 0.89, 0.65, 1.0), true);
+            draw_rounded_rect(
+                lp.x,
+                lp.y,
+                lp.w,
+                lp.h,
+                16.0,
+                Color::new(0.14, 0.19, 0.17, 0.96),
+            );
+            draw_rounded_rect_lines(
+                lp.x,
+                lp.y,
+                lp.w,
+                lp.h,
+                16.0,
+                1.5,
+                Color::new(0.32, 0.42, 0.36, 0.5),
+            );
+            fonts.draw(
+                t(game.lang, "title"),
+                lp.x + 18.0,
+                lp.y + 34.0,
+                26.0,
+                Color::new(0.97, 0.89, 0.65, 1.0),
+                true,
+            );
             hover_rules = draw_button(
                 &fonts,
                 layout.rules_btn,
@@ -1108,7 +1151,8 @@ async fn main() {
                 let c = setup_dice_center(&layout, i);
                 let wave = (game.idle_time * 1.3 + i as f32 * 0.95).sin();
                 let base_yaw = ((i as f32) - 2.0) * 0.14;
-                let rot = target_rot_for_value(val, base_yaw + wave * 0.16, 0.28 + wave.abs() * 0.08);
+                let rot =
+                    target_rot_for_value(val, base_yaw + wave * 0.16, 0.28 + wave.abs() * 0.08);
                 let lift = (wave * 0.5 + 0.5) * 0.12;
                 let rect = draw_die_3d(c, die_r, rot, lift, i == 1 || i == 2, false, false, false);
                 game.dice[i].last_rect = rect;
@@ -1210,7 +1254,10 @@ async fn main() {
             let roll_label = if game.mode != ScreenMode::Playing {
                 t(game.lang, "game_over_label").to_string()
             } else if !active_is_human {
-                fmt1(t(game.lang, "ai_playing"), &game.players[game.active_player].name)
+                fmt1(
+                    t(game.lang, "ai_playing"),
+                    &game.players[game.active_player].name,
+                )
             } else if game.rolls_used == 0 {
                 t(game.lang, "roll_btn").to_string()
             } else if game.rolls_used < 3 {
@@ -1240,7 +1287,10 @@ async fn main() {
             }
 
             // Game Over inspect banner button so user can re-open podium overlay
-            if let ScreenMode::GameOver { inspect_board: true } = game.mode {
+            if let ScreenMode::GameOver {
+                inspect_board: true,
+            } = game.mode
+            {
                 let back_btn = Rect::new(
                     layout.left_panel.x + (layout.left_panel.w - 230.0) * 0.5,
                     layout.roll_button.y,
@@ -1373,7 +1423,8 @@ async fn main() {
                 // [Enter] / [Num-Enter]: auto-fill the darkly highlighted field ("dunkel
                 // unterlegtes Feld"). The highlighted open field wins; if none is explicitly
                 // selected, fall back to the best-marked field, then to any open field.
-                let enter_pressed = is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter);
+                let enter_pressed =
+                    is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter);
                 if enter_pressed {
                     game.enter_auto_fill(1.0);
                 }
@@ -1392,10 +1443,20 @@ async fn main() {
 
         // Overlays (Game Over with layered confetti celebration, and Rules)
         match game.mode {
-            ScreenMode::GameOver { inspect_board: false } => {
+            ScreenMode::GameOver {
+                inspect_board: false,
+            } => {
                 draw_game_over_backdrop(sw, sh);
                 game.confetti.draw_layer(false);
-                let action = draw_game_over_overlay(&fonts, sw, sh, &game.players, mouse, ui_clicked, game.lang);
+                let action = draw_game_over_overlay(
+                    &fonts,
+                    sw,
+                    sh,
+                    &game.players,
+                    mouse,
+                    ui_clicked,
+                    game.lang,
+                );
                 game.confetti.draw_layer(true);
                 match action {
                     GameOverAction::PlayAgain => game.start_game(),
@@ -1408,7 +1469,9 @@ async fn main() {
                     GameOverAction::None => {}
                 }
             }
-            ScreenMode::GameOver { inspect_board: true } => {
+            ScreenMode::GameOver {
+                inspect_board: true,
+            } => {
                 // Keep festive gentle confetti drifting while inspecting the final scorecard
                 game.confetti.draw_layer(false);
                 game.confetti.draw_layer(true);
@@ -1595,7 +1658,10 @@ mod tests {
         let kniffel_bonus = card.kniffel_bonus_points();
         assert_eq!(card.grand_total(), oben + unten + kniffel_bonus);
         let cells: u32 = Category::ALL.iter().filter_map(|&c| card.get(c)).sum();
-        assert_eq!(card.grand_total(), cells + card.upper_bonus() + kniffel_bonus);
+        assert_eq!(
+            card.grand_total(),
+            cells + card.upper_bonus() + kniffel_bonus
+        );
         // Without a visible Kniffel-Bonus line, top+bottom would be exactly 100 less.
         assert_eq!(card.grand_total() - kniffel_bonus, oben + unten);
     }
@@ -1603,8 +1669,17 @@ mod tests {
     #[test]
     fn test_window_icon_raw_sizes() {
         // raw RGBA icons embedded for the window icon
-        assert_eq!(include_bytes!("../assets/icons/kniffel-16.rgba").len(), 16 * 16 * 4);
-        assert_eq!(include_bytes!("../assets/icons/kniffel-32.rgba").len(), 32 * 32 * 4);
-        assert_eq!(include_bytes!("../assets/icons/kniffel-64.rgba").len(), 64 * 64 * 4);
+        assert_eq!(
+            include_bytes!("../assets/icons/kniffel-16.rgba").len(),
+            16 * 16 * 4
+        );
+        assert_eq!(
+            include_bytes!("../assets/icons/kniffel-32.rgba").len(),
+            32 * 32 * 4
+        );
+        assert_eq!(
+            include_bytes!("../assets/icons/kniffel-64.rgba").len(),
+            64 * 64 * 4
+        );
     }
 }

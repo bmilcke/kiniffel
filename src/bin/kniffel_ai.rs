@@ -215,6 +215,18 @@ fn cmd_train(args: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+fn legacy_ablation_base(base: &AiParams) -> AiParams {
+    let mut legacy = base.clone();
+    legacy.ev_hold_search = false;
+    legacy
+}
+
+fn ablated_variant(base: &AiParams, field: &str) -> AiParams {
+    let mut variant = base.clone();
+    variant.set_bool(field, !variant.get_bool(field));
+    variant
+}
+
 fn cmd_ablate(args: &[String]) -> ExitCode {
     let games = arg_usize(args, "--games", 200).max(1);
     let seed = arg_u64(args, "--seed", 0xC0FFEE);
@@ -222,24 +234,44 @@ fn cmd_ablate(args: &[String]) -> ExitCode {
         .and_then(|p| load_params(&p))
         .unwrap_or_else(AiParams::baseline);
 
-    let base_score = evaluate_score(&baseline, games, seed);
-    let (base_win_self, _) = evaluate_versus(&baseline, &baseline, games, seed);
+    let ev_base_score = evaluate_score(&baseline, games, seed);
+    let legacy_base = legacy_ablation_base(&baseline);
+    let legacy_base_score = evaluate_score(&legacy_base, games, seed);
+
     println!("kniffel-ai ablate  (games={games}, seed={seed})");
-    println!("baseline avg solo score = {base_score:.2}");
-    println!("(each row: one KI.md / hold rule toggled OFF, rest = baseline; delta vs baseline)\n");
+    println!("EV baseline avg solo score = {ev_base_score:.2}");
+    println!("legacy-rule baseline avg solo score = {legacy_base_score:.2}\n");
+
+    println!("Policy switch (toggled OFF, delta vs EV baseline):");
+    println!(
+        "{:<32} {:>12} {:>10}",
+        "switch disabled", "avg score", "delta"
+    );
+    println!("{}", "-".repeat(56));
+    let ev_off = ablated_variant(&baseline, "ev_hold_search");
+    let ev_off_score = evaluate_score(&ev_off, games, seed);
+    println!(
+        "{:<32} {:>12.2} {:>+10.2}",
+        "ev_hold_search",
+        ev_off_score,
+        ev_off_score - ev_base_score
+    );
+
+    println!("\nLegacy KI.md / hold rules (toggled OFF, rest = legacy cascade; delta vs legacy baseline):");
     println!(
         "{:<32} {:>12} {:>10}",
         "rule disabled", "avg score", "delta"
     );
     println!("{}", "-".repeat(56));
-    let _ = base_win_self;
 
     let mut rows: Vec<(String, f64, f64)> = Vec::new();
-    for field in AiParams::bool_fields() {
-        let mut variant = baseline.clone();
-        variant.set_bool(field, !variant.get_bool(field)); // baseline=true -> disable
+    for field in AiParams::bool_fields()
+        .iter()
+        .filter(|field| **field != "ev_hold_search")
+    {
+        let variant = ablated_variant(&legacy_base, field);
         let score = evaluate_score(&variant, games, seed);
-        rows.push((field.to_string(), score, score - base_score));
+        rows.push((field.to_string(), score, score - legacy_base_score));
     }
     rows.sort_by(|a, b| a.2.partial_cmp(&b.2).unwrap());
     for (name, score, delta) in &rows {
@@ -362,5 +394,30 @@ fn main() -> ExitCode {
             print_help();
             ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn legacy_rule_ablation_keeps_the_rule_cascade_enabled() {
+        let legacy = legacy_ablation_base(&AiParams::baseline());
+        let variant = ablated_variant(&legacy, "ki_rule1_hold_identicals");
+        assert!(
+            !variant.ev_hold_search,
+            "legacy rule ablation must disable EV"
+        );
+        assert!(
+            !variant.ki_rule1_hold_identicals,
+            "the selected legacy rule must be toggled off"
+        );
+    }
+
+    #[test]
+    fn policy_ablation_can_toggle_the_ev_switch() {
+        let variant = ablated_variant(&AiParams::baseline(), "ev_hold_search");
+        assert!(!variant.ev_hold_search);
     }
 }

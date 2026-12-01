@@ -1357,4 +1357,98 @@ mod tests {
         }
         let _ = choose_hold_or_score_p([1, 2, 3, 4, 5], 1, &card, &AiParams::baseline());
     }
+
+    #[test]
+    fn ev_scores_completed_small_straight_instead_of_rerolling() {
+        let mut card = Scorecard::default();
+        for c in Category::ALL {
+            if c != Category::KleineStrasse {
+                card.set(c, 0);
+            }
+        }
+        assert_eq!(
+            choose_hold_or_score_p([1, 2, 3, 4, 6], 1, &card, &AiParams::baseline()),
+            AiRollDecision::ScoreNow(Category::KleineStrasse),
+            "a completed small straight must win the tie against a pointless reroll"
+        );
+    }
+
+    #[test]
+    fn ev_chases_an_incomplete_small_straight() {
+        let mut card = Scorecard::default();
+        for c in Category::ALL {
+            if c != Category::KleineStrasse {
+                card.set(c, 0);
+            }
+        }
+        match choose_hold_or_score_p([1, 2, 3, 5, 5], 1, &card, &AiParams::baseline()) {
+            AiRollDecision::Reroll(held) => {
+                let kept: Vec<u8> = (0..5)
+                    .filter(|&i| held[i])
+                    .map(|i| [1, 2, 3, 5, 5][i])
+                    .collect();
+                assert!(
+                    kept.contains(&1) && kept.contains(&2) && kept.contains(&3),
+                    "must keep the 1-2-3 straight pieces, got {kept:?}"
+                );
+                assert!(
+                    kept.len() <= 4,
+                    "must reroll at least one die, got {kept:?}"
+                );
+            }
+            AiRollDecision::ScoreNow(cat) => panic!("expected a straight chase, scored {cat:?}"),
+        }
+    }
+
+    fn brute_force_expected(sorted: [u8; 5], mask: u8, values: &[f32; HAND_COUNT]) -> f32 {
+        let t = hand_tables();
+        let mut unheld = Vec::new();
+        let mut total = 1u32;
+        for i in 0..5 {
+            if mask & (1 << i) == 0 {
+                unheld.push(i);
+                total *= 6;
+            }
+        }
+        if unheld.is_empty() {
+            return values[t.index(sorted)];
+        }
+        let mut sum = 0.0f32;
+        for code in 0..total {
+            let mut dice = sorted;
+            let mut rest = code;
+            for &i in &unheld {
+                dice[i] = ((rest % 6) as u8) + 1;
+                rest /= 6;
+            }
+            let idx = t.index(dice);
+            sum += values[idx];
+        }
+        sum / total as f32
+    }
+
+    #[test]
+    fn duplicate_hand_partial_masks_match_bruteforce() {
+        let t = hand_tables();
+        let values: [f32; HAND_COUNT] = std::array::from_fn(|i| i as f32);
+        for dice in [
+            [2, 2, 5, 5, 3],
+            [3, 3, 3, 4, 5],
+            [6, 6, 6, 6, 6],
+            [1, 1, 1, 1, 2],
+            [1, 2, 3, 4, 5],
+        ] {
+            let mut sorted = dice;
+            sorted.sort_unstable();
+            let hand = t.index(sorted);
+            for mask in 0..32u8 {
+                let got = t.expected(hand, mask, &values);
+                let want = brute_force_expected(sorted, mask, &values);
+                assert!(
+                    (got - want).abs() < 0.05,
+                    "mask {mask:05b} for {sorted:?}: {got} != {want}"
+                );
+            }
+        }
+    }
 }
