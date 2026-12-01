@@ -16,10 +16,10 @@
 
 #[path = "../ai.rs"]
 mod ai;
-#[path = "../rules.rs"]
-mod rules;
 #[path = "../i18n.rs"]
 mod i18n;
+#[path = "../rules.rs"]
+mod rules;
 
 use ai::{evaluate_score, evaluate_versus, AiParams};
 use std::env;
@@ -44,15 +44,21 @@ fn arg_flag(args: &[String], name: &str) -> bool {
 }
 
 fn arg_usize(args: &[String], name: &str, default: usize) -> usize {
-    arg_value(args, name).and_then(|s| s.parse().ok()).unwrap_or(default)
+    arg_value(args, name)
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(default)
 }
 
 fn arg_u64(args: &[String], name: &str, default: u64) -> u64 {
-    arg_value(args, name).and_then(|s| s.parse().ok()).unwrap_or(default)
+    arg_value(args, name)
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(default)
 }
 
 fn arg_f32(args: &[String], name: &str, default: f32) -> f32 {
-    arg_value(args, name).and_then(|s| s.parse().ok()).unwrap_or(default)
+    arg_value(args, name)
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(default)
 }
 
 fn arg_string(args: &[String], name: &str, default: &str) -> String {
@@ -82,7 +88,13 @@ enum Objective {
 
 /// Fitness for a candidate: higher is better. Uses common random numbers
 /// (fixed `seeds`) so candidates are compared fairly.
-fn fitness(candidate: &AiParams, opponent: &AiParams, games: usize, seed: u64, obj: Objective) -> f64 {
+fn fitness(
+    candidate: &AiParams,
+    opponent: &AiParams,
+    games: usize,
+    seed: u64,
+    obj: Objective,
+) -> f64 {
     match obj {
         Objective::Score => evaluate_score(candidate, games, seed),
         Objective::Winrate => {
@@ -94,7 +106,10 @@ fn fitness(candidate: &AiParams, opponent: &AiParams, games: usize, seed: u64, o
 }
 
 fn cmd_defaults() -> ExitCode {
-    println!("{}", serde_json::to_string_pretty(&AiParams::baseline()).unwrap());
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&AiParams::baseline()).unwrap()
+    );
     ExitCode::SUCCESS
 }
 
@@ -109,12 +124,23 @@ fn cmd_train(args: &[String]) -> ExitCode {
         "winrate" | "win" | "versus" => Objective::Winrate,
         _ => Objective::Score,
     };
-    let opponent = arg_value(args, "--baseline").and_then(|p| load_params(&p)).unwrap_or_else(AiParams::baseline);
-    let start = arg_value(args, "--start").and_then(|p| load_params(&p)).unwrap_or_else(|| opponent.clone());
+    let opponent = arg_value(args, "--baseline")
+        .and_then(|p| load_params(&p))
+        .unwrap_or_else(AiParams::baseline);
+    let start = arg_value(args, "--start")
+        .and_then(|p| load_params(&p))
+        .unwrap_or_else(|| opponent.clone());
 
     // Tunable numeric fields (continuous coordinate descent).
-    let mut tunables: Vec<String> = AiParams::numeric_fields().iter().map(|s| s.to_string()).collect();
-    tunables.extend(AiParams::zero_sacrifice_fields().iter().map(|s| s.to_string()));
+    let mut tunables: Vec<String> = AiParams::numeric_fields()
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    tunables.extend(
+        AiParams::zero_sacrifice_fields()
+            .iter()
+            .map(|s| s.to_string()),
+    );
 
     let mut best = start.clone();
     let mut best_fit = fitness(&best, &opponent, games, seed, objective);
@@ -182,21 +208,29 @@ fn cmd_train(args: &[String]) -> ExitCode {
     println!("RESULT");
     println!("  baseline avg solo score : {score_base:.2}");
     println!("  optimized avg solo score: {score_best:.2}");
-    println!("  optimized vs baseline   : winrate {:.3}, avg margin {margin:+.2}", win);
+    println!(
+        "  optimized vs baseline   : winrate {:.3}, avg margin {margin:+.2}",
+        win
+    );
     ExitCode::SUCCESS
 }
 
 fn cmd_ablate(args: &[String]) -> ExitCode {
     let games = arg_usize(args, "--games", 200).max(1);
     let seed = arg_u64(args, "--seed", 0xC0FFEE);
-    let baseline = arg_value(args, "--baseline").and_then(|p| load_params(&p)).unwrap_or_else(AiParams::baseline);
+    let baseline = arg_value(args, "--baseline")
+        .and_then(|p| load_params(&p))
+        .unwrap_or_else(AiParams::baseline);
 
     let base_score = evaluate_score(&baseline, games, seed);
     let (base_win_self, _) = evaluate_versus(&baseline, &baseline, games, seed);
     println!("kniffel-ai ablate  (games={games}, seed={seed})");
     println!("baseline avg solo score = {base_score:.2}");
     println!("(each row: one KI.md / hold rule toggled OFF, rest = baseline; delta vs baseline)\n");
-    println!("{:<32} {:>12} {:>10}", "rule disabled", "avg score", "delta");
+    println!(
+        "{:<32} {:>12} {:>10}",
+        "rule disabled", "avg score", "delta"
+    );
     println!("{}", "-".repeat(56));
     let _ = base_win_self;
 
@@ -218,14 +252,25 @@ fn cmd_ablate(args: &[String]) -> ExitCode {
 /// First positional argument (a file), skipping flags and their values.
 fn first_positional(args: &[String]) -> Option<String> {
     const VALUE_FLAGS: &[&str] = &[
-        "--games", "--seed", "--baseline", "--objective", "--iterations",
-        "--step", "--output", "--start", "--min-step",
+        "--games",
+        "--seed",
+        "--baseline",
+        "--objective",
+        "--iterations",
+        "--step",
+        "--output",
+        "--start",
+        "--min-step",
     ];
     let mut i = 0;
     while i < args.len() {
         let a = &args[i];
         if a.starts_with('-') {
-            if VALUE_FLAGS.contains(&a.as_str()) { i += 2; } else { i += 1; }
+            if VALUE_FLAGS.contains(&a.as_str()) {
+                i += 2;
+            } else {
+                i += 1;
+            }
             continue;
         }
         return Some(a.clone());
@@ -244,7 +289,9 @@ fn print_metrics(label: &str, p: &AiParams, opponent: &AiParams, games: usize, s
 fn cmd_benchmark(args: &[String]) -> ExitCode {
     let games = arg_usize(args, "--games", 200).max(1);
     let seed = arg_u64(args, "--seed", 0xC0FFEE);
-    let opponent = arg_value(args, "--baseline").and_then(|p| load_params(&p)).unwrap_or_else(AiParams::baseline);
+    let opponent = arg_value(args, "--baseline")
+        .and_then(|p| load_params(&p))
+        .unwrap_or_else(AiParams::baseline);
     let file = first_positional(args);
 
     match file {
@@ -265,7 +312,9 @@ fn cmd_benchmark(args: &[String]) -> ExitCode {
 fn cmd_eval(args: &[String]) -> ExitCode {
     let games = arg_usize(args, "--games", 200).max(1);
     let seed = arg_u64(args, "--seed", 0xC0FFEE);
-    let opponent = arg_value(args, "--baseline").and_then(|p| load_params(&p)).unwrap_or_else(AiParams::baseline);
+    let opponent = arg_value(args, "--baseline")
+        .and_then(|p| load_params(&p))
+        .unwrap_or_else(AiParams::baseline);
     let file = first_positional(args);
 
     let p = match file {

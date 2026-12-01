@@ -200,8 +200,11 @@ pub fn best_categories(card: &Scorecard, dice: [u8; 5]) -> Vec<Category> {
         }
     }
 
-    let mut cands: Vec<Category> =
-        enterable.iter().filter(|&&(_, v)| v == max).map(|&(c, _)| c).collect();
+    let mut cands: Vec<Category> = enterable
+        .iter()
+        .filter(|&&(_, v)| v == max)
+        .map(|&(c, _)| c)
+        .collect();
     // Rule C: with four identical dice, Viererpasch beats Dreierpasch on a tie.
     if max_count == 4 && cands.contains(&Category::Viererpasch) {
         cands.retain(|c| *c != Category::Dreierpasch);
@@ -213,10 +216,15 @@ pub fn best_categories(card: &Scorecard, dice: [u8; 5]) -> Vec<Category> {
             .iter()
             .filter(|&&(c, _)| !c.is_upper() && c != Category::Chance)
             .all(|&(_, v)| v == 0);
-        let upper_only_below_par = enterable
-            .iter()
-            .filter(|&&(c, _)| c.is_upper())
-            .all(|&(c, v)| Scorecard::preview_par_delta(c, v).map(|d| d < 0).unwrap_or(true));
+        let upper_only_below_par =
+            enterable
+                .iter()
+                .filter(|&&(c, _)| c.is_upper())
+                .all(|&(c, v)| {
+                    Scorecard::preview_par_delta(c, v)
+                        .map(|d| d < 0)
+                        .unwrap_or(true)
+                });
         if !(nothing_else_in_lower && upper_only_below_par) {
             cands.retain(|c| *c != Category::Chance);
         }
@@ -238,7 +246,11 @@ pub fn dice_counts(dice: [u8; 5]) -> [u8; 6] {
 
 /// Highest value that can currently be entered for `dice` on `card` (0 if nothing positive).
 pub fn max_enterable_value(card: &Scorecard, dice: [u8; 5]) -> u32 {
-    enterable_values(card, dice).iter().map(|&(_, v)| v).max().unwrap_or(0)
+    enterable_values(card, dice)
+        .iter()
+        .map(|&(_, v)| v)
+        .max()
+        .unwrap_or(0)
 }
 
 /// Extra Kniffel-Bonus (+100) when rolling a Kniffel while Kniffel is already scored 50.
@@ -343,7 +355,10 @@ pub struct Scorecard {
 
 impl Default for Scorecard {
     fn default() -> Self {
-        Self { scores: [None; 13], kniffel_bonus_count: 0 }
+        Self {
+            scores: [None; 13],
+            kniffel_bonus_count: 0,
+        }
     }
 }
 
@@ -378,14 +393,14 @@ impl Scorecard {
     }
 
     pub fn upper_filled_count(&self) -> usize {
-        Category::UPPER.iter().filter(|&&c| self.is_filled(c)).count()
+        Category::UPPER
+            .iter()
+            .filter(|&&c| self.is_filled(c))
+            .count()
     }
 
     pub fn upper_sum(&self) -> u32 {
-        Category::UPPER
-            .iter()
-            .filter_map(|&c| self.get(c))
-            .sum()
+        Category::UPPER.iter().filter_map(|&c| self.get(c)).sum()
     }
 
     /// Deviation from the 3 × face target for a single filled upper category: score - 3 * face.
@@ -440,10 +455,7 @@ impl Scorecard {
     }
 
     pub fn lower_sum(&self) -> u32 {
-        Category::ALL[6..]
-            .iter()
-            .filter_map(|&c| self.get(c))
-            .sum()
+        Category::ALL[6..].iter().filter_map(|&c| self.get(c)).sum()
     }
 
     pub fn grand_total(&self) -> u32 {
@@ -488,13 +500,19 @@ mod tests {
     fn test_bonusstatus_user_example() {
         let mut card = Scorecard::default();
         // 4 Vieren = 16, Par = 12 => +4
-        card.set(Category::Vierer, score_category([4, 4, 4, 4, 2], Category::Vierer, false));
+        card.set(
+            Category::Vierer,
+            score_category([4, 4, 4, 4, 2], Category::Vierer, false),
+        );
         assert_eq!(card.get(Category::Vierer), Some(16));
         assert_eq!(card.upper_category_par_delta(Category::Vierer), Some(4));
         assert_eq!(card.bonus_status(), 4);
 
         // 2 Fuenfen = 10, Par = 15 => -5
-        card.set(Category::Fuenfer, score_category([5, 5, 1, 2, 3], Category::Fuenfer, false));
+        card.set(
+            Category::Fuenfer,
+            score_category([5, 5, 1, 2, 3], Category::Fuenfer, false),
+        );
         assert_eq!(card.get(Category::Fuenfer), Some(10));
         assert_eq!(card.upper_category_par_delta(Category::Fuenfer), Some(-5));
 
@@ -534,7 +552,11 @@ mod tests {
         assert_eq!(get(Category::Kniffel), 0);
         assert_eq!(max_enterable_value(&card, dice), 30);
         // only enterable nonzero rows count for highlighting; highest = Kleine Straße
-        let nonzero: Vec<Category> = ev.iter().filter(|&&(_, v)| v != 0).map(|&(c, _)| c).collect();
+        let nonzero: Vec<Category> = ev
+            .iter()
+            .filter(|&&(_, v)| v != 0)
+            .map(|&(c, _)| c)
+            .collect();
         assert!(nonzero.contains(&Category::KleineStrasse));
         assert!(nonzero.contains(&Category::Chance));
         assert!(!nonzero.contains(&Category::Einser));
@@ -551,7 +573,10 @@ mod tests {
         let mut card = Scorecard::default();
         assert_eq!(kniffel_extra_bonus([4, 4, 4, 4, 4], &card), 0); // Kniffel not scored yet
         card.set(Category::Kniffel, 50);
-        assert_eq!(kniffel_extra_bonus([4, 4, 4, 4, 4], &card), KNIFFEL_BONUS_POINTS);
+        assert_eq!(
+            kniffel_extra_bonus([4, 4, 4, 4, 4], &card),
+            KNIFFEL_BONUS_POINTS
+        );
         assert_eq!(kniffel_extra_bonus([4, 4, 4, 4, 3], &card), 0);
         // +100 per extra Kniffel accumulates in the total
         card.kniffel_bonus_count = 2;
@@ -565,7 +590,10 @@ mod tests {
         // total = 23, Dreierpasch total 23 ties Chance; matching upper is open.
         let dice = [4, 4, 4, 5, 6];
         let best = best_categories(&card, dice);
-        assert!(!best.contains(&Category::Chance), "Chance not best when something else scores");
+        assert!(
+            !best.contains(&Category::Chance),
+            "Chance not best when something else scores"
+        );
 
         // Nothing else scores: every other open category would be 0, only Chance scores.
         // Fill every non-Chance field; leave only Chance open.
@@ -574,7 +602,11 @@ mod tests {
             full.set(c, 0);
         }
         let best = best_categories(&full, [1, 2, 3, 4, 5]);
-        assert_eq!(best, vec![Category::Chance], "Chance best when nothing else is possible");
+        assert_eq!(
+            best,
+            vec![Category::Chance],
+            "Chance best when nothing else is possible"
+        );
     }
 
     #[test]
@@ -584,35 +616,74 @@ mod tests {
         let dice = [4, 4, 4, 4, 1];
         let best = best_categories(&card, dice);
         assert!(best.contains(&Category::Vierer), "upper Vierer preferred");
-        assert!(!best.contains(&Category::Viererpasch), "Viererpasch not marked");
+        assert!(
+            !best.contains(&Category::Viererpasch),
+            "Viererpasch not marked"
+        );
         assert!(!best.contains(&Category::Chance), "Chance not marked");
 
         // 3 Dreier + kickers: matching upper contribution = 0; prefer Dreier over Dreierpasch.
         let dice = [3, 3, 3, 6, 6]; // full house also possible; check pasch replaced by upper if pasch marked
         let best = best_categories(&card, dice);
-        assert!(!best.contains(&Category::Dreierpasch), "Dreierpasch replaced");
+        assert!(
+            !best.contains(&Category::Dreierpasch),
+            "Dreierpasch replaced"
+        );
 
         // Matching upper already filled => cannot prefer it; pasch stays.
         let mut card2 = Scorecard::default();
         card2.set(Category::Vierer, 12); // already scored Vierer
         let dice = [4, 4, 4, 4, 1];
         let best = best_categories(&card2, dice);
-        assert!(best.contains(&Category::Viererpasch), "Viererpasch when upper taken");
+        assert!(
+            best.contains(&Category::Viererpasch),
+            "Viererpasch when upper taken"
+        );
         assert!(!best.contains(&Category::Vierer));
     }
 
     #[test]
     fn test_lower_categories() {
-        assert_eq!(score_category([3, 3, 3, 2, 5], Category::Dreierpasch, false), 16);
-        assert_eq!(score_category([3, 3, 2, 2, 5], Category::Dreierpasch, false), 0);
-        assert_eq!(score_category([6, 6, 6, 6, 1], Category::Viererpasch, false), 25);
-        assert_eq!(score_category([2, 2, 5, 5, 5], Category::FullHouse, false), 25);
-        assert_eq!(score_category([5, 5, 5, 5, 5], Category::FullHouse, false), 0);
-        assert_eq!(score_category([5, 5, 5, 5, 5], Category::FullHouse, true), 25);
-        assert_eq!(score_category([1, 2, 3, 4, 6], Category::KleineStrasse, false), 30);
-        assert_eq!(score_category([2, 3, 4, 5, 5], Category::KleineStrasse, false), 30);
-        assert_eq!(score_category([2, 3, 4, 5, 6], Category::GrosseStrasse, false), 40);
-        assert_eq!(score_category([4, 4, 4, 4, 4], Category::Kniffel, false), 50);
+        assert_eq!(
+            score_category([3, 3, 3, 2, 5], Category::Dreierpasch, false),
+            16
+        );
+        assert_eq!(
+            score_category([3, 3, 2, 2, 5], Category::Dreierpasch, false),
+            0
+        );
+        assert_eq!(
+            score_category([6, 6, 6, 6, 1], Category::Viererpasch, false),
+            25
+        );
+        assert_eq!(
+            score_category([2, 2, 5, 5, 5], Category::FullHouse, false),
+            25
+        );
+        assert_eq!(
+            score_category([5, 5, 5, 5, 5], Category::FullHouse, false),
+            0
+        );
+        assert_eq!(
+            score_category([5, 5, 5, 5, 5], Category::FullHouse, true),
+            25
+        );
+        assert_eq!(
+            score_category([1, 2, 3, 4, 6], Category::KleineStrasse, false),
+            30
+        );
+        assert_eq!(
+            score_category([2, 3, 4, 5, 5], Category::KleineStrasse, false),
+            30
+        );
+        assert_eq!(
+            score_category([2, 3, 4, 5, 6], Category::GrosseStrasse, false),
+            40
+        );
+        assert_eq!(
+            score_category([4, 4, 4, 4, 4], Category::Kniffel, false),
+            50
+        );
         assert_eq!(score_category([1, 2, 3, 4, 5], Category::Chance, false), 15);
     }
 
@@ -625,14 +696,17 @@ mod tests {
         // ... counts +100 Kniffel-Bonus ...
         assert!(is_kniffel([4, 4, 4, 4, 4]));
         assert!(card.kniffel_scored_50());
-        assert_eq!(kniffel_extra_bonus([4, 4, 4, 4, 4], &card), KNIFFEL_BONUS_POINTS);
+        assert_eq!(
+            kniffel_extra_bonus([4, 4, 4, 4, 4], &card),
+            KNIFFEL_BONUS_POINTS
+        );
         // ... AND is recorded in a still-free cell (Joker); Kniffel cell stays 50.
         let joker_pts = score_category([4, 4, 4, 4, 4], Category::Vierer, card.kniffel_scored_50());
         card.set(Category::Vierer, joker_pts);
         card.kniffel_bonus_count += 1;
         assert_eq!(card.get(Category::Kniffel), Some(50));
         assert_eq!(card.get(Category::Vierer), Some(20)); // 4x four in the matching upper cell
-        // Kniffel cell itself is NOT re-scored; only ONE extra +100 is added.
+                                                          // Kniffel cell itself is NOT re-scored; only ONE extra +100 is added.
         assert_eq!(card.kniffel_bonus_points(), 100);
 
         // Grand total == Oben mit Bonus + Unten gesamt + Kniffel-Bonus
@@ -640,8 +714,14 @@ mod tests {
         let cells: u32 = Category::ALL.iter().filter_map(|&c| card.get(c)).sum();
         let shown = card.upper_total_with_bonus() + card.lower_sum() + card.kniffel_bonus_points();
         assert_eq!(card.grand_total(), shown);
-        assert_eq!(card.grand_total(), cells + card.upper_bonus() + card.kniffel_bonus_points());
+        assert_eq!(
+            card.grand_total(),
+            cells + card.upper_bonus() + card.kniffel_bonus_points()
+        );
         // Without showing Kniffel-Bonus, top+bottom would be exactly 100 less than ENDSUMME.
-        assert_eq!(card.grand_total() - card.kniffel_bonus_points(), card.upper_total_with_bonus() + card.lower_sum());
+        assert_eq!(
+            card.grand_total() - card.kniffel_bonus_points(),
+            card.upper_total_with_bonus() + card.lower_sum()
+        );
     }
 }

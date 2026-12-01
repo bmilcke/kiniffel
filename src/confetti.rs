@@ -200,20 +200,14 @@ impl ConfettiSystem {
 
             match p.shape {
                 ConfettiShape::Circle => {
-                    draw_ellipse(
-                        p.x,
-                        p.y,
-                        p.w * 0.5,
-                        p.w * 0.5 * scale_y,
-                        p.rot,
-                        col,
-                    );
+                    draw_ellipse(p.x, p.y, p.w * 0.5, p.w * 0.5 * scale_y, p.rot, col);
                 }
                 ConfettiShape::Diamond => {
                     let hw = p.w * 0.55;
                     let hh = p.h * 0.55 * scale_y;
                     let (s, c) = p.rot.sin_cos();
-                    let rot_pt = |lx: f32, ly: f32| vec2(p.x + lx * c - ly * s, p.y + lx * s + ly * c);
+                    let rot_pt =
+                        |lx: f32, ly: f32| vec2(p.x + lx * c - ly * s, p.y + lx * s + ly * c);
                     let top = rot_pt(0.0, -hh);
                     let right = rot_pt(hw, 0.0);
                     let bottom = rot_pt(0.0, hh);
@@ -225,7 +219,8 @@ impl ConfettiSystem {
                     let hw = p.w * 0.5;
                     let hh = p.h * 0.5 * scale_y;
                     let (s, c) = p.rot.sin_cos();
-                    let rot_pt = |lx: f32, ly: f32| vec2(p.x + lx * c - ly * s, p.y + lx * s + ly * c);
+                    let rot_pt =
+                        |lx: f32, ly: f32| vec2(p.x + lx * c - ly * s, p.y + lx * s + ly * c);
                     let p0 = rot_pt(-hw, -hh);
                     let p1 = rot_pt(hw, -hh);
                     let p2 = rot_pt(hw, hh);

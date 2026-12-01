@@ -239,14 +239,19 @@ fn build_rounded_cube_mesh() -> Vec<RoundedQuad> {
                 let v0 = grid[j];
                 let v1 = grid[j + 1];
 
-                let (p00, n00) = project_to_rounded_cube(face.normal + face.u * u0 + face.v * v0, r);
-                let (p10, n10) = project_to_rounded_cube(face.normal + face.u * u1 + face.v * v0, r);
-                let (p11, n11) = project_to_rounded_cube(face.normal + face.u * u1 + face.v * v1, r);
-                let (p01, n01) = project_to_rounded_cube(face.normal + face.u * u0 + face.v * v1, r);
+                let (p00, n00) =
+                    project_to_rounded_cube(face.normal + face.u * u0 + face.v * v0, r);
+                let (p10, n10) =
+                    project_to_rounded_cube(face.normal + face.u * u1 + face.v * v0, r);
+                let (p11, n11) =
+                    project_to_rounded_cube(face.normal + face.u * u1 + face.v * v1, r);
+                let (p01, n01) =
+                    project_to_rounded_cube(face.normal + face.u * u0 + face.v * v1, r);
 
                 let center = (p00 + p10 + p11 + p01) * 0.25;
                 let normal = (n00 + n10 + n11 + n01).normalize();
-                let is_flat = u0 >= -s - 1e-4 && u1 <= s + 1e-4 && v0 >= -s - 1e-4 && v1 <= s + 1e-4;
+                let is_flat =
+                    u0 >= -s - 1e-4 && u1 <= s + 1e-4 && v0 >= -s - 1e-4 && v1 <= s + 1e-4;
 
                 quads.push(RoundedQuad {
                     verts: [p00, p10, p11, p01],

@@ -1,9 +1,9 @@
 //! Small persisted user settings file (UI language and player names).
 //!
 //! The file lives in the platform's usual per-user configuration directory:
-//! - macOS:   `~/Library/Application Support/Kniffel/settings.json`
-//! - Windows: `%APPDATA%\Kniffel\settings.json`
-//! - Linux:   `$XDG_CONFIG_HOME/kniffel/settings.json` (or `~/.config/kniffel/settings.json`)
+//! - macOS:   `~/Library/Application Support/Kiniffel/settings.json`
+//! - Windows: `%APPDATA%\Kiniffel\settings.json`
+//! - Linux:   `$XDG_CONFIG_HOME/kiniffel/settings.json` (or `~/.config/kiniffel/settings.json`)
 
 use crate::i18n::Lang;
 use serde::{Deserialize, Serialize};
@@ -18,7 +18,7 @@ struct Settings {
 }
 
 fn config_dir() -> Option<PathBuf> {
-    if let Ok(dir) = std::env::var("KNIFFEL_CONFIG_DIR") {
+    if let Ok(dir) = std::env::var("KINIFFEL_CONFIG_DIR") {
         if !dir.trim().is_empty() {
             return Some(PathBuf::from(dir));
         }
@@ -29,7 +29,7 @@ fn config_dir() -> Option<PathBuf> {
         for var in ["APPDATA", "LOCALAPPDATA", "USERPROFILE"] {
             if let Ok(dir) = std::env::var(var) {
                 if !dir.trim().is_empty() {
-                    return Some(PathBuf::from(dir).join("Kniffel"));
+                    return Some(PathBuf::from(dir).join("Kiniffel"));
                 }
             }
         }
@@ -43,7 +43,7 @@ fn config_dir() -> Option<PathBuf> {
                     PathBuf::from(home)
                         .join("Library")
                         .join("Application Support")
-                        .join("Kniffel"),
+                        .join("Kiniffel"),
                 );
             }
         }
@@ -53,12 +53,12 @@ fn config_dir() -> Option<PathBuf> {
     {
         if let Ok(dir) = std::env::var("XDG_CONFIG_HOME") {
             if !dir.trim().is_empty() {
-                return Some(PathBuf::from(dir).join("kniffel"));
+                return Some(PathBuf::from(dir).join("kiniffel"));
             }
         }
         if let Ok(home) = std::env::var("HOME") {
             if !home.trim().is_empty() {
-                return Some(PathBuf::from(home).join(".config").join("kniffel"));
+                return Some(PathBuf::from(home).join(".config").join("kiniffel"));
             }
         }
     }

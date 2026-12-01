@@ -343,7 +343,8 @@ pub fn category_utility_p(dice: [u8; 5], cat: Category, card: &Scorecard, p: &Ai
                     val += p.kniffel_scored_bonus;
                 } else {
                     let remaining = 13 - card.filled_count();
-                    val -= p.kniffel_protect_base + (remaining as f32) * p.kniffel_protect_per_remaining;
+                    val -= p.kniffel_protect_base
+                        + (remaining as f32) * p.kniffel_protect_per_remaining;
                 }
             }
             Category::GrosseStrasse => {
@@ -383,7 +384,9 @@ pub fn category_utility_p(dice: [u8; 5], cat: Category, card: &Scorecard, p: &Ai
             }
             Category::Chance => {
                 let remaining = 13 - card.filled_count();
-                if (remaining as f32) > p.chance_protect_remaining_min && (pts as f32) < p.chance_low_threshold {
+                if (remaining as f32) > p.chance_protect_remaining_min
+                    && (pts as f32) < p.chance_low_threshold
+                {
                     val -= p.chance_protect;
                 } else if (pts as f32) < p.chance_late_threshold {
                     val -= p.chance_protect_late;
@@ -493,12 +496,7 @@ fn build_v1(v0: &[f32; HAND_COUNT]) -> [f32; HAND_COUNT] {
     std::array::from_fn(|h| t.best_mask(h, v0).1)
 }
 
-fn choose_hold_ev(
-    dice: [u8; 5],
-    rolls_used: u8,
-    card: &Scorecard,
-    p: &AiParams,
-) -> AiRollDecision {
+fn choose_hold_ev(dice: [u8; 5], rolls_used: u8, card: &Scorecard, p: &AiParams) -> AiRollDecision {
     let t = hand_tables();
     let mut sorted = dice;
     sorted.sort_unstable();
@@ -536,7 +534,8 @@ pub fn choose_hold_or_score_p(
     let kniffel = is_kniffel(dice);
 
     // Immediate stop for Kniffel (if open).
-    if p.stop_early_kniffel && !card.is_filled(Category::Kniffel)
+    if p.stop_early_kniffel
+        && !card.is_filled(Category::Kniffel)
         && score_category(dice, Category::Kniffel, false) == 50
     {
         return AiRollDecision::ScoreNow(Category::Kniffel);
@@ -810,7 +809,11 @@ fn dice_counts6(dice: &[u8; 5]) -> [u8; 6] {
 }
 
 fn counts_key(counts: &[u8; 6]) -> usize {
-    counts.iter().enumerate().map(|(i, &c)| (c as usize) * 6usize.pow(i as u32)).sum()
+    counts
+        .iter()
+        .enumerate()
+        .map(|(i, &c)| (c as usize) * 6usize.pow(i as u32))
+        .sum()
 }
 
 fn reroll_outcomes() -> &'static [Vec<([u8; 6], f32)>; 6] {
@@ -890,7 +893,12 @@ fn hand_tables() -> &'static HandTables {
             offsets[h][32] = outcomes.len() as u32;
         }
 
-        HandTables { hands, index_by_counts, offsets, outcomes }
+        HandTables {
+            hands,
+            index_by_counts,
+            offsets,
+            outcomes,
+        }
     })
 }
 
@@ -1002,7 +1010,13 @@ pub fn simulate_game(p: &AiParams, rng: &mut SimRng) -> u32 {
 
 /// Seeds used for reproducible, comparable evaluation (common random numbers).
 pub fn eval_seeds(base_seed: u64, games: usize) -> Vec<u64> {
-    (0..games as u64).map(|i| base_seed.wrapping_add(i.wrapping_mul(0x9E37_79B9_7F4A_7C15)).max(1)).collect()
+    (0..games as u64)
+        .map(|i| {
+            base_seed
+                .wrapping_add(i.wrapping_mul(0x9E37_79B9_7F4A_7C15))
+                .max(1)
+        })
+        .collect()
 }
 
 /// Mean solo total score over `games` reproducible games.
@@ -1018,7 +1032,12 @@ pub fn evaluate_score(p: &AiParams, games: usize, base_seed: u64) -> f64 {
 
 /// Paired winrate of `candidate` vs `opponent` over `games` reproducible games.
 /// Returns (winrate in 0..1 counting ties as 0.5, mean score margin).
-pub fn evaluate_versus(candidate: &AiParams, opponent: &AiParams, games: usize, base_seed: u64) -> (f64, f64) {
+pub fn evaluate_versus(
+    candidate: &AiParams,
+    opponent: &AiParams,
+    games: usize,
+    base_seed: u64,
+) -> (f64, f64) {
     let seeds = eval_seeds(base_seed, games);
     let mut wins = 0.0f64;
     let mut margin = 0.0f64;
@@ -1062,9 +1081,14 @@ mod tests {
                 AiRollDecision::Reroll(held) => {
                     assert!(held[0] && held[1], "keep both 6s (rolls_used={rolls_used})");
                     let kept_total = held.iter().filter(|&&h| h).count();
-                    assert!(kept_total <= 3, "no superfluous dice kept (rolls_used={rolls_used}), got {held:?}");
+                    assert!(
+                        kept_total <= 3,
+                        "no superfluous dice kept (rolls_used={rolls_used}), got {held:?}"
+                    );
                 }
-                AiRollDecision::ScoreNow(_) => panic!("AI should reroll the 3,1 (rolls_used={rolls_used})"),
+                AiRollDecision::ScoreNow(_) => {
+                    panic!("AI should reroll the 3,1 (rolls_used={rolls_used})")
+                }
             }
         }
     }
@@ -1110,9 +1134,21 @@ mod tests {
         let card = Scorecard::default();
         match choose_hold_or_score_p([1, 2, 3, 4, 4], 1, &card, &legacy_params()) {
             AiRollDecision::Reroll(held) => {
-                let kept: Vec<u8> = (0..5).filter(|&i| held[i]).map(|i| [1, 2, 3, 4, 4][i]).collect();
-                assert_eq!(kept.len(), 4, "hold exactly the 4 straight dice, got {held:?}");
-                assert!(kept.contains(&1) && kept.contains(&2) && kept.contains(&3) && kept.contains(&4));
+                let kept: Vec<u8> = (0..5)
+                    .filter(|&i| held[i])
+                    .map(|i| [1, 2, 3, 4, 4][i])
+                    .collect();
+                assert_eq!(
+                    kept.len(),
+                    4,
+                    "hold exactly the 4 straight dice, got {held:?}"
+                );
+                assert!(
+                    kept.contains(&1)
+                        && kept.contains(&2)
+                        && kept.contains(&3)
+                        && kept.contains(&4)
+                );
             }
             AiRollDecision::ScoreNow(_) => panic!("expected reroll, not break kleine"),
         }
@@ -1135,7 +1171,10 @@ mod tests {
                 let kept = held.iter().filter(|&&h| h).count();
                 assert!(kept >= 3, "keep the three 3s");
                 assert!(held[0] && held[1] && held[2]);
-                assert!(!held[3] || kept == 4, "junk 2 should not be kept for a Pasch chase");
+                assert!(
+                    !held[3] || kept == 4,
+                    "junk 2 should not be kept for a Pasch chase"
+                );
             }
             AiRollDecision::ScoreNow(_) => {}
         }
@@ -1168,7 +1207,10 @@ mod tests {
         off.ki_rule1_ascending_exception = false;
         let on = choose_hold_or_score_p(dice, 1, &card, &on);
         let off = choose_hold_or_score_p(dice, 1, &card, &off);
-        assert_ne!(on, off, "disabling the ascending exception should change hold choice");
+        assert_ne!(
+            on, off,
+            "disabling the ascending exception should change hold choice"
+        );
     }
 
     #[test]
@@ -1222,9 +1264,16 @@ mod tests {
         let dist = reroll_outcomes();
         let expected_counts = [1usize, 6, 21, 56, 126, 252];
         for k in 0..=5 {
-            assert_eq!(dist[k].len(), expected_counts[k], "wrong multiset count for k={k}");
+            assert_eq!(
+                dist[k].len(),
+                expected_counts[k],
+                "wrong multiset count for k={k}"
+            );
             let sum: f32 = dist[k].iter().map(|(_, p)| *p).sum();
-            assert!((sum - 1.0).abs() < 1e-4, "probabilities for k={k} sum to {sum}");
+            assert!(
+                (sum - 1.0).abs() < 1e-4,
+                "probabilities for k={k} sum to {sum}"
+            );
         }
     }
 
@@ -1255,7 +1304,10 @@ mod tests {
         let p = AiParams::baseline();
         match choose_hold_or_score_p([6, 6, 5, 3, 1], 1, &card, &p) {
             AiRollDecision::Reroll(held) => {
-                assert!(!held[0] && !held[1], "dead 6-pair must not be held: {held:?}");
+                assert!(
+                    !held[0] && !held[1],
+                    "dead 6-pair must not be held: {held:?}"
+                );
             }
             AiRollDecision::ScoreNow(cat) => panic!("expected a reroll, scored {cat:?}"),
         }
@@ -1272,7 +1324,9 @@ mod tests {
         let mut p = AiParams::baseline();
         p.ev_hold_search = false;
         match choose_hold_or_score_p([6, 6, 5, 3, 1], 1, &card, &p) {
-            AiRollDecision::Reroll(held) => assert!(held[0] && held[1], "legacy pair hold expected"),
+            AiRollDecision::Reroll(held) => {
+                assert!(held[0] && held[1], "legacy pair hold expected")
+            }
             AiRollDecision::ScoreNow(cat) => panic!("legacy path unexpectedly scored {cat:?}"),
         }
     }

@@ -1,6 +1,6 @@
-use macroquad::prelude::*;
 use crate::i18n::{fmt1, t, Lang};
 use crate::rules::{format_par_delta, Category, Player, PlayerKind, UPPER_BONUS_THRESHOLD};
+use macroquad::prelude::*;
 
 pub struct Fonts {
     pub regular: Option<Font>,
@@ -14,37 +14,38 @@ impl Fonts {
         let bundled_regular: &[u8] = include_bytes!("../assets/fonts/DejaVuSans.ttf");
         let bundled_bold: &[u8] = include_bytes!("../assets/fonts/DejaVuSans-Bold.ttf");
 
-        let regular = load_ttf_font_from_bytes(bundled_regular)
+        let regular = load_ttf_font_from_bytes(bundled_regular).ok().or_else(|| {
+            let regular_candidates = [
+                "/System/Library/Fonts/Supplemental/Arial.ttf",
+                "/System/Library/Fonts/Supplemental/Trebuchet MS.ttf",
+                "/System/Library/Fonts/Supplemental/Verdana.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                "/usr/share/fonts/TTF/DejaVuSans.ttf",
+                "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+                "/usr/share/fonts/TTF/LiberationSans-Regular.ttf",
+                "C:\\Windows\\Fonts\\segoeui.ttf",
+                "C:\\Windows\\Fonts\\arial.ttf",
+            ];
+            load_first_font(&regular_candidates)
+        });
+
+        let bold = load_ttf_font_from_bytes(bundled_bold)
             .ok()
             .or_else(|| {
-                let regular_candidates = [
-                    "/System/Library/Fonts/Supplemental/Arial.ttf",
-                    "/System/Library/Fonts/Supplemental/Trebuchet MS.ttf",
-                    "/System/Library/Fonts/Supplemental/Verdana.ttf",
-                    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-                    "/usr/share/fonts/TTF/DejaVuSans.ttf",
-                    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-                    "/usr/share/fonts/TTF/LiberationSans-Regular.ttf",
-                    "C:\\Windows\\Fonts\\segoeui.ttf",
-                    "C:\\Windows\\Fonts\\arial.ttf",
+                let bold_candidates = [
+                    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+                    "/System/Library/Fonts/Supplemental/Trebuchet MS Bold.ttf",
+                    "/System/Library/Fonts/Supplemental/Verdana Bold.ttf",
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                    "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+                    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+                    "/usr/share/fonts/TTF/LiberationSans-Bold.ttf",
+                    "C:\\Windows\\Fonts\\segoeuib.ttf",
+                    "C:\\Windows\\Fonts\\arialbd.ttf",
                 ];
-                load_first_font(&regular_candidates)
-            });
-
-        let bold = load_ttf_font_from_bytes(bundled_bold).ok().or_else(|| {
-            let bold_candidates = [
-                "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
-                "/System/Library/Fonts/Supplemental/Trebuchet MS Bold.ttf",
-                "/System/Library/Fonts/Supplemental/Verdana Bold.ttf",
-                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-                "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
-                "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-                "/usr/share/fonts/TTF/LiberationSans-Bold.ttf",
-                "C:\\Windows\\Fonts\\segoeuib.ttf",
-                "C:\\Windows\\Fonts\\arialbd.ttf",
-            ];
-            load_first_font(&bold_candidates)
-        }).or_else(|| regular.clone());
+                load_first_font(&bold_candidates)
+            })
+            .or_else(|| regular.clone());
 
         Self { regular, bold }
     }
@@ -107,7 +108,14 @@ impl Fonts {
     }
 
     /// Largest font size (down to `min_size`) that keeps `text` inside `max_width`.
-    pub fn fitted_size(&self, text: &str, max_width: f32, preferred: f32, min_size: f32, bold: bool) -> f32 {
+    pub fn fitted_size(
+        &self,
+        text: &str,
+        max_width: f32,
+        preferred: f32,
+        min_size: f32,
+        bold: bool,
+    ) -> f32 {
         let mut size = preferred.max(min_size);
         while size > min_size && self.measure(text, size, bold).width > max_width {
             size -= 0.5;
@@ -143,17 +151,38 @@ impl Fonts {
     ) {
         let fitted = self.fitted_size(text, max_width, size, min_size, bold);
         let m = self.measure(text, fitted, bold);
-        self.draw(text, cx - m.width * 0.5, cy + m.offset_y * 0.42, fitted, color, bold);
+        self.draw(
+            text,
+            cx - m.width * 0.5,
+            cy + m.offset_y * 0.42,
+            fitted,
+            color,
+            bold,
+        );
     }
 
     pub fn draw_centered(&self, text: &str, cx: f32, cy: f32, size: f32, color: Color, bold: bool) {
         let m = self.measure(text, size, bold);
-        self.draw(text, cx - m.width * 0.5, cy + m.offset_y * 0.42, size, color, bold);
+        self.draw(
+            text,
+            cx - m.width * 0.5,
+            cy + m.offset_y * 0.42,
+            size,
+            color,
+            bold,
+        );
     }
 
     pub fn draw_right(&self, text: &str, rx: f32, cy: f32, size: f32, color: Color, bold: bool) {
         let m = self.measure(text, size, bold);
-        self.draw(text, rx - m.width, cy + m.offset_y * 0.42, size, color, bold);
+        self.draw(
+            text,
+            rx - m.width,
+            cy + m.offset_y * 0.42,
+            size,
+            color,
+            bold,
+        );
     }
 }
 
@@ -204,10 +233,25 @@ pub fn draw_rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32, color: Color) {
     const VERTS: usize = 4 * (SEGS + 1);
     let mut pts = [Vec2::ZERO; VERTS];
     let corners = [
-        (x + r, y + r, std::f32::consts::PI, 1.5 * std::f32::consts::PI),
-        (x + w - r, y + r, 1.5 * std::f32::consts::PI, 2.0 * std::f32::consts::PI),
+        (
+            x + r,
+            y + r,
+            std::f32::consts::PI,
+            1.5 * std::f32::consts::PI,
+        ),
+        (
+            x + w - r,
+            y + r,
+            1.5 * std::f32::consts::PI,
+            2.0 * std::f32::consts::PI,
+        ),
         (x + w - r, y + h - r, 0.0, 0.5 * std::f32::consts::PI),
-        (x + r, y + h - r, 0.5 * std::f32::consts::PI, std::f32::consts::PI),
+        (
+            x + r,
+            y + h - r,
+            0.5 * std::f32::consts::PI,
+            std::f32::consts::PI,
+        ),
     ];
     let mut idx = 0;
     for (cx, cy, a0, a1) in corners {
@@ -239,8 +283,18 @@ pub fn draw_top_rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32, color: Colo
     const VERTS: usize = 2 * (SEGS + 1) + 2;
     let mut pts = [Vec2::ZERO; VERTS];
     let top_corners = [
-        (x + r, y + r, std::f32::consts::PI, 1.5 * std::f32::consts::PI),
-        (x + w - r, y + r, 1.5 * std::f32::consts::PI, 2.0 * std::f32::consts::PI),
+        (
+            x + r,
+            y + r,
+            std::f32::consts::PI,
+            1.5 * std::f32::consts::PI,
+        ),
+        (
+            x + w - r,
+            y + r,
+            1.5 * std::f32::consts::PI,
+            2.0 * std::f32::consts::PI,
+        ),
     ];
     let mut idx = 0;
     for (cx, cy, a0, a1) in top_corners {
@@ -260,7 +314,15 @@ pub fn draw_top_rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32, color: Colo
     }
 }
 
-pub fn draw_rounded_rect_lines(x: f32, y: f32, w: f32, h: f32, r: f32, thickness: f32, color: Color) {
+pub fn draw_rounded_rect_lines(
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    r: f32,
+    thickness: f32,
+    color: Color,
+) {
     if w <= 0.0 || h <= 0.0 || thickness <= 0.0 || color.a <= 0.0 {
         return;
     }
@@ -279,10 +341,25 @@ pub fn draw_rounded_rect_lines(x: f32, y: f32, w: f32, h: f32, r: f32, thickness
     let mut outer = [Vec2::ZERO; VERTS];
     let mut inner = [Vec2::ZERO; VERTS];
     let corners = [
-        (x + r, y + r, std::f32::consts::PI, 1.5 * std::f32::consts::PI),
-        (x + w - r, y + r, 1.5 * std::f32::consts::PI, 2.0 * std::f32::consts::PI),
+        (
+            x + r,
+            y + r,
+            std::f32::consts::PI,
+            1.5 * std::f32::consts::PI,
+        ),
+        (
+            x + w - r,
+            y + r,
+            1.5 * std::f32::consts::PI,
+            2.0 * std::f32::consts::PI,
+        ),
         (x + w - r, y + h - r, 0.0, 0.5 * std::f32::consts::PI),
-        (x + r, y + h - r, 0.5 * std::f32::consts::PI, std::f32::consts::PI),
+        (
+            x + r,
+            y + h - r,
+            0.5 * std::f32::consts::PI,
+            std::f32::consts::PI,
+        ),
     ];
     let mut idx = 0;
     for (cx, cy, a0, a1) in corners {
@@ -303,8 +380,6 @@ pub fn draw_rounded_rect_lines(x: f32, y: f32, w: f32, h: f32, r: f32, thickness
     }
 }
 
-
-
 /// Small procedural flag (no external artwork): German tricolour.
 pub fn draw_flag_german(x: f32, y: f32, w: f32, h: f32) {
     let h3 = h / 3.0;
@@ -320,7 +395,7 @@ pub fn draw_flag_english(x: f32, y: f32, w: f32, h: f32) {
     draw_rectangle(x, y, w, h, blue);
     let wd = (h * 0.30).max(1.5); // white diagonal thickness
     let rd = (h * 0.15).max(1.0); // red diagonal thickness
-    // white saltire
+                                  // white saltire
     draw_line(x, y, x + w, y + h, wd, WHITE);
     draw_line(x + w, y, x, y + h, wd, WHITE);
     // white cross of St George + St Andrew combined centre
@@ -343,7 +418,13 @@ pub fn draw_flag_french(x: f32, y: f32, w: f32, h: f32) {
     let third = w / 3.0;
     draw_rectangle(x, y, third, h, Color::new(0.10, 0.25, 0.60, 1.0)); // blue
     draw_rectangle(x + third, y, third, h, Color::new(0.97, 0.97, 0.95, 1.0)); // white
-    draw_rectangle(x + third * 2.0, y, third, h, Color::new(0.82, 0.10, 0.14, 1.0)); // red
+    draw_rectangle(
+        x + third * 2.0,
+        y,
+        third,
+        h,
+        Color::new(0.82, 0.10, 0.14, 1.0),
+    ); // red
 }
 
 /// Small procedural flag: Dutch horizontal tricolour.
@@ -351,7 +432,13 @@ pub fn draw_flag_dutch(x: f32, y: f32, w: f32, h: f32) {
     let third = h / 3.0;
     draw_rectangle(x, y, w, third, Color::new(0.80, 0.10, 0.14, 1.0)); // red
     draw_rectangle(x, y + third, w, third, Color::new(0.97, 0.97, 0.95, 1.0)); // white
-    draw_rectangle(x, y + third * 2.0, w, third, Color::new(0.10, 0.25, 0.55, 1.0)); // blue
+    draw_rectangle(
+        x,
+        y + third * 2.0,
+        w,
+        third,
+        Color::new(0.10, 0.25, 0.55, 1.0),
+    ); // blue
 }
 
 /// Small procedural flag: Spanish red-yellow-red bands.
@@ -360,8 +447,14 @@ pub fn draw_flag_spanish(x: f32, y: f32, w: f32, h: f32) {
     draw_rectangle(x, y, w, q, Color::new(0.78, 0.10, 0.14, 1.0)); // red
     draw_rectangle(x, y + q, w, h - q * 2.0, Color::new(0.98, 0.78, 0.16, 1.0)); // yellow
     draw_rectangle(x, y + h - q, w, q, Color::new(0.78, 0.10, 0.14, 1.0)); // red
-    // simplified emblem hint
-    draw_rectangle(x + w * 0.22, y + h * 0.40, w * 0.10, h * 0.22, Color::new(0.72, 0.42, 0.12, 0.85));
+                                                                           // simplified emblem hint
+    draw_rectangle(
+        x + w * 0.22,
+        y + h * 0.40,
+        w * 0.10,
+        h * 0.22,
+        Color::new(0.72, 0.42, 0.12, 0.85),
+    );
 }
 
 /// Small procedural flag: Portuguese green/red with a simplified armillary sphere.
@@ -441,7 +534,14 @@ pub fn draw_lang_button(
 
     let fg = Color::new(0.96, 0.94, 0.82, 1.0);
     draw_globe_icon(rect.x + 16.0, rect.y + rect.h * 0.5, 7.2, fg);
-    fonts.draw_centered(lang.code_upper(), rect.x + 37.0, rect.y + rect.h * 0.5, 11.0, fg, true);
+    fonts.draw_centered(
+        lang.code_upper(),
+        rect.x + 37.0,
+        rect.y + rect.h * 0.5,
+        11.0,
+        fg,
+        true,
+    );
 
     hovered && mouse_clicked
 }
@@ -470,7 +570,14 @@ pub fn draw_language_dialog(
     let y = (sh - h) * 0.5;
     let panel = Rect::new(x, y, w, h);
 
-    draw_rounded_rect(x + 4.0, y + 6.0, w, h, 18.0, Color::new(0.0, 0.0, 0.0, 0.45));
+    draw_rounded_rect(
+        x + 4.0,
+        y + 6.0,
+        w,
+        h,
+        18.0,
+        Color::new(0.0, 0.0, 0.0, 0.45),
+    );
     draw_rounded_rect(x, y, w, h, 18.0, Color::new(0.97, 0.95, 0.90, 1.0));
     draw_rounded_rect_lines(x, y, w, h, 18.0, 2.0, Color::new(0.76, 0.63, 0.34, 0.85));
     draw_top_rounded_rect(x, y, w, 56.0, 18.0, Color::new(0.10, 0.35, 0.23, 1.0));
@@ -527,7 +634,13 @@ pub fn draw_language_dialog(
             },
         );
 
-        draw_lang_flag(this_lang, row.x + 14.0, row.y + (row_h - 18.0) * 0.5, 30.0, 18.0);
+        draw_lang_flag(
+            this_lang,
+            row.x + 14.0,
+            row.y + (row_h - 18.0) * 0.5,
+            30.0,
+            18.0,
+        );
         fonts.draw(
             this_lang.self_name(),
             row.x + 58.0,
@@ -549,8 +662,22 @@ pub fn draw_language_dialog(
             // small check mark
             let cx = row.x + row.w - 19.0;
             let cy = row.y + row_h * 0.5;
-            draw_line(cx - 5.0, cy, cx - 1.0, cy + 4.0, 2.0, Color::new(0.16, 0.52, 0.30, 1.0));
-            draw_line(cx - 1.0, cy + 4.0, cx + 5.0, cy - 5.0, 2.0, Color::new(0.16, 0.52, 0.30, 1.0));
+            draw_line(
+                cx - 5.0,
+                cy,
+                cx - 1.0,
+                cy + 4.0,
+                2.0,
+                Color::new(0.16, 0.52, 0.30, 1.0),
+            );
+            draw_line(
+                cx - 1.0,
+                cy + 4.0,
+                cx + 5.0,
+                cy - 5.0,
+                2.0,
+                Color::new(0.16, 0.52, 0.30, 1.0),
+            );
         }
 
         if hovered && mouse_clicked {
@@ -599,7 +726,12 @@ pub fn draw_button(
 ) -> bool {
     let hovered = enabled && rect_contains(rect, mouse);
     let fill = if !enabled {
-        Color::new(bg.r * 0.55 + 0.12, bg.g * 0.55 + 0.12, bg.b * 0.55 + 0.12, 0.65)
+        Color::new(
+            bg.r * 0.55 + 0.12,
+            bg.g * 0.55 + 0.12,
+            bg.b * 0.55 + 0.12,
+            0.65,
+        )
     } else if hovered {
         hover_bg
     } else {
@@ -673,7 +805,12 @@ impl Layout {
         let btn_h = 30.0;
         // reserve room on the right for the compact globe language button
         let lang_w = LANG_BTN_W + 8.0;
-        let rules_btn = Rect::new(left_panel.x + left_panel.w - lang_w - 92.0, left_panel.y + 12.0, 80.0, btn_h);
+        let rules_btn = Rect::new(
+            left_panel.x + left_panel.w - lang_w - 92.0,
+            left_panel.y + 12.0,
+            80.0,
+            btn_h,
+        );
         let new_game_btn = Rect::new(rules_btn.x - 114.0, left_panel.y + 12.0, 106.0, btn_h);
         let lang_switch = Rect::new(
             left_panel.x + left_panel.w - LANG_BTN_W - 12.0,
@@ -770,11 +907,33 @@ pub fn draw_table_and_hud(
 
     let lp = layout.left_panel;
     // Left panel card backdrop
-    draw_rounded_rect(lp.x, lp.y, lp.w, lp.h, 16.0, Color::new(0.14, 0.19, 0.17, 0.96));
-    draw_rounded_rect_lines(lp.x, lp.y, lp.w, lp.h, 16.0, 1.5, Color::new(0.32, 0.42, 0.36, 0.5));
+    draw_rounded_rect(
+        lp.x,
+        lp.y,
+        lp.w,
+        lp.h,
+        16.0,
+        Color::new(0.14, 0.19, 0.17, 0.96),
+    );
+    draw_rounded_rect_lines(
+        lp.x,
+        lp.y,
+        lp.w,
+        lp.h,
+        16.0,
+        1.5,
+        Color::new(0.32, 0.42, 0.36, 0.5),
+    );
 
     // Title & top utility buttons
-    fonts.draw(t(lang, "title"), lp.x + 18.0, lp.y + 34.0, 26.0, Color::new(0.97, 0.89, 0.65, 1.0), true);
+    fonts.draw(
+        t(lang, "title"),
+        lp.x + 18.0,
+        lp.y + 34.0,
+        26.0,
+        Color::new(0.97, 0.89, 0.65, 1.0),
+        true,
+    );
     let hover_new = draw_button(
         fonts,
         layout.new_game_btn,
@@ -807,32 +966,98 @@ pub fn draw_table_and_hud(
     // Active player card
     let p_rect = Rect::new(lp.x + 16.0, info_y, left_info_w, info_h);
     let p_col = PLAYER_COLORS[active_player.color_index % PLAYER_COLORS.len()];
-    draw_rounded_rect(p_rect.x, p_rect.y, p_rect.w, p_rect.h, 12.0, Color::new(0.18, 0.24, 0.22, 1.0));
-    draw_rounded_rect(p_rect.x + 5.0, p_rect.y + 8.0, 5.0, p_rect.h - 16.0, 2.5, p_col);
-    draw_rounded_rect_lines(p_rect.x, p_rect.y, p_rect.w, p_rect.h, 12.0, 1.2, Color::new(1.0, 1.0, 1.0, 0.12));
+    draw_rounded_rect(
+        p_rect.x,
+        p_rect.y,
+        p_rect.w,
+        p_rect.h,
+        12.0,
+        Color::new(0.18, 0.24, 0.22, 1.0),
+    );
+    draw_rounded_rect(
+        p_rect.x + 5.0,
+        p_rect.y + 8.0,
+        5.0,
+        p_rect.h - 16.0,
+        2.5,
+        p_col,
+    );
+    draw_rounded_rect_lines(
+        p_rect.x,
+        p_rect.y,
+        p_rect.w,
+        p_rect.h,
+        12.0,
+        1.2,
+        Color::new(1.0, 1.0, 1.0, 0.12),
+    );
 
     let kind_tag = match active_player.kind {
         PlayerKind::Human => t(lang, "human"),
         PlayerKind::Computer => t(lang, "computer"),
     };
-    fonts.draw(&active_player.name, p_rect.x + 18.0, p_rect.y + 30.0, 21.0, WHITE, true);
+    fonts.draw(
+        &active_player.name,
+        p_rect.x + 18.0,
+        p_rect.y + 30.0,
+        21.0,
+        WHITE,
+        true,
+    );
 
     // Kind badge
-    let badge_w = if active_player.kind == PlayerKind::Computer { 74.0 } else { 64.0 };
-    let badge_rect = Rect::new(p_rect.x + p_rect.w - badge_w - 10.0, p_rect.y + 11.0, badge_w, 22.0);
-    draw_rounded_rect(badge_rect.x, badge_rect.y, badge_rect.w, badge_rect.h, 6.0, Color::new(p_col.r, p_col.g, p_col.b, 0.35));
-    fonts.draw_centered(kind_tag, badge_rect.x + badge_rect.w * 0.5, badge_rect.y + 11.0, 12.0, Color::new(0.96, 0.97, 0.95, 1.0), true);
+    let badge_w = if active_player.kind == PlayerKind::Computer {
+        74.0
+    } else {
+        64.0
+    };
+    let badge_rect = Rect::new(
+        p_rect.x + p_rect.w - badge_w - 10.0,
+        p_rect.y + 11.0,
+        badge_w,
+        22.0,
+    );
+    draw_rounded_rect(
+        badge_rect.x,
+        badge_rect.y,
+        badge_rect.w,
+        badge_rect.h,
+        6.0,
+        Color::new(p_col.r, p_col.g, p_col.b, 0.35),
+    );
+    fonts.draw_centered(
+        kind_tag,
+        badge_rect.x + badge_rect.w * 0.5,
+        badge_rect.y + 11.0,
+        12.0,
+        Color::new(0.96, 0.97, 0.95, 1.0),
+        true,
+    );
 
     // Round & Roll indicator dots
     let round_str = fmt1(t(lang, "round"), round.min(13));
-    fonts.draw(&round_str, p_rect.x + 18.0, p_rect.y + 56.0, 14.0, Color::new(0.76, 0.84, 0.79, 1.0), false);
+    fonts.draw(
+        &round_str,
+        p_rect.x + 18.0,
+        p_rect.y + 56.0,
+        14.0,
+        Color::new(0.76, 0.84, 0.79, 1.0),
+        false,
+    );
 
     let roll_label = if is_playing {
         fmt1(t(lang, "roll"), rolls_used)
     } else {
         t(lang, "ready").to_string()
     };
-    fonts.draw(&roll_label, p_rect.x + 18.0, p_rect.y + 74.0, 13.0, Color::new(0.95, 0.84, 0.48, 1.0), true);
+    fonts.draw(
+        &roll_label,
+        p_rect.x + 18.0,
+        p_rect.y + 74.0,
+        13.0,
+        Color::new(0.95, 0.84, 0.48, 1.0),
+        true,
+    );
 
     // 3 roll pips
     for i in 0..3 {
@@ -857,26 +1082,54 @@ pub fn draw_table_and_hud(
     let bonus_impossible = !active_player.card.bonus_reachable();
 
     let (b_tint, b_accent) = if bonus_earned {
-        (Color::new(0.11, 0.34, 0.22, 1.0), Color::new(0.36, 0.90, 0.56, 1.0))
+        (
+            Color::new(0.11, 0.34, 0.22, 1.0),
+            Color::new(0.36, 0.90, 0.56, 1.0),
+        )
     } else if bonus_impossible {
-        (Color::new(0.30, 0.16, 0.16, 1.0), Color::new(0.92, 0.48, 0.44, 1.0))
+        (
+            Color::new(0.30, 0.16, 0.16, 1.0),
+            Color::new(0.92, 0.48, 0.44, 1.0),
+        )
     } else if shown_status >= 0 {
-        (Color::new(0.14, 0.28, 0.22, 1.0), Color::new(0.42, 0.88, 0.58, 1.0))
+        (
+            Color::new(0.14, 0.28, 0.22, 1.0),
+            Color::new(0.42, 0.88, 0.58, 1.0),
+        )
     } else {
-        (Color::new(0.30, 0.20, 0.16, 1.0), Color::new(0.97, 0.55, 0.42, 1.0))
+        (
+            Color::new(0.30, 0.20, 0.16, 1.0),
+            Color::new(0.97, 0.55, 0.42, 1.0),
+        )
     };
 
     draw_rounded_rect(b_rect.x, b_rect.y, b_rect.w, b_rect.h, 12.0, b_tint);
-    draw_rounded_rect_lines(b_rect.x, b_rect.y, b_rect.w, b_rect.h, 12.0, 1.4, Color::new(b_accent.r, b_accent.g, b_accent.b, 0.55));
+    draw_rounded_rect_lines(
+        b_rect.x,
+        b_rect.y,
+        b_rect.w,
+        b_rect.h,
+        12.0,
+        1.4,
+        Color::new(b_accent.r, b_accent.g, b_accent.b, 0.55),
+    );
 
-    fonts.draw(t(lang, "bonus_status_caps"), b_rect.x + 12.0, b_rect.y + 21.0, 11.5, Color::new(0.86, 0.92, 0.88, 0.88), true);
+    fonts.draw(
+        t(lang, "bonus_status_caps"),
+        b_rect.x + 12.0,
+        b_rect.y + 21.0,
+        11.5,
+        Color::new(0.86, 0.92, 0.88, 0.88),
+        true,
+    );
 
     let status_text = format_par_delta(shown_status);
-    let preview_suffix = if preview_bonus_status.is_some() && preview_bonus_status != Some(raw_status) {
-        format!(" {}", t(lang, "preview"))
-    } else {
-        String::new()
-    };
+    let preview_suffix =
+        if preview_bonus_status.is_some() && preview_bonus_status != Some(raw_status) {
+            format!(" {}", t(lang, "preview"))
+        } else {
+            String::new()
+        };
     fonts.draw(
         &format!("{}{}", status_text, preview_suffix),
         b_rect.x + 12.0,
@@ -893,13 +1146,27 @@ pub fn draw_table_and_hud(
     } else {
         fmt1(t(lang, "bonus_progress"), upper_sum)
     };
-    fonts.draw(&sub_text, b_rect.x + 12.0, b_rect.y + 72.0, 12.0, Color::new(0.86, 0.91, 0.87, 0.9), false);
+    fonts.draw(
+        &sub_text,
+        b_rect.x + 12.0,
+        b_rect.y + 72.0,
+        12.0,
+        Color::new(0.86, 0.91, 0.87, 0.9),
+        false,
+    );
 
     // Mini progress bar toward 63
     let bar_w = (b_rect.w - 24.0).max(40.0);
     let bar_x = b_rect.x + 12.0;
     let bar_y = b_rect.y + 77.0;
-    draw_rounded_rect(bar_x, bar_y, bar_w, 4.0, 2.0, Color::new(0.0, 0.0, 0.0, 0.35));
+    draw_rounded_rect(
+        bar_x,
+        bar_y,
+        bar_w,
+        4.0,
+        2.0,
+        Color::new(0.0, 0.0, 0.0, 0.35),
+    );
     let frac = (upper_sum as f32 / UPPER_BONUS_THRESHOLD as f32).clamp(0.0, 1.0);
     if frac > 0.0 {
         draw_rounded_rect(bar_x, bar_y, bar_w * frac, 4.0, 2.0, b_accent);
@@ -908,14 +1175,48 @@ pub fn draw_table_and_hud(
     // Wooden-framed green felt dice tray
     let fr = layout.felt_rect;
     // Outer mahogany frame
-    draw_rounded_rect(fr.x - 2.0, fr.y + 3.0, fr.w + 4.0, fr.h + 4.0, 20.0, Color::new(0.03, 0.05, 0.04, 0.55));
-    draw_rounded_rect(fr.x, fr.y, fr.w, fr.h, 18.0, Color::new(0.39, 0.22, 0.12, 1.0));
-    draw_rounded_rect_lines(fr.x + 1.0, fr.y + 1.0, fr.w - 2.0, fr.h - 2.0, 18.0, 2.0, Color::new(0.58, 0.36, 0.21, 0.85));
+    draw_rounded_rect(
+        fr.x - 2.0,
+        fr.y + 3.0,
+        fr.w + 4.0,
+        fr.h + 4.0,
+        20.0,
+        Color::new(0.03, 0.05, 0.04, 0.55),
+    );
+    draw_rounded_rect(
+        fr.x,
+        fr.y,
+        fr.w,
+        fr.h,
+        18.0,
+        Color::new(0.39, 0.22, 0.12, 1.0),
+    );
+    draw_rounded_rect_lines(
+        fr.x + 1.0,
+        fr.y + 1.0,
+        fr.w - 2.0,
+        fr.h - 2.0,
+        18.0,
+        2.0,
+        Color::new(0.58, 0.36, 0.21, 0.85),
+    );
 
     // Inner felt surface
     let inset = 10.0;
-    let inner = Rect::new(fr.x + inset, fr.y + inset, fr.w - inset * 2.0, fr.h - inset * 2.0);
-    draw_rounded_rect(inner.x, inner.y, inner.w, inner.h, 12.0, Color::new(0.08, 0.34, 0.22, 1.0));
+    let inner = Rect::new(
+        fr.x + inset,
+        fr.y + inset,
+        fr.w - inset * 2.0,
+        fr.h - inset * 2.0,
+    );
+    draw_rounded_rect(
+        inner.x,
+        inner.y,
+        inner.w,
+        inner.h,
+        12.0,
+        Color::new(0.08, 0.34, 0.22, 1.0),
+    );
     // Soft smooth radial felt highlight (48-segment concentric ellipses, no polygon edges)
     draw_smooth_ellipse(
         inner.x + inner.w * 0.5,
@@ -954,8 +1255,23 @@ pub fn draw_table_and_hud(
 
     // Dedicated "Behalten" (Held) rail at bottom of felt tray
     let hr = layout.hold_rail;
-    draw_rounded_rect(hr.x, hr.y, hr.w, hr.h, 12.0, Color::new(0.05, 0.22, 0.15, 0.82));
-    draw_rounded_rect_lines(hr.x, hr.y, hr.w, hr.h, 12.0, 1.6, Color::new(0.88, 0.73, 0.30, 0.48));
+    draw_rounded_rect(
+        hr.x,
+        hr.y,
+        hr.w,
+        hr.h,
+        12.0,
+        Color::new(0.05, 0.22, 0.15, 0.82),
+    );
+    draw_rounded_rect_lines(
+        hr.x,
+        hr.y,
+        hr.w,
+        hr.h,
+        12.0,
+        1.6,
+        Color::new(0.88, 0.73, 0.30, 0.48),
+    );
     fonts.draw_fitted(
         t(lang, "hold_rail"),
         hr.x + 14.0,
@@ -1034,9 +1350,31 @@ pub fn draw_scorecard(
 ) -> ScorecardRenderOutput {
     let sc = layout.scorecard_rect;
     // Paper shadow + warm cream card
-    draw_rounded_rect(sc.x + 2.0, sc.y + 4.0, sc.w, sc.h, 14.0, Color::new(0.0, 0.0, 0.0, 0.35));
-    draw_rounded_rect(sc.x, sc.y, sc.w, sc.h, 14.0, Color::new(0.97, 0.95, 0.90, 1.0));
-    draw_rounded_rect_lines(sc.x, sc.y, sc.w, sc.h, 14.0, 1.5, Color::new(0.75, 0.70, 0.60, 0.9));
+    draw_rounded_rect(
+        sc.x + 2.0,
+        sc.y + 4.0,
+        sc.w,
+        sc.h,
+        14.0,
+        Color::new(0.0, 0.0, 0.0, 0.35),
+    );
+    draw_rounded_rect(
+        sc.x,
+        sc.y,
+        sc.w,
+        sc.h,
+        14.0,
+        Color::new(0.97, 0.95, 0.90, 1.0),
+    );
+    draw_rounded_rect_lines(
+        sc.x,
+        sc.y,
+        sc.w,
+        sc.h,
+        14.0,
+        1.5,
+        Color::new(0.75, 0.70, 0.60, 0.9),
+    );
 
     let num_players = players.len().max(1);
     let pad_x = 12.0;
@@ -1071,11 +1409,29 @@ pub fn draw_scorecard(
 
     // Header bar
     let header_y = sc.y + pad_top;
-    fonts.draw(t(lang, "scorecard"), inner_x + 6.0, header_y + 24.0, 16.0, Color::new(0.22, 0.25, 0.28, 1.0), true);
-    fonts.draw(t(lang, "deviation_points"), inner_x + 6.0, header_y + 39.0, 11.0, Color::new(0.46, 0.45, 0.42, 1.0), false);
+    fonts.draw(
+        t(lang, "scorecard"),
+        inner_x + 6.0,
+        header_y + 24.0,
+        16.0,
+        Color::new(0.22, 0.25, 0.28, 1.0),
+        true,
+    );
+    fonts.draw(
+        t(lang, "deviation_points"),
+        inner_x + 6.0,
+        header_y + 39.0,
+        11.0,
+        Color::new(0.46, 0.45, 0.42, 1.0),
+        false,
+    );
 
     // Determine current leader(s) for subtle crown indicator
-    let best_score = players.iter().map(|p| p.card.grand_total()).max().unwrap_or(0);
+    let best_score = players
+        .iter()
+        .map(|p| p.card.grand_total())
+        .max()
+        .unwrap_or(0);
     let mut clicked_player_header: Option<usize> = None;
 
     for (pi, p) in players.iter().enumerate() {
@@ -1114,7 +1470,9 @@ pub fn draw_scorecard(
 
         if is_editing_this {
             draw_rounded_rect(name_hit.x, name_hit.y, name_hit.w, name_hit.h, 5.0, WHITE);
-            draw_rounded_rect_lines(name_hit.x, name_hit.y, name_hit.w, name_hit.h, 5.0, 1.6, p_col);
+            draw_rounded_rect_lines(
+                name_hit.x, name_hit.y, name_hit.w, name_hit.h, 5.0, 1.6, p_col,
+            );
             let font_sz = if num_players >= 4 { 12.0 } else { 13.5 };
             let shown = truncate_name(&p.name, 16);
             let m = fonts.measure(&shown, font_sz, true);
@@ -1129,11 +1487,25 @@ pub fn draw_scorecard(
                     Color::new(0.20, 0.52, 0.88, 0.28),
                 );
             }
-            fonts.draw(&shown, tx, name_hit.y + 17.0, font_sz, Color::new(0.10, 0.12, 0.14, 1.0), true);
+            fonts.draw(
+                &shown,
+                tx,
+                name_hit.y + 17.0,
+                font_sz,
+                Color::new(0.10, 0.12, 0.14, 1.0),
+                true,
+            );
             if let Some(ed) = header_editor {
                 if !ed.select_all && ed.caret_visible() {
                     let cx = (tx + m.width + 1.5).min(name_hit.x + name_hit.w - 4.0);
-                    draw_line(cx, name_hit.y + 4.0, cx, name_hit.y + name_hit.h - 4.0, 1.5, p_col);
+                    draw_line(
+                        cx,
+                        name_hit.y + 4.0,
+                        cx,
+                        name_hit.y + name_hit.h - 4.0,
+                        1.5,
+                        p_col,
+                    );
                 }
             }
         } else {
@@ -1162,7 +1534,11 @@ pub fn draw_scorecard(
                 col_x + player_col_w * 0.5,
                 header_y + 21.0,
                 if num_players >= 4 { 13.0 } else { 14.5 },
-                if is_active { Color::new(0.10, 0.12, 0.14, 1.0) } else { Color::new(0.32, 0.34, 0.36, 1.0) },
+                if is_active {
+                    Color::new(0.10, 0.12, 0.14, 1.0)
+                } else {
+                    Color::new(0.32, 0.34, 0.36, 1.0)
+                },
                 is_active,
             );
         }
@@ -1172,8 +1548,20 @@ pub fn draw_scorecard(
             t(lang, "click_to_rename")
         } else {
             match p.kind {
-                PlayerKind::Human => if is_active { t(lang, "active") } else { t(lang, "human") },
-                PlayerKind::Computer => if is_active { t(lang, "ai_thinking") } else { t(lang, "computer") },
+                PlayerKind::Human => {
+                    if is_active {
+                        t(lang, "active")
+                    } else {
+                        t(lang, "human")
+                    }
+                }
+                PlayerKind::Computer => {
+                    if is_active {
+                        t(lang, "ai_thinking")
+                    } else {
+                        t(lang, "computer")
+                    }
+                }
             }
         };
         fonts.draw_centered(
@@ -1181,7 +1569,11 @@ pub fn draw_scorecard(
             col_x + player_col_w * 0.5,
             header_y + 37.0,
             10.5,
-            if is_active || is_editing_this || is_hov_name { p_col } else { Color::new(0.50, 0.50, 0.48, 1.0) },
+            if is_active || is_editing_this || is_hov_name {
+                p_col
+            } else {
+                Color::new(0.50, 0.50, 0.48, 1.0)
+            },
             is_active || is_editing_this,
         );
     }
@@ -1251,7 +1643,11 @@ pub fn draw_scorecard(
 
     let preview_bonus_status = if let Some(cat) = highlighted_cat {
         if can_score_now && cat.is_upper() && !players[active_player_idx].card.is_filled(cat) {
-            let pts = crate::rules::score_category(dice, cat, players[active_player_idx].card.kniffel_scored_50());
+            let pts = crate::rules::score_category(
+                dice,
+                cat,
+                players[active_player_idx].card.kniffel_scored_50(),
+            );
             let delta = crate::rules::Scorecard::preview_par_delta(cat, pts).unwrap_or(0);
             Some(players[active_player_idx].card.bonus_status() + delta)
         } else {
@@ -1287,10 +1683,22 @@ pub fn draw_scorecard(
         if let Some(cat) = row_to_category(row_idx) {
             if can_score_now && !players[active_player_idx].card.is_filled(cat) {
                 if enterable_value(cat).map(|v| v != 0).unwrap_or(false) {
-                    draw_rectangle(inner_x, ry, inner_w, row_h, Color::new(0.30, 0.78, 0.48, 0.24));
+                    draw_rectangle(
+                        inner_x,
+                        ry,
+                        inner_w,
+                        row_h,
+                        Color::new(0.30, 0.78, 0.48, 0.24),
+                    );
                 }
                 if is_best(cat) {
-                    draw_rectangle(inner_x, ry, inner_w, row_h, Color::new(0.14, 0.72, 0.38, 0.52));
+                    draw_rectangle(
+                        inner_x,
+                        ry,
+                        inner_w,
+                        row_h,
+                        Color::new(0.14, 0.72, 0.38, 0.52),
+                    );
                 }
             }
         }
@@ -1302,7 +1710,13 @@ pub fn draw_scorecard(
                 && (can_score_now || ai_preview_cat == Some(cat))
                 && !players[active_player_idx].card.is_filled(cat)
             {
-                draw_rectangle(inner_x, ry, inner_w, row_h, Color::new(0.10, 0.20, 0.14, 0.55));
+                draw_rectangle(
+                    inner_x,
+                    ry,
+                    inner_w,
+                    row_h,
+                    Color::new(0.10, 0.20, 0.14, 0.55),
+                );
             }
         }
 
@@ -1331,16 +1745,58 @@ pub fn draw_scorecard(
             }
             None => {
                 let (title, hint, col, bold) = match row_idx {
-                    6 => (t(lang, "upper_total"), t(lang, "target_63"), Color::new(0.20, 0.22, 0.25, 1.0), true),
-                    7 => (t(lang, "bonus_status"), t(lang, "deviation"), Color::new(0.08, 0.36, 0.20, 1.0), true),
-                    8 => (t(lang, "bonus"), t(lang, "at_63_35"), Color::new(0.20, 0.22, 0.25, 1.0), true),
-                    9 => (t(lang, "upper_bonus"), "", Color::new(0.14, 0.16, 0.20, 1.0), true),
-                    17 => (t(lang, "lower_total"), "", Color::new(0.20, 0.22, 0.25, 1.0), true),
-                    18 => (t(lang, "kniffel_bonus"), "+100", Color::new(0.76, 0.45, 0.04, 1.0), true),
-                    19 => (t(lang, "total"), t(lang, "total_hint"), Color::new(0.97, 0.90, 0.65, 1.0), true),
+                    6 => (
+                        t(lang, "upper_total"),
+                        t(lang, "target_63"),
+                        Color::new(0.20, 0.22, 0.25, 1.0),
+                        true,
+                    ),
+                    7 => (
+                        t(lang, "bonus_status"),
+                        t(lang, "deviation"),
+                        Color::new(0.08, 0.36, 0.20, 1.0),
+                        true,
+                    ),
+                    8 => (
+                        t(lang, "bonus"),
+                        t(lang, "at_63_35"),
+                        Color::new(0.20, 0.22, 0.25, 1.0),
+                        true,
+                    ),
+                    9 => (
+                        t(lang, "upper_bonus"),
+                        "",
+                        Color::new(0.14, 0.16, 0.20, 1.0),
+                        true,
+                    ),
+                    17 => (
+                        t(lang, "lower_total"),
+                        "",
+                        Color::new(0.20, 0.22, 0.25, 1.0),
+                        true,
+                    ),
+                    18 => (
+                        t(lang, "kniffel_bonus"),
+                        "+100",
+                        Color::new(0.76, 0.45, 0.04, 1.0),
+                        true,
+                    ),
+                    19 => (
+                        t(lang, "total"),
+                        t(lang, "total_hint"),
+                        Color::new(0.97, 0.90, 0.65, 1.0),
+                        true,
+                    ),
                     _ => ("", "", BLACK, false),
                 };
-                fonts.draw(title, inner_x + 8.0, cy + 5.0, if row_idx == 19 { 15.0 } else { 13.5 }, col, bold);
+                fonts.draw(
+                    title,
+                    inner_x + 8.0,
+                    cy + 5.0,
+                    if row_idx == 19 { 15.0 } else { 13.5 },
+                    col,
+                    bold,
+                );
                 if !hint.is_empty() {
                     let hcol = if row_idx == 19 {
                         Color::new(0.76, 0.84, 0.78, 0.8)
@@ -1349,7 +1805,14 @@ pub fn draw_scorecard(
                     } else {
                         Color::new(0.48, 0.46, 0.42, 1.0)
                     };
-                    fonts.draw_right(hint, inner_x + label_col_w - 8.0, cy, 11.0, hcol, row_idx == 7);
+                    fonts.draw_right(
+                        hint,
+                        inner_x + label_col_w - 8.0,
+                        cy,
+                        11.0,
+                        hcol,
+                        row_idx == 7,
+                    );
                 }
             }
         }
@@ -1364,7 +1827,13 @@ pub fn draw_scorecard(
                 if let Some((l_pi, l_cat, timer)) = last_scored {
                     if l_pi == pi && l_cat == cat && timer > 0.0 {
                         let a = (timer / 0.55).clamp(0.0, 1.0) * 0.55;
-                        draw_rectangle(col_x + 2.0, ry + 1.0, player_col_w - 4.0, row_h - 2.0, Color::new(0.24, 0.76, 0.42, a));
+                        draw_rectangle(
+                            col_x + 2.0,
+                            ry + 1.0,
+                            player_col_w - 4.0,
+                            row_h - 2.0,
+                            Color::new(0.24, 0.76, 0.42, a),
+                        );
                     }
                 }
 
@@ -1384,13 +1853,38 @@ pub fn draw_scorecard(
                             let m2 = fonts.measure(&delta_txt, 11.0, false);
                             let total_w = m1.width + 4.0 + m2.width;
                             let sx = cx - total_w * 0.5;
-                            fonts.draw(&main_txt, sx, cy + 5.0, 14.5, Color::new(0.14, 0.16, 0.20, 1.0), true);
-                            fonts.draw(&delta_txt, sx + m1.width + 4.0, cy + 4.5, 11.0, d_col, false);
+                            fonts.draw(
+                                &main_txt,
+                                sx,
+                                cy + 5.0,
+                                14.5,
+                                Color::new(0.14, 0.16, 0.20, 1.0),
+                                true,
+                            );
+                            fonts.draw(
+                                &delta_txt,
+                                sx + m1.width + 4.0,
+                                cy + 4.5,
+                                11.0,
+                                d_col,
+                                false,
+                            );
                         } else {
-                            fonts.draw_centered(&main_txt, cx, cy, 14.0, Color::new(0.14, 0.16, 0.20, 1.0), true);
+                            fonts.draw_centered(
+                                &main_txt,
+                                cx,
+                                cy,
+                                14.0,
+                                Color::new(0.14, 0.16, 0.20, 1.0),
+                                true,
+                            );
                         }
                     } else {
-                        let txt = if val == 0 { "—".to_string() } else { format!("{}", val) };
+                        let txt = if val == 0 {
+                            "—".to_string()
+                        } else {
+                            format!("{}", val)
+                        };
                         let col = if val == 0 {
                             Color::new(0.56, 0.54, 0.50, 1.0)
                         } else if cat == Category::Kniffel && val == 50 {
@@ -1400,7 +1894,8 @@ pub fn draw_scorecard(
                         };
                         fonts.draw_centered(&txt, cx, cy, 14.5, col, true);
                     }
-                } else if pi == active_player_idx && (can_score_now || ai_preview_cat == Some(cat)) {
+                } else if pi == active_player_idx && (can_score_now || ai_preview_cat == Some(cat))
+                {
                     // Ghost score preview for the active player
                     let pts = crate::rules::score_category(dice, cat, p.card.kniffel_scored_50());
                     let is_hi = highlighted_cat == Some(cat);
@@ -1418,7 +1913,8 @@ pub fn draw_scorecard(
                             },
                         );
                     }
-                    let txt = if let Some(d) = crate::rules::Scorecard::preview_par_delta(cat, pts) {
+                    let txt = if let Some(d) = crate::rules::Scorecard::preview_par_delta(cat, pts)
+                    {
                         if is_hi && player_col_w >= 88.0 {
                             format!("{} ({})", pts, format_par_delta(d))
                         } else {
@@ -1439,14 +1935,28 @@ pub fn draw_scorecard(
                     } else {
                         Color::new(0.62, 0.60, 0.56, 0.55)
                     };
-                    fonts.draw_centered(&txt, cx, cy, if is_hi || row_hi { 14.0 } else { 13.0 }, col, is_hi || row_hi);
+                    fonts.draw_centered(
+                        &txt,
+                        cx,
+                        cy,
+                        if is_hi || row_hi { 14.0 } else { 13.0 },
+                        col,
+                        is_hi || row_hi,
+                    );
                 }
             } else {
                 // Summary rows
                 match row_idx {
                     6 => {
                         let s = p.card.upper_sum();
-                        fonts.draw_centered(&format!("{}", s), cx, cy, 14.0, Color::new(0.20, 0.22, 0.26, 1.0), true);
+                        fonts.draw_centered(
+                            &format!("{}", s),
+                            cx,
+                            cy,
+                            14.0,
+                            Color::new(0.20, 0.22, 0.26, 1.0),
+                            true,
+                        );
                     }
                     7 => {
                         // BONUSSTATUS ROW (Golf-Abweichung)
@@ -1463,13 +1973,29 @@ pub fn draw_scorecard(
                             "±0".to_string()
                         };
                         let (pill_bg, txt_col) = if !has_any_upper && !is_preview {
-                            (Color::new(0.84, 0.84, 0.80, 0.6), Color::new(0.42, 0.42, 0.40, 1.0))
+                            (
+                                Color::new(0.84, 0.84, 0.80, 0.6),
+                                Color::new(0.42, 0.42, 0.40, 1.0),
+                            )
                         } else if st >= 0 {
-                            (Color::new(0.14, 0.62, 0.34, if is_preview { 0.30 } else { 0.20 }), Color::new(0.07, 0.46, 0.22, 1.0))
+                            (
+                                Color::new(0.14, 0.62, 0.34, if is_preview { 0.30 } else { 0.20 }),
+                                Color::new(0.07, 0.46, 0.22, 1.0),
+                            )
                         } else {
-                            (Color::new(0.84, 0.26, 0.20, if is_preview { 0.28 } else { 0.18 }), Color::new(0.74, 0.18, 0.14, 1.0))
+                            (
+                                Color::new(0.84, 0.26, 0.20, if is_preview { 0.28 } else { 0.18 }),
+                                Color::new(0.74, 0.18, 0.14, 1.0),
+                            )
                         };
-                        draw_rounded_rect(col_x + 8.0, ry + 3.0, player_col_w - 16.0, row_h - 6.0, 6.0, pill_bg);
+                        draw_rounded_rect(
+                            col_x + 8.0,
+                            ry + 3.0,
+                            player_col_w - 16.0,
+                            row_h - 6.0,
+                            6.0,
+                            pill_bg,
+                        );
                         fonts.draw_centered(&txt, cx, cy, 14.5, txt_col, true);
                     }
                     8 => {
@@ -1535,13 +2061,24 @@ pub fn draw_scorecard(
 
         // Row grid line
         if row_idx < 19 {
-            let line_w = if row_idx == 5 || row_idx == 9 || row_idx == 16 || row_idx == 17 { 1.5 } else { 0.8 };
+            let line_w = if row_idx == 5 || row_idx == 9 || row_idx == 16 || row_idx == 17 {
+                1.5
+            } else {
+                0.8
+            };
             let line_col = if row_idx == 9 || row_idx == 17 {
                 Color::new(0.32, 0.30, 0.26, 0.65)
             } else {
                 Color::new(0.76, 0.72, 0.64, 0.75)
             };
-            draw_line(inner_x, ry + row_h, inner_x + inner_w, ry + row_h, line_w, line_col);
+            draw_line(
+                inner_x,
+                ry + row_h,
+                inner_x + inner_w,
+                ry + row_h,
+                line_w,
+                line_col,
+            );
         }
     }
 
@@ -1753,7 +2290,10 @@ impl NameEditor {
         }
 
         // Enter or Escape confirms and exits editing
-        if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter) || is_key_pressed(KeyCode::Escape) {
+        if is_key_pressed(KeyCode::Enter)
+            || is_key_pressed(KeyCode::KpEnter)
+            || is_key_pressed(KeyCode::Escape)
+        {
             let target = &mut *targets[slot_idx];
             if target.trim().is_empty() {
                 *target = default_name(slot_idx);
@@ -1864,12 +2404,41 @@ pub fn draw_setup_panel(
     let card_h = (lp.h - 246.0).clamp(436.0, 496.0);
 
     // Warm cream setup card
-    draw_rounded_rect(card_x + 3.0, card_y + 5.0, card_w, card_h, 16.0, Color::new(0.0, 0.0, 0.0, 0.36));
-    draw_rounded_rect(card_x, card_y, card_w, card_h, 16.0, Color::new(0.97, 0.95, 0.90, 1.0));
-    draw_rounded_rect_lines(card_x, card_y, card_w, card_h, 16.0, 1.8, Color::new(0.76, 0.63, 0.34, 0.85));
+    draw_rounded_rect(
+        card_x + 3.0,
+        card_y + 5.0,
+        card_w,
+        card_h,
+        16.0,
+        Color::new(0.0, 0.0, 0.0, 0.36),
+    );
+    draw_rounded_rect(
+        card_x,
+        card_y,
+        card_w,
+        card_h,
+        16.0,
+        Color::new(0.97, 0.95, 0.90, 1.0),
+    );
+    draw_rounded_rect_lines(
+        card_x,
+        card_y,
+        card_w,
+        card_h,
+        16.0,
+        1.8,
+        Color::new(0.76, 0.63, 0.34, 0.85),
+    );
 
     // Compact emerald top header (seamless top-rounded polygon)
-    draw_top_rounded_rect(card_x, card_y, card_w, 62.0, 16.0, Color::new(0.10, 0.35, 0.23, 1.0));
+    draw_top_rounded_rect(
+        card_x,
+        card_y,
+        card_w,
+        62.0,
+        16.0,
+        Color::new(0.10, 0.35, 0.23, 1.0),
+    );
     fonts.draw_centered(
         t(lang, "setup_title"),
         card_x + card_w * 0.5,
@@ -1889,13 +2458,25 @@ pub fn draw_setup_panel(
 
     // Player count selector
     let mut y = card_y + 76.0;
-    fonts.draw(t(lang, "how_many"), card_x + pad, y + 12.0, 14.5, Color::new(0.16, 0.19, 0.22, 1.0), true);
+    fonts.draw(
+        t(lang, "how_many"),
+        card_x + pad,
+        y + 12.0,
+        14.5,
+        Color::new(0.16, 0.19, 0.22, 1.0),
+        true,
+    );
     y += 22.0;
 
     let count_gap = 10.0;
     let count_w = (card_w - pad * 2.0 - count_gap * 3.0) / 4.0;
     for n in 1..=4 {
-        let r = Rect::new(card_x + pad + ((n - 1) as f32) * (count_w + count_gap), y, count_w, 36.0);
+        let r = Rect::new(
+            card_x + pad + ((n - 1) as f32) * (count_w + count_gap),
+            y,
+            count_w,
+            36.0,
+        );
         let selected = setup.player_count == n;
         let bg = if selected {
             Color::new(0.12, 0.46, 0.28, 1.0)
@@ -1907,8 +2488,16 @@ pub fn draw_setup_panel(
         } else {
             Color::new(0.82, 0.79, 0.71, 1.0)
         };
-        let tc = if selected { WHITE } else { Color::new(0.22, 0.24, 0.26, 1.0) };
-        let label = if n == 1 { t(lang, "one_player").to_string() } else { fmt1(t(lang, "n_players"), n) };
+        let tc = if selected {
+            WHITE
+        } else {
+            Color::new(0.22, 0.24, 0.26, 1.0)
+        };
+        let label = if n == 1 {
+            t(lang, "one_player").to_string()
+        } else {
+            fmt1(t(lang, "n_players"), n)
+        };
         let hovered = draw_button(fonts, r, &label, 14.0, bg, hbg, tc, true, mouse);
         if hovered && mouse_clicked {
             if let Some(prev) = setup.editor.active_slot {
@@ -1921,18 +2510,37 @@ pub fn draw_setup_panel(
 
     // Player rows (Mensch / Computer toggle + editable name)
     y += 50.0;
-    fonts.draw(t(lang, "players_computer"), card_x + pad, y + 10.0, 13.0, Color::new(0.32, 0.34, 0.36, 1.0), true);
+    fonts.draw(
+        t(lang, "players_computer"),
+        card_x + pad,
+        y + 10.0,
+        13.0,
+        Color::new(0.32, 0.34, 0.36, 1.0),
+        true,
+    );
     y += 18.0;
 
     let row_step = 44.0;
     let mut clicked_inside_name = false;
     for i in 0..4 {
         let active_slot = i < setup.player_count;
-        let row_r = Rect::new(card_x + pad, y + (i as f32) * row_step, card_w - pad * 2.0, 38.0);
+        let row_r = Rect::new(
+            card_x + pad,
+            y + (i as f32) * row_step,
+            card_w - pad * 2.0,
+            38.0,
+        );
         let p_col = PLAYER_COLORS[i];
 
         if !active_slot {
-            draw_rounded_rect(row_r.x, row_r.y, row_r.w, row_r.h, 8.0, Color::new(0.92, 0.90, 0.85, 0.55));
+            draw_rounded_rect(
+                row_r.x,
+                row_r.y,
+                row_r.w,
+                row_r.h,
+                8.0,
+                Color::new(0.92, 0.90, 0.85, 0.55),
+            );
             fonts.draw(
                 &fmt1(t(lang, "slot_inactive"), i + 1),
                 row_r.x + 14.0,
@@ -1944,8 +2552,22 @@ pub fn draw_setup_panel(
             continue;
         }
 
-        draw_rounded_rect(row_r.x, row_r.y, row_r.w, row_r.h, 8.0, Color::new(0.92, 0.90, 0.84, 1.0));
-        draw_rounded_rect(row_r.x + 4.0, row_r.y + 5.0, 5.0, row_r.h - 10.0, 2.5, p_col);
+        draw_rounded_rect(
+            row_r.x,
+            row_r.y,
+            row_r.w,
+            row_r.h,
+            8.0,
+            Color::new(0.92, 0.90, 0.84, 1.0),
+        );
+        draw_rounded_rect(
+            row_r.x + 4.0,
+            row_r.y + 5.0,
+            5.0,
+            row_r.h - 10.0,
+            2.5,
+            p_col,
+        );
 
         let name_box = Rect::new(row_r.x + 14.0, row_r.y + 4.0, row_r.w - 216.0, 30.0);
         let clear_btn = Rect::new(name_box.x + name_box.w - 24.0, name_box.y + 5.0, 20.0, 20.0);
@@ -1973,7 +2595,13 @@ pub fn draw_setup_panel(
             name_box.w,
             name_box.h,
             6.0,
-            if is_editing { 2.0 } else if is_hovered { 1.4 } else { 1.0 },
+            if is_editing {
+                2.0
+            } else if is_hovered {
+                1.4
+            } else {
+                1.0
+            },
             if is_editing {
                 p_col
             } else if is_hovered {
@@ -2091,9 +2719,21 @@ pub fn draw_setup_panel(
             human_btn,
             t(lang, "human"),
             12.5,
-            if is_human { p_col } else { Color::new(0.84, 0.81, 0.75, 1.0) },
-            if is_human { p_col } else { Color::new(0.78, 0.75, 0.69, 1.0) },
-            if is_human { WHITE } else { Color::new(0.32, 0.34, 0.36, 1.0) },
+            if is_human {
+                p_col
+            } else {
+                Color::new(0.84, 0.81, 0.75, 1.0)
+            },
+            if is_human {
+                p_col
+            } else {
+                Color::new(0.78, 0.75, 0.69, 1.0)
+            },
+            if is_human {
+                WHITE
+            } else {
+                Color::new(0.32, 0.34, 0.36, 1.0)
+            },
             true,
             mouse,
         );
@@ -2109,9 +2749,21 @@ pub fn draw_setup_panel(
             cpu_btn,
             t(lang, "computer"),
             12.5,
-            if !is_human { Color::new(0.24, 0.34, 0.44, 1.0) } else { Color::new(0.84, 0.81, 0.75, 1.0) },
-            if !is_human { Color::new(0.30, 0.42, 0.54, 1.0) } else { Color::new(0.78, 0.75, 0.69, 1.0) },
-            if !is_human { WHITE } else { Color::new(0.32, 0.34, 0.36, 1.0) },
+            if !is_human {
+                Color::new(0.24, 0.34, 0.44, 1.0)
+            } else {
+                Color::new(0.84, 0.81, 0.75, 1.0)
+            },
+            if !is_human {
+                Color::new(0.30, 0.42, 0.54, 1.0)
+            } else {
+                Color::new(0.78, 0.75, 0.69, 1.0)
+            },
+            if !is_human {
+                WHITE
+            } else {
+                Color::new(0.32, 0.34, 0.36, 1.0)
+            },
             true,
             mouse,
         );
@@ -2133,8 +2785,23 @@ pub fn draw_setup_panel(
     // Bonusstatus explanation callout
     let tip_y = y + 4.0 * row_step + 8.0;
     let tip_r = Rect::new(card_x + pad, tip_y, card_w - pad * 2.0, 50.0);
-    draw_rounded_rect(tip_r.x, tip_r.y, tip_r.w, tip_r.h, 9.0, Color::new(0.88, 0.95, 0.90, 1.0));
-    draw_rounded_rect_lines(tip_r.x, tip_r.y, tip_r.w, tip_r.h, 9.0, 1.2, Color::new(0.18, 0.56, 0.34, 0.45));
+    draw_rounded_rect(
+        tip_r.x,
+        tip_r.y,
+        tip_r.w,
+        tip_r.h,
+        9.0,
+        Color::new(0.88, 0.95, 0.90, 1.0),
+    );
+    draw_rounded_rect_lines(
+        tip_r.x,
+        tip_r.y,
+        tip_r.w,
+        tip_r.h,
+        9.0,
+        1.2,
+        Color::new(0.18, 0.56, 0.34, 0.45),
+    );
     fonts.draw_fitted(
         t(lang, "bonus_tip1"),
         tip_r.x + 11.0,
@@ -2161,7 +2828,12 @@ pub fn draw_setup_panel(
     let start_w = (fonts.measure(start_label, 16.5, true).width + 48.0)
         .max(250.0)
         .min(card_w - 40.0);
-    let start_btn = Rect::new(card_x + (card_w - start_w) * 0.5, tip_y + 64.0, start_w, 46.0);
+    let start_btn = Rect::new(
+        card_x + (card_w - start_w) * 0.5,
+        tip_y + 64.0,
+        start_w,
+        46.0,
+    );
     let hovered_start = draw_button(
         fonts,
         start_btn,
@@ -2178,9 +2850,31 @@ pub fn draw_setup_panel(
     let tray_y = card_y + card_h + 14.0;
     let tray_h = (lp.y + lp.h - tray_y - 14.0).max(116.0);
     let tray_r = Rect::new(card_x, tray_y, card_w, tray_h);
-    draw_rounded_rect(tray_r.x, tray_r.y, tray_r.w, tray_r.h, 16.0, Color::new(0.39, 0.22, 0.12, 1.0));
-    draw_rounded_rect(tray_r.x + 8.0, tray_r.y + 8.0, tray_r.w - 16.0, tray_r.h - 16.0, 11.0, Color::new(0.08, 0.34, 0.22, 1.0));
-    draw_rounded_rect_lines(tray_r.x + 14.0, tray_r.y + 14.0, tray_r.w - 28.0, tray_r.h - 28.0, 8.0, 1.0, Color::new(0.86, 0.72, 0.34, 0.28));
+    draw_rounded_rect(
+        tray_r.x,
+        tray_r.y,
+        tray_r.w,
+        tray_r.h,
+        16.0,
+        Color::new(0.39, 0.22, 0.12, 1.0),
+    );
+    draw_rounded_rect(
+        tray_r.x + 8.0,
+        tray_r.y + 8.0,
+        tray_r.w - 16.0,
+        tray_r.h - 16.0,
+        11.0,
+        Color::new(0.08, 0.34, 0.22, 1.0),
+    );
+    draw_rounded_rect_lines(
+        tray_r.x + 14.0,
+        tray_r.y + 14.0,
+        tray_r.w - 28.0,
+        tray_r.h - 28.0,
+        8.0,
+        1.0,
+        Color::new(0.86, 0.72, 0.34, 0.28),
+    );
 
     hovered_start && mouse_clicked
 }
@@ -2210,10 +2904,12 @@ pub fn handle_setup_text_input(setup: &mut SetupState, dt: f32, lang: Lang) -> N
     ];
     let [s0, s1, s2, s3] = &mut setup.slots;
     let mut refs = [&mut s0.name, &mut s1.name, &mut s2.name, &mut s3.name];
-    setup.editor.handle_input(dt, &mut refs[..count], |idx| match kinds[idx] {
-        PlayerKind::Human => fmt1(t(lang, "player_default"), idx + 1),
-        PlayerKind::Computer => fmt1(t(lang, "computer_default"), idx + 1),
-    })
+    setup
+        .editor
+        .handle_input(dt, &mut refs[..count], |idx| match kinds[idx] {
+            PlayerKind::Human => fmt1(t(lang, "player_default"), idx + 1),
+            PlayerKind::Computer => fmt1(t(lang, "computer_default"), idx + 1),
+        })
 }
 
 /// Handle keyboard typing when editing a player's name inline in the Scorecard header during gameplay.
@@ -2254,7 +2950,14 @@ pub fn draw_rules_overlay(
     let x = (sw - w) * 0.5;
     let y = (sh - h) * 0.5;
 
-    draw_rounded_rect(x + 4.0, y + 6.0, w, h, 18.0, Color::new(0.0, 0.0, 0.0, 0.45));
+    draw_rounded_rect(
+        x + 4.0,
+        y + 6.0,
+        w,
+        h,
+        18.0,
+        Color::new(0.0, 0.0, 0.0, 0.45),
+    );
     draw_rounded_rect(x, y, w, h, 18.0, Color::new(0.97, 0.95, 0.90, 1.0));
     draw_rounded_rect_lines(x, y, w, h, 18.0, 2.0, Color::new(0.76, 0.63, 0.34, 0.85));
 
@@ -2360,7 +3063,14 @@ pub fn draw_game_over_overlay(
     let x = (sw - w) * 0.5;
     let y = (sh - h) * 0.5;
 
-    draw_rounded_rect(x + 4.0, y + 8.0, w, h, 20.0, Color::new(0.0, 0.0, 0.0, 0.48));
+    draw_rounded_rect(
+        x + 4.0,
+        y + 8.0,
+        w,
+        h,
+        20.0,
+        Color::new(0.0, 0.0, 0.0, 0.48),
+    );
     draw_rounded_rect(x, y, w, h, 20.0, Color::new(0.97, 0.95, 0.90, 1.0));
     draw_rounded_rect_lines(x, y, w, h, 20.0, 2.2, Color::new(0.86, 0.70, 0.28, 0.95));
 
@@ -2377,7 +3087,14 @@ pub fn draw_game_over_overlay(
     } else {
         fmt1(t(lang, "winner"), &ranked[0].name)
     };
-    fonts.draw_centered(&headline, x + w * 0.5, y + 40.0, 24.0, Color::new(0.99, 0.88, 0.46, 1.0), true);
+    fonts.draw_centered(
+        &headline,
+        x + w * 0.5,
+        y + 40.0,
+        24.0,
+        Color::new(0.99, 0.88, 0.46, 1.0),
+        true,
+    );
 
     let pad = 26.0;
     let mut ry = y + 102.0;
@@ -2394,14 +3111,28 @@ pub fn draw_game_over_overlay(
 
         let place = format!("{}.", rank + 1);
         fonts.draw(&place, rr.x + 18.0, rr.y + 32.0, 18.0, p_col, true);
-        fonts.draw(&p.name, rr.x + 48.0, rr.y + 24.0, 16.0, Color::new(0.14, 0.16, 0.20, 1.0), true);
+        fonts.draw(
+            &p.name,
+            rr.x + 48.0,
+            rr.y + 24.0,
+            16.0,
+            Color::new(0.14, 0.16, 0.20, 1.0),
+            true,
+        );
 
         let bonus_txt = if p.card.upper_bonus() > 0 {
             fmt1(t(lang, "bonus_35"), format_par_delta(p.card.bonus_status()))
         } else {
             fmt1(t(lang, "no_bonus"), format_par_delta(p.card.bonus_status()))
         };
-        fonts.draw(&bonus_txt, rr.x + 48.0, rr.y + 43.0, 12.0, Color::new(0.36, 0.40, 0.38, 1.0), false);
+        fonts.draw(
+            &bonus_txt,
+            rr.x + 48.0,
+            rr.y + 43.0,
+            12.0,
+            Color::new(0.36, 0.40, 0.38, 1.0),
+            false,
+        );
 
         fonts.draw_right(
             &fmt1(t(lang, "pts"), p.card.grand_total()),
@@ -2419,13 +3150,46 @@ pub fn draw_game_over_overlay(
     let btn2 = Rect::new(x + pad + 172.0, btn_y, 152.0, 44.0);
     let btn3 = Rect::new(x + pad + 336.0, btn_y, 152.0, 44.0);
 
-    if draw_button(fonts, btn1, t(lang, "play_again"), 14.5, Color::new(0.12, 0.50, 0.30, 1.0), Color::new(0.16, 0.60, 0.36, 1.0), WHITE, true, mouse) && mouse_clicked {
+    if draw_button(
+        fonts,
+        btn1,
+        t(lang, "play_again"),
+        14.5,
+        Color::new(0.12, 0.50, 0.30, 1.0),
+        Color::new(0.16, 0.60, 0.36, 1.0),
+        WHITE,
+        true,
+        mouse,
+    ) && mouse_clicked
+    {
         return GameOverAction::PlayAgain;
     }
-    if draw_button(fonts, btn2, t(lang, "new_setup"), 14.5, Color::new(0.26, 0.34, 0.42, 1.0), Color::new(0.32, 0.42, 0.52, 1.0), WHITE, true, mouse) && mouse_clicked {
+    if draw_button(
+        fonts,
+        btn2,
+        t(lang, "new_setup"),
+        14.5,
+        Color::new(0.26, 0.34, 0.42, 1.0),
+        Color::new(0.32, 0.42, 0.52, 1.0),
+        WHITE,
+        true,
+        mouse,
+    ) && mouse_clicked
+    {
         return GameOverAction::NewSetup;
     }
-    if draw_button(fonts, btn3, t(lang, "inspect_board"), 13.5, Color::new(0.46, 0.44, 0.38, 1.0), Color::new(0.55, 0.52, 0.45, 1.0), WHITE, true, mouse) && mouse_clicked {
+    if draw_button(
+        fonts,
+        btn3,
+        t(lang, "inspect_board"),
+        13.5,
+        Color::new(0.46, 0.44, 0.38, 1.0),
+        Color::new(0.55, 0.52, 0.45, 1.0),
+        WHITE,
+        true,
+        mouse,
+    ) && mouse_clicked
+    {
         return GameOverAction::InspectBoard;
     }
 

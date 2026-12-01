@@ -1,9 +1,9 @@
 #[path = "../ai.rs"]
 mod ai;
-#[path = "../rules.rs"]
-mod rules;
 #[path = "../i18n.rs"]
 mod i18n;
+#[path = "../rules.rs"]
+mod rules;
 
 use rules::Scorecard;
 
@@ -14,7 +14,11 @@ fn mask_name(dice: [u8; 5], mask: u8) -> String {
             kept.push(dice[i].to_string());
         }
     }
-    if kept.is_empty() { "(nothing)".into() } else { kept.join(",") }
+    if kept.is_empty() {
+        "(nothing)".into()
+    } else {
+        kept.join(",")
+    }
 }
 
 fn main() {
@@ -34,7 +38,11 @@ fn main() {
         }
         rows.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
         for (ev, mask) in rows.iter().take(10) {
-            println!("  EV {ev:7.3}  hold [{}] ({} kept)", mask_name(dice, *mask), mask.count_ones());
+            println!(
+                "  EV {ev:7.3}  hold [{}] ({} kept)",
+                mask_name(dice, *mask),
+                mask.count_ones()
+            );
         }
     }
 }
