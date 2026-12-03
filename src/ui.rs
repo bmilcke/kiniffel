@@ -1,3 +1,4 @@
+use crate::highscores::{self, HighscoreEntry, HighscoreKind, TOP_N};
 use crate::i18n::{fmt1, t, Lang};
 use crate::rules::{format_par_delta, Category, Player, PlayerKind, UPPER_BONUS_THRESHOLD};
 use macroquad::prelude::*;
@@ -785,6 +786,7 @@ pub struct Layout {
     pub hold_rail: Rect,
     pub roll_button: Rect,
     pub new_game_btn: Rect,
+    pub highscores_btn: Rect,
     pub rules_btn: Rect,
     pub lang_switch: Rect,
     pub scorecard_rect: Rect,
@@ -855,6 +857,7 @@ impl Layout {
             hold_rail,
             roll_button,
             new_game_btn,
+            highscores_btn: new_game_btn,
             rules_btn,
             lang_switch,
             scorecard_rect,
@@ -3019,11 +3022,224 @@ pub fn draw_rules_overlay(
     hov && mouse_clicked
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum HighscoreTab {
+    Humans,
+    Computers,
+    #[default]
+    All,
+}
+
+pub enum HighscoreAction {
+    None,
+    Close,
+    Tab(HighscoreTab),
+}
+
+/// Draw the tabbed highscore overlay. Returns what the user clicked.
+pub fn draw_highscores_overlay(
+    fonts: &Fonts,
+    sw: f32,
+    sh: f32,
+    entries: &[HighscoreEntry],
+    tab: HighscoreTab,
+    mouse: Vec2,
+    mouse_clicked: bool,
+    lang: Lang,
+) -> HighscoreAction {
+    draw_rectangle(0.0, 0.0, sw, sh, Color::new(0.02, 0.05, 0.04, 0.66));
+    let w = 620.0f32.min(sw - 40.0);
+    let h = 600.0f32.min(sh - 40.0);
+    let x = (sw - w) * 0.5;
+    let y = (sh - h) * 0.5;
+
+    draw_rounded_rect(
+        x + 4.0,
+        y + 6.0,
+        w,
+        h,
+        18.0,
+        Color::new(0.0, 0.0, 0.0, 0.45),
+    );
+    draw_rounded_rect(x, y, w, h, 18.0, Color::new(0.97, 0.95, 0.90, 1.0));
+    draw_rounded_rect_lines(x, y, w, h, 18.0, 2.0, Color::new(0.76, 0.63, 0.34, 0.85));
+
+    fonts.draw_centered_fitted(
+        t(lang, "highscores"),
+        x + w * 0.5,
+        y + 34.0,
+        w - 60.0,
+        24.0,
+        14.0,
+        Color::new(0.10, 0.35, 0.23, 1.0),
+        true,
+    );
+
+    // Tabs
+    let tab_y = y + 58.0;
+    let tab_gap = 8.0;
+    let tab_w = (w - 52.0 - tab_gap * 2.0) / 3.0;
+    let tabs = [
+        (HighscoreTab::Humans, "hs_tab_humans"),
+        (HighscoreTab::Computers, "hs_tab_computers"),
+        (HighscoreTab::All, "hs_tab_all"),
+    ];
+    for (i, (tab_id, key)) in tabs.iter().enumerate() {
+        let r = Rect::new(x + 26.0 + i as f32 * (tab_w + tab_gap), tab_y, tab_w, 36.0);
+        let active = *tab_id == tab;
+        let (bg, hover_bg, text_col) = if active {
+            (
+                Color::new(0.12, 0.50, 0.30, 1.0),
+                Color::new(0.16, 0.60, 0.36, 1.0),
+                WHITE,
+            )
+        } else {
+            (
+                Color::new(0.86, 0.83, 0.76, 1.0),
+                Color::new(0.80, 0.77, 0.70, 1.0),
+                Color::new(0.24, 0.26, 0.28, 1.0),
+            )
+        };
+        if draw_button(
+            fonts,
+            r,
+            t(lang, key),
+            14.0,
+            bg,
+            hover_bg,
+            text_col,
+            true,
+            mouse,
+        ) && mouse_clicked
+            && !active
+        {
+            return HighscoreAction::Tab(*tab_id);
+        }
+    }
+
+    let list_top = y + 110.0;
+    let close_btn = Rect::new(x + (w - 170.0) * 0.5, y + h - 58.0, 170.0, 40.0);
+    let rows_top = list_top + 26.0;
+    let list_bottom = close_btn.y - 14.0;
+    let row_h = ((list_bottom - rows_top) / TOP_N as f32).clamp(22.0, 34.0);
+
+    // Column headers
+    let name_x = x + 74.0;
+    let score_x = x + w - 176.0;
+    let date_x = x + w - 28.0;
+    let header_col = Color::new(0.38, 0.40, 0.38, 1.0);
+    fonts.draw(
+        t(lang, "hs_name"),
+        name_x,
+        list_top + 16.0,
+        12.0,
+        header_col,
+        true,
+    );
+    fonts.draw_right(
+        t(lang, "hs_points"),
+        score_x,
+        list_top + 16.0,
+        12.0,
+        header_col,
+        true,
+    );
+    fonts.draw_right(
+        t(lang, "hs_date"),
+        date_x,
+        list_top + 16.0,
+        12.0,
+        header_col,
+        true,
+    );
+
+    let rows = match tab {
+        HighscoreTab::Humans => highscores::top(entries, Some(HighscoreKind::Human), TOP_N),
+        HighscoreTab::Computers => highscores::top(entries, Some(HighscoreKind::Computer), TOP_N),
+        HighscoreTab::All => highscores::top(entries, None, TOP_N),
+    };
+
+    if rows.is_empty() {
+        fonts.draw_centered(
+            t(lang, "hs_empty"),
+            x + w * 0.5,
+            rows_top + row_h * 2.0,
+            15.0,
+            Color::new(0.40, 0.42, 0.40, 1.0),
+            false,
+        );
+    } else {
+        for (i, entry) in rows.iter().enumerate() {
+            let ry = rows_top + i as f32 * row_h;
+            if i % 2 == 0 {
+                draw_rectangle(
+                    x + 22.0,
+                    ry,
+                    w - 44.0,
+                    row_h - 2.0,
+                    Color::new(0.93, 0.91, 0.85, 0.7),
+                );
+            }
+            let bold = i == 0;
+            fonts.draw_right(
+                &format!("{}.", i + 1),
+                x + 56.0,
+                ry + row_h * 0.5,
+                12.5,
+                Color::new(0.40, 0.42, 0.40, 1.0),
+                bold,
+            );
+            fonts.draw(
+                &truncate_name(&entry.name, 22),
+                name_x,
+                ry + row_h * 0.5 + 4.0,
+                14.0,
+                Color::new(0.14, 0.16, 0.20, 1.0),
+                bold,
+            );
+            fonts.draw_right(
+                &format!("{}", entry.score),
+                score_x,
+                ry + row_h * 0.5,
+                14.5,
+                Color::new(0.10, 0.32, 0.20, 1.0),
+                true,
+            );
+            fonts.draw_right(
+                &entry.date,
+                date_x,
+                ry + row_h * 0.5,
+                12.0,
+                Color::new(0.40, 0.42, 0.40, 1.0),
+                false,
+            );
+        }
+    }
+
+    let hov = draw_button(
+        fonts,
+        close_btn,
+        t(lang, "hs_close"),
+        15.0,
+        Color::new(0.12, 0.48, 0.29, 1.0),
+        Color::new(0.16, 0.58, 0.35, 1.0),
+        WHITE,
+        true,
+        mouse,
+    );
+    if hov && mouse_clicked {
+        return HighscoreAction::Close;
+    }
+
+    HighscoreAction::None
+}
+
 pub enum GameOverAction {
     None,
     PlayAgain,
     NewSetup,
     InspectBoard,
+    Highscores,
 }
 
 /// Draw the dimmed backdrop behind the Game Over overlay (so confetti can layer in front of it).
@@ -3129,15 +3345,18 @@ pub fn draw_game_over_overlay(
     }
 
     let btn_y = y + h - 66.0;
-    let btn1 = Rect::new(x + pad, btn_y, 160.0, 44.0);
-    let btn2 = Rect::new(x + pad + 172.0, btn_y, 152.0, 44.0);
-    let btn3 = Rect::new(x + pad + 336.0, btn_y, 152.0, 44.0);
+    let gap = 8.0;
+    let btn_w = (w - pad * 2.0 - gap * 3.0) / 4.0;
+    let btn1 = Rect::new(x + pad, btn_y, btn_w, 44.0);
+    let btn2 = Rect::new(btn1.x + btn_w + gap, btn_y, btn_w, 44.0);
+    let btn3 = Rect::new(btn2.x + btn_w + gap, btn_y, btn_w, 44.0);
+    let btn4 = Rect::new(btn3.x + btn_w + gap, btn_y, btn_w, 44.0);
 
     if draw_button(
         fonts,
         btn1,
         t(lang, "play_again"),
-        14.5,
+        12.5,
         Color::new(0.12, 0.50, 0.30, 1.0),
         Color::new(0.16, 0.60, 0.36, 1.0),
         WHITE,
@@ -3151,7 +3370,7 @@ pub fn draw_game_over_overlay(
         fonts,
         btn2,
         t(lang, "new_setup"),
-        14.5,
+        12.5,
         Color::new(0.26, 0.34, 0.42, 1.0),
         Color::new(0.32, 0.42, 0.52, 1.0),
         WHITE,
@@ -3165,7 +3384,7 @@ pub fn draw_game_over_overlay(
         fonts,
         btn3,
         t(lang, "inspect_board"),
-        13.5,
+        12.0,
         Color::new(0.46, 0.44, 0.38, 1.0),
         Color::new(0.55, 0.52, 0.45, 1.0),
         WHITE,
@@ -3175,6 +3394,33 @@ pub fn draw_game_over_overlay(
     {
         return GameOverAction::InspectBoard;
     }
+    if draw_button(
+        fonts,
+        btn4,
+        t(lang, "highscores"),
+        12.5,
+        Color::new(0.24, 0.40, 0.56, 1.0),
+        Color::new(0.30, 0.50, 0.68, 1.0),
+        WHITE,
+        true,
+        mouse,
+    ) && mouse_clicked
+    {
+        return GameOverAction::Highscores;
+    }
 
     GameOverAction::None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::truncate_name;
+
+    #[test]
+    fn long_names_are_truncated_for_highscore_rows() {
+        assert_eq!(truncate_name("Anna", 10), "Anna");
+        let long = truncate_name("Ein sehr langer Spielername", 12);
+        assert_eq!(long.chars().count(), 12);
+        assert!(long.ends_with('…'));
+    }
 }

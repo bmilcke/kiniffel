@@ -101,6 +101,16 @@ This game is built from the user's request for a classic German Kniffel (Yahtzee
 - **window**: `1280×800` logical, `high_dpi` on → e.g. 2560×1600 px on Retina (estimated)
 - **`--preview-playing` / `--preview-gameover`**: extra visual inspection previews (estimated)
 
+## Highscores
+- **Storage**: `highscores.json` in the same per-user config directory as `settings.json` (macOS `~/Library/Application Support/Kiniffel`, Windows `%APPDATA%\Kiniffel`, Linux `$XDG_CONFIG_HOME/kiniffel` or `~/.config/kiniffel`) (source: user request)
+- **Entry**: player name, kind (human/computer), final `grand_total`, local date `YYYY-MM-DD`; one entry per player per completed game (source: user request)
+- **Lists**: top 10 humans, top 10 computers and top 10 combined; the combined list is derived from all stored entries (source: user request)
+- **Retention**: best 100 entries per kind are kept; sort order is score descending, date descending, name ascending (source: this build)
+- **Recording**: only when a real game reaches game over; `--preview-*`, `--self-test` and unit tests never read or write the real file (source: this build)
+- **UI**: `Highscores` button in the setup header and a fourth button in the game-over card; overlay tabs Menschen / Computer / Gesamt, closable via button or `Esc` (source: user request)
+- **Resilience**: a missing, corrupt or unwritable file is ignored; lists stay empty and the game continues (source: this build)
+- **Date source**: local date via `libc::localtime_r` on Unix/macOS and `GetLocalTime` on Windows; no new crates (source: this build)
+
 ## Computer-Player AI Optimiser (`kniffel-ai`)
 - **Separate program**: `kniffel-ai` (own binary; no rendering; reuses the same `AiParams` + scoring rules as the game) — optimises the computer player empirically instead of trusting hand-written hints. (source: this build; person asked: "kannst Du ein Programm schreiben, mit dem Du die Spieler-KI optimieren kannst?")
 - **Tunables**: `AiParams` (serde JSON). 24 scoring weights + 6 per-category zero-sacrifice weights + 9 policy switches (including `ev_hold_search`) + `rollout_samples` reserved. `AiParams::baseline()` now contains the benchmark-tuned built-in values, and `ev_hold_search` is on by default. (source: this build; individual weights measured on this engine)

@@ -20,11 +20,12 @@ use serde::Serialize;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 use ui::{
-    draw_button, draw_game_over_backdrop, draw_game_over_overlay, draw_lang_button,
-    draw_language_dialog, draw_rounded_rect, draw_rounded_rect_lines, draw_rules_overlay,
-    draw_scorecard, draw_setup_panel, draw_smooth_ellipse, draw_table_and_hud,
+    draw_button, draw_game_over_backdrop, draw_game_over_overlay, draw_highscores_overlay,
+    draw_lang_button, draw_language_dialog, draw_rounded_rect, draw_rounded_rect_lines,
+    draw_rules_overlay, draw_scorecard, draw_setup_panel, draw_smooth_ellipse, draw_table_and_hud,
     handle_in_game_name_input, handle_setup_text_input, rect_contains, setup_dice_center, Fonts,
-    GameOverAction, LangDialogAction, Layout, NameEditEvent, NameEditor, SetupState,
+    GameOverAction, HighscoreAction, HighscoreTab, LangDialogAction, Layout, NameEditEvent,
+    NameEditor, SetupState,
 };
 
 #[derive(Debug, Clone)]
@@ -156,6 +157,8 @@ struct GameState {
     ai_params: AiParams,
     show_rules: bool,
     show_lang_dialog: bool,
+    show_highscores: bool,
+    highscore_tab: HighscoreTab,
     status_message: String,
     lang: Lang,
     rng: Rng,
@@ -209,6 +212,8 @@ impl GameState {
             ai_params: load_ai_params(),
             show_rules: false,
             show_lang_dialog: false,
+            show_highscores: false,
+            highscore_tab: HighscoreTab::default(),
             status_message: t(lang, "status_setup").to_string(),
             lang,
             rng,
@@ -232,6 +237,7 @@ impl GameState {
         self.setup.editor.blur();
         self.in_game_name_editor.blur();
         self.confetti.clear();
+        self.show_highscores = false;
         self.players = build_players_from_setup(&self.setup, self.lang);
         self.active_player = 0;
         self.round = 1;
@@ -254,9 +260,21 @@ impl GameState {
     fn return_to_setup(&mut self) {
         self.in_game_name_editor.blur();
         self.confetti.clear();
+        self.show_highscores = false;
         self.mode = ScreenMode::Setup;
         self.ai_phase = AiPhase::Idle;
         self.status_message = t(self.lang, "status_setup_new").to_string();
+    }
+
+    fn open_highscores(&mut self) {
+        self.in_game_name_editor.blur();
+        self.setup.editor.blur();
+        self.show_rules = false;
+        self.show_lang_dialog = false;
+        self.show_highscores = true;
+        if self.persist_data {
+            self.highscores = highscores::load();
+        }
     }
 
     fn enter_game_over(&mut self, sw: f32, sh: f32) {
@@ -1007,7 +1025,8 @@ async fn main() {
         let mouse: Vec2 = mouse_position().into();
         let mouse_clicked = is_mouse_button_pressed(MouseButton::Left) && self_test.is_none();
         // Clicks that may reach the game/setup/overlays underneath a modal dialog.
-        let ui_clicked = mouse_clicked && !game.show_rules && !game.show_lang_dialog;
+        let ui_clicked =
+            mouse_clicked && !game.show_rules && !game.show_lang_dialog && !game.show_highscores;
 
         // Update animations
         for d in &mut game.dice {
@@ -1147,6 +1166,21 @@ async fn main() {
                 true,
                 mouse,
             );
+
+            let hover_highscores = draw_button(
+                &fonts,
+                layout.highscores_btn,
+                t(game.lang, "highscores"),
+                13.0,
+                Color::new(0.24, 0.30, 0.28, 1.0),
+                Color::new(0.32, 0.40, 0.37, 1.0),
+                Color::new(0.94, 0.95, 0.92, 1.0),
+                true,
+                mouse,
+            );
+            if hover_highscores && ui_clicked {
+                game.open_highscores();
+            }
 
             let clicked_start = draw_setup_panel(
                 &fonts,
@@ -1404,6 +1438,7 @@ async fn main() {
         if self_test.is_none()
             && !game.show_rules
             && !game.show_lang_dialog
+            && !game.show_highscores
             && game.mode == ScreenMode::Playing
             && !is_editing_in_game_name
         {
@@ -1451,6 +1486,8 @@ async fn main() {
             }
         } else if self_test.is_none() && game.show_lang_dialog && is_key_pressed(KeyCode::Escape) {
             game.show_lang_dialog = false;
+        } else if self_test.is_none() && game.show_highscores && is_key_pressed(KeyCode::Escape) {
+            game.show_highscores = false;
         } else if self_test.is_none() && game.show_rules && is_key_pressed(KeyCode::Escape) {
             game.show_rules = false;
         }
@@ -1480,6 +1517,7 @@ async fn main() {
                             inspect_board: true,
                         };
                     }
+                    GameOverAction::Highscores => game.open_highscores(),
                     GameOverAction::None => {}
                 }
             }
@@ -1491,6 +1529,23 @@ async fn main() {
                 game.confetti.draw_layer(true);
             }
             _ => {}
+        }
+
+        if game.show_highscores {
+            match draw_highscores_overlay(
+                &fonts,
+                sw,
+                sh,
+                &game.highscores,
+                game.highscore_tab,
+                mouse,
+                mouse_clicked,
+                game.lang,
+            ) {
+                HighscoreAction::Close => game.show_highscores = false,
+                HighscoreAction::Tab(tab) => game.highscore_tab = tab,
+                HighscoreAction::None => {}
+            }
         }
 
         if game.show_rules {

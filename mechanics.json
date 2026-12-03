@@ -388,6 +388,30 @@
       "source": "miniquad window icon requirement"
     },
     {
+      "name": "highscores stored",
+      "group": "display",
+      "value": "highscores.json next to settings.json in the per-user config directory",
+      "source": "user request"
+    },
+    {
+      "name": "highscore tabs",
+      "group": "ui",
+      "value": "top 10 humans, top 10 computers, top 10 combined; tabbed overlay from setup and game over",
+      "source": "user request"
+    },
+    {
+      "name": "highscores recorded on completed game only",
+      "group": "scoring",
+      "value": "one entry per player per completed real game (name, kind, score, date); previews/self-tests/unit tests do not write",
+      "source": "user request"
+    },
+    {
+      "name": "highscore retention",
+      "group": "display",
+      "value": "best 100 per kind kept; sort score desc, date desc, name asc",
+      "source": "this build"
+    },
+    {
       "name": "enter auto-fill key",
       "group": "controls",
       "value": "Enter (+ KpEnter) auto-fills highlighted open field",
