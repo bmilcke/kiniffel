@@ -3,6 +3,7 @@
 mod ai;
 mod confetti;
 mod dice3d;
+mod highscores;
 mod i18n;
 mod rules;
 mod settings;

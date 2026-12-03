@@ -17,7 +17,7 @@ struct Settings {
     player_names: Option<Vec<String>>,
 }
 
-fn config_dir() -> Option<PathBuf> {
+pub(crate) fn config_dir() -> Option<PathBuf> {
     if let Ok(dir) = std::env::var("KINIFFEL_CONFIG_DIR") {
         if !dir.trim().is_empty() {
             return Some(PathBuf::from(dir));
