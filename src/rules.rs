@@ -121,7 +121,7 @@ impl Category {
 pub const UPPER_BONUS_THRESHOLD: u32 = 63;
 pub const UPPER_BONUS_POINTS: u32 = 35;
 /// Official Kniffel rule: once Kniffel is already scored with 50, every further
-/// Kniffel rolled adds this many bonus points on top of the cell value.
+/// Kniffel rolled adds this many points to the Kniffel row itself (50 -> 150 -> 250 ...).
 pub const KNIFFEL_BONUS_POINTS: u32 = 100;
 
 /// True if all five dice show the same face (a "Kniffel").
@@ -349,16 +349,11 @@ pub enum PlayerKind {
 #[derive(Debug, Clone)]
 pub struct Scorecard {
     pub scores: [Option<u32>; 13],
-    /// Number of extra Kniffels scored after Kniffel was already scored 50 (+100 each).
-    pub kniffel_bonus_count: u32,
 }
 
 impl Default for Scorecard {
     fn default() -> Self {
-        Self {
-            scores: [None; 13],
-            kniffel_bonus_count: 0,
-        }
+        Self { scores: [None; 13] }
     }
 }
 
@@ -375,13 +370,20 @@ impl Scorecard {
         self.scores[cat.index()] = Some(points);
     }
 
+    /// True once a Kniffel has been scored (50 or higher, including accumulated
+    /// extra-Kniffel bonuses). Enables Joker scoring for further Kniffels.
     pub fn kniffel_scored_50(&self) -> bool {
-        self.scores[Category::Kniffel.index()] == Some(50)
+        self.scores[Category::Kniffel.index()].map_or(false, |v| v >= 50)
     }
 
-    /// Total Kniffel-Bonus points: +100 per extra Kniffel rolled after Kniffel was scored 50.
-    pub fn kniffel_bonus_points(&self) -> u32 {
-        self.kniffel_bonus_count * KNIFFEL_BONUS_POINTS
+    /// Record an extra Kniffel in the Kniffel row itself: +100 on top of the
+    /// existing 50 (so the second Kniffel shows 150, the third 250, ...).
+    /// Returns the updated Kniffel cell value.
+    pub fn add_extra_kniffel(&mut self) -> u32 {
+        let idx = Category::Kniffel.index();
+        let updated = self.scores[idx].unwrap_or(0) + KNIFFEL_BONUS_POINTS;
+        self.scores[idx] = Some(updated);
+        updated
     }
 
     pub fn filled_count(&self) -> usize {
@@ -459,7 +461,7 @@ impl Scorecard {
     }
 
     pub fn grand_total(&self) -> u32 {
-        self.upper_total_with_bonus() + self.lower_sum() + self.kniffel_bonus_points()
+        self.upper_total_with_bonus() + self.lower_sum()
     }
 }
 
@@ -578,9 +580,12 @@ mod tests {
             KNIFFEL_BONUS_POINTS
         );
         assert_eq!(kniffel_extra_bonus([4, 4, 4, 4, 3], &card), 0);
-        // +100 per extra Kniffel accumulates in the total
-        card.kniffel_bonus_count = 2;
-        assert_eq!(card.kniffel_bonus_points(), 200);
+        // +100 per extra Kniffel accumulates in the Kniffel row itself.
+        assert_eq!(card.add_extra_kniffel(), 150);
+        assert_eq!(card.get(Category::Kniffel), Some(150));
+        assert_eq!(card.add_extra_kniffel(), 250);
+        assert_eq!(card.get(Category::Kniffel), Some(250));
+        assert!(card.kniffel_scored_50());
     }
 
     #[test]
@@ -689,39 +694,31 @@ mod tests {
 
     #[test]
     fn test_second_kniffel_totals_consistent() {
-        // Reproduce user report: roll Kniffel twice.
-        // First Kniffel scored 50 in Kniffel cell; second Kniffel (already 50) ...
+        // Roll a Kniffel twice: the extra Kniffel is recorded in the Kniffel row
+        // (50 -> 150) instead of a separate Kniffel-Bonus row.
         let mut card = Scorecard::default();
         card.set(Category::Kniffel, 50);
-        // ... counts +100 Kniffel-Bonus ...
         assert!(is_kniffel([4, 4, 4, 4, 4]));
         assert!(card.kniffel_scored_50());
         assert_eq!(
             kniffel_extra_bonus([4, 4, 4, 4, 4], &card),
             KNIFFEL_BONUS_POINTS
         );
-        // ... AND is recorded in a still-free cell (Joker); Kniffel cell stays 50.
+        // The extra Kniffel still acts as a Joker in a still-free cell ...
         let joker_pts = score_category([4, 4, 4, 4, 4], Category::Vierer, card.kniffel_scored_50());
         card.set(Category::Vierer, joker_pts);
-        card.kniffel_bonus_count += 1;
-        assert_eq!(card.get(Category::Kniffel), Some(50));
-        assert_eq!(card.get(Category::Vierer), Some(20)); // 4x four in the matching upper cell
-                                                          // Kniffel cell itself is NOT re-scored; only ONE extra +100 is added.
-        assert_eq!(card.kniffel_bonus_points(), 100);
+        // ... and its +100 is added to the Kniffel cell.
+        card.add_extra_kniffel();
+        assert_eq!(card.get(Category::Kniffel), Some(150));
+        assert_eq!(card.get(Category::Vierer), Some(20)); // 5x four in the matching upper cell
 
-        // Grand total == Oben mit Bonus + Unten gesamt + Kniffel-Bonus
-        //            == sum of all 13 cells + upper bonus + Kniffel-Bonus.
+        // Grand total == Oben mit Bonus + Unten gesamt (no separate bonus line);
+        // the Kniffel row itself holds the extra +100.
         let cells: u32 = Category::ALL.iter().filter_map(|&c| card.get(c)).sum();
-        let shown = card.upper_total_with_bonus() + card.lower_sum() + card.kniffel_bonus_points();
-        assert_eq!(card.grand_total(), shown);
         assert_eq!(
             card.grand_total(),
-            cells + card.upper_bonus() + card.kniffel_bonus_points()
-        );
-        // Without showing Kniffel-Bonus, top+bottom would be exactly 100 less than ENDSUMME.
-        assert_eq!(
-            card.grand_total() - card.kniffel_bonus_points(),
             card.upper_total_with_bonus() + card.lower_sum()
         );
+        assert_eq!(card.grand_total(), cells + card.upper_bonus());
     }
 }

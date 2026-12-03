@@ -21,3 +21,9 @@ path = "src/bin/kniffel_ai.rs"
 [[bin]]
 name = "probe"
 path = "src/bin/probe.rs"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+winapi = { version = "0.3", features = ["minwindef", "minwinbase", "sysinfoapi"] }

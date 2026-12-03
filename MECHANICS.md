@@ -75,8 +75,8 @@ This game is built from the user's request for a classic German Kniffel (Yahtzee
 ## Kniffel Rules Fidelity & Known Divergences
 - **Base rules**: classic Kniffel (Yahtzee-style), 5 dice, 3 rolls/turn, 13 categories, upper +35 @ ≥63, standard lower-section values (source: standard Kniffel rules)
 - **Bonusstatus** (extra requested feature, not in original Kniffel): `sum(score - 3*face)` over *filled* upper cells only; open cells count as nothing yet (source: user request); final Bonusstatus `= upper total - 63`; `≥ 0` ⇔ +35 bonus secured
-- **Kniffel-Bonus**: official Kniffel rule — once Kniffel is scored 50, **every further Kniffel rolled adds +100** on top of the cell value (`KNIFFEL_BONUS_POINTS = 100`); counted per player, added to Endsumme, shown via status message **and a visible `Kniffel-Bonus +100` scorecard row** (source: standard Kniffel rules); only applies while Kniffel field already has 50; Kniffel cell itself stays 50 (source: user report). Totals reconcile: `ENDSUMME = Oben mit Bonus + Unten gesamt + Kniffel-Bonus` (= sum of all 13 cells + upper bonus + Kniffel-Bonus).
-- **Kniffel-Joker**: extra Kniffel while Kniffel already scored 50 → Full House 25 / Kleine Straße 30 / Große Straße 40 full on any open cell, plus +100 Kniffel-Bonus; upper matching cell gets its normal value if free; **strict official Joker order NOT enforced** (matching open upper cell first / open lower cell) (estimated)
+- **Kniffel-Bonus**: official Kniffel rule — once Kniffel is scored 50, **every further Kniffel adds +100 to the Kniffel row itself** (`KNIFFEL_BONUS_POINTS = 100`; the cell shows 50 → 150 → 250 …) and is included in `Unten gesamt`; there is **no separate Kniffel-Bonus row** (source: standard Kniffel rules; user request). Totals reconcile: `ENDSUMME = Oben mit Bonus + Unten gesamt` (= sum of all 13 cells + upper bonus).
+- **Kniffel-Joker**: extra Kniffel while Kniffel already scored 50 → Full House 25 / Kleine Straße 30 / Große Straße 40 full on any open cell, plus +100 added to the Kniffel row; upper matching cell gets its normal value if free; **strict official Joker order NOT enforced** (matching open upper cell first / open lower cell) (estimated)
 - **Full House** = 3+2 distinct; 5-of-a-kind scores 0 in Full House unless Kniffel-Joker applies (source: standard Kniffel rules)
 
 ## Enterable-Row Highlighting (user requirement)
@@ -89,8 +89,8 @@ This game is built from the user's request for a classic German Kniffel (Yahtzee
   2. **Chance only when nothing else is possible**: `Chance` is only marked **best** if (a) nothing else in the **lower section** can score any points (> 0) with the current dice, and (b) in the **upper section** only areas with **fewer than three identicals** are still possible — no open upper field can reach its par (`count * face ≥ 3 * face`; Bonusstatus can't rise from any open upper field); it stays greenish-underlaid (it always scores total) but loses the intense/bold best mark otherwise. (previously stricter "no other open category scores at all"; reading estimated)
   3. **Viererpasch vor Dreierpasch**: with four identical dice, on a tie `Viererpasch` is marked instead of `Dreierpasch`. (reading estimated)
   4. **Otherwise by points**: the free row(s) with the largest enterable value are marked (ties: all).
-- **Kniffel-Bonus +100 is shown separately** (status message + `Kniffel-Bonus` scorecard row) and does not change which cell value counts for "best" (source: user request / estimated)
-- **Layer order**: base row → greenish underlay → intense highest → hover/selection → score-flash; Kniffel-Bonus +100 is shown separately and does not change which cell value counts for "highest" (source: user request / estimated)
+- **Kniffel-Bonus +100 is recorded in the Kniffel cell** (second Kniffel = 150) and does not change which cell value counts for "best" (source: user request / estimated)
+- **Layer order**: base row → greenish underlay → intense highest → hover/selection → score-flash; the +100 Kniffel bonus sits in the Kniffel cell and does not change which cell value counts for "highest" (source: user request / estimated)
 - **Color values**: greenish underlay + intense tone are chosen colors (estimated; no original evidence)
 
 ## Runtime Modes (CLI)
@@ -100,6 +100,16 @@ This game is built from the user's request for a classic German Kniffel (Yahtzee
 - **screenshot frames**: `120` (source: task)
 - **window**: `1280×800` logical, `high_dpi` on → e.g. 2560×1600 px on Retina (estimated)
 - **`--preview-playing` / `--preview-gameover`**: extra visual inspection previews (estimated)
+
+## Highscores
+- **Storage**: `highscores.json` in the same per-user config directory as `settings.json` (macOS `~/Library/Application Support/Kiniffel`, Windows `%APPDATA%\Kiniffel`, Linux `$XDG_CONFIG_HOME/kiniffel` or `~/.config/kiniffel`) (source: user request)
+- **Entry**: player name, kind (human/computer), final `grand_total`, local date `YYYY-MM-DD`; one entry per player per completed game (source: user request)
+- **Lists**: top 10 humans, top 10 computers and top 10 combined; the combined list is derived from all stored entries (source: user request)
+- **Retention**: best 100 entries per kind are kept; sort order is score descending, date descending, name ascending (source: this build)
+- **Recording**: only when a real game reaches game over; `--preview-*`, `--self-test` and unit tests never read or write the real file (source: this build)
+- **UI**: `Highscores` button in the setup header and a fourth button in the game-over card; overlay tabs Menschen / Computer / Gesamt, closable via button or `Esc` (source: user request)
+- **Resilience**: a missing, corrupt or unwritable file is ignored; lists stay empty and the game continues (source: this build)
+- **Date source**: local date via `libc::localtime_r` on Unix/macOS and `GetLocalTime` on Windows; no new crates (source: this build)
 
 ## Computer-Player AI Optimiser (`kniffel-ai`)
 - **Separate program**: `kniffel-ai` (own binary; no rendering; reuses the same `AiParams` + scoring rules as the game) — optimises the computer player empirically instead of trusting hand-written hints. (source: this build; person asked: "kannst Du ein Programm schreiben, mit dem Du die Spieler-KI optimieren kannst?")

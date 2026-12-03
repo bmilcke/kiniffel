@@ -277,7 +277,7 @@
       "group": "scoring",
       "value": 100,
       "unit": "points",
-      "source": "standard Kniffel rules (official Kniffel-Bonus +100 per extra Kniffel, Kniffel already 50)"
+      "source": "standard Kniffel rules (official Kniffel-Bonus +100 per extra Kniffel, added to the Kniffel row: 50 -> 150 -> 250)"
     },
     {
       "name": "bonusstatus counts only filled cells",
@@ -319,7 +319,7 @@
       "name": "kniffel bonus extra kniffel counted for highlighting",
       "group": "ui",
       "value": false,
-      "source": "cell value only; +100 Kniffel-Bonus shown separately"
+      "source": "cell value only; +100 Kniffel bonus is added to the Kniffel row"
     },
     {
       "name": "upper section preferred on 3 or 4 identicals",
@@ -366,14 +366,14 @@
     {
       "name": "kniffel bonus row shown",
       "group": "ui",
-      "value": true,
-      "source": "user report: extra Kniffel +100 must be visible; ENDSUMME = Oben mit Bonus + Unten gesamt + Kniffel-Bonus"
+      "value": false,
+      "source": "user request: remove separate Kniffel-Bonus row; extra +100 shown in the Kniffel cell"
     },
     {
-      "name": "kniffel cell stays 50 on extra kniffel",
+      "name": "kniffel cell on extra kniffel",
       "group": "scoring",
-      "value": true,
-      "source": "official Kniffel rules; user report"
+      "value": "50 + 100 per extra Kniffel (50, 150, 250, ...)",
+      "source": "user request: second Kniffel = 150 under Kniffel"
     },
     {
       "name": "window icon",
@@ -386,6 +386,30 @@
       "group": "display",
       "value": "16/32/64 px RGBA",
       "source": "miniquad window icon requirement"
+    },
+    {
+      "name": "highscores stored",
+      "group": "display",
+      "value": "highscores.json next to settings.json in the per-user config directory",
+      "source": "user request"
+    },
+    {
+      "name": "highscore tabs",
+      "group": "ui",
+      "value": "top 10 humans, top 10 computers, top 10 combined; tabbed overlay from setup and game over",
+      "source": "user request"
+    },
+    {
+      "name": "highscores recorded on completed game only",
+      "group": "scoring",
+      "value": "one entry per player per completed real game (name, kind, score, date); previews/self-tests/unit tests do not write",
+      "source": "user request"
+    },
+    {
+      "name": "highscore retention",
+      "group": "display",
+      "value": "best 100 per kind kept; sort score desc, date desc, name asc",
+      "source": "this build"
     },
     {
       "name": "enter auto-fill key",

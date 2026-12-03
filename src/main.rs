@@ -3,6 +3,7 @@
 mod ai;
 mod confetti;
 mod dice3d;
+mod highscores;
 mod i18n;
 mod rules;
 mod settings;
@@ -11,6 +12,7 @@ mod ui;
 use ai::{choose_best_category_p, choose_hold_or_score_p, AiParams, AiRollDecision};
 use confetti::ConfettiSystem;
 use dice3d::{draw_die_3d, target_rot_for_value, DieVisual};
+use highscores::HighscoreEntry;
 use i18n::{fmt1, fmt2, fmt3, fmt4, t, Lang};
 use macroquad::prelude::*;
 use rules::{format_par_delta, score_category, Category, Player, PlayerKind};
@@ -18,11 +20,12 @@ use serde::Serialize;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 use ui::{
-    draw_button, draw_game_over_backdrop, draw_game_over_overlay, draw_lang_button,
-    draw_language_dialog, draw_rounded_rect, draw_rounded_rect_lines, draw_rules_overlay,
-    draw_scorecard, draw_setup_panel, draw_smooth_ellipse, draw_table_and_hud,
+    draw_button, draw_game_over_backdrop, draw_game_over_overlay, draw_highscores_overlay,
+    draw_lang_button, draw_language_dialog, draw_rounded_rect, draw_rounded_rect_lines,
+    draw_rules_overlay, draw_scorecard, draw_setup_panel, draw_smooth_ellipse, draw_table_and_hud,
     handle_in_game_name_input, handle_setup_text_input, rect_contains, setup_dice_center, Fonts,
-    GameOverAction, LangDialogAction, Layout, NameEditEvent, NameEditor, SetupState,
+    GameOverAction, HighscoreAction, HighscoreTab, LangDialogAction, Layout, NameEditEvent,
+    NameEditor, SetupState,
 };
 
 #[derive(Debug, Clone)]
@@ -154,30 +157,43 @@ struct GameState {
     ai_params: AiParams,
     show_rules: bool,
     show_lang_dialog: bool,
+    show_highscores: bool,
+    highscore_tab: HighscoreTab,
     status_message: String,
     lang: Lang,
     rng: Rng,
     idle_time: f32,
     confetti: ConfettiSystem,
-    persist_player_names: bool,
+    persist_data: bool,
     saved_player_names: [String; 4],
+    highscores: Vec<HighscoreEntry>,
+}
+
+/// True while a modal overlay must swallow input meant for the screen below.
+fn modal_blocks_underlying_input(game: &GameState) -> bool {
+    game.show_rules || game.show_lang_dialog || game.show_highscores
 }
 
 impl GameState {
-    fn new(deterministic_seed: Option<u64>, persist_player_names: bool) -> Self {
+    fn new(deterministic_seed: Option<u64>, persist_data: bool) -> Self {
         let rng = match deterministic_seed {
             Some(s) => Rng::seeded(s),
             None => Rng::from_time(),
         };
         let lang = settings::preferred_lang();
         let mut setup = SetupState::for_lang(lang);
-        if persist_player_names {
+        if persist_data {
             if let Some(names) = settings::load_player_names() {
                 setup.apply_saved_names(&names);
             }
         }
         let saved_player_names = setup.names();
         let players = build_players_from_setup(&setup, lang);
+        let highscores = if persist_data {
+            highscores::load()
+        } else {
+            Vec::new()
+        };
         let dice = [
             DieVisual::new(0, 1),
             DieVisual::new(1, 4),
@@ -201,13 +217,16 @@ impl GameState {
             ai_params: load_ai_params(),
             show_rules: false,
             show_lang_dialog: false,
+            show_highscores: false,
+            highscore_tab: HighscoreTab::default(),
             status_message: t(lang, "status_setup").to_string(),
             lang,
             rng,
             idle_time: 0.0,
             confetti: ConfettiSystem::new(),
-            persist_player_names,
+            persist_data,
             saved_player_names,
+            highscores,
         }
     }
 
@@ -223,6 +242,7 @@ impl GameState {
         self.setup.editor.blur();
         self.in_game_name_editor.blur();
         self.confetti.clear();
+        self.show_highscores = false;
         self.players = build_players_from_setup(&self.setup, self.lang);
         self.active_player = 0;
         self.round = 1;
@@ -245,12 +265,28 @@ impl GameState {
     fn return_to_setup(&mut self) {
         self.in_game_name_editor.blur();
         self.confetti.clear();
+        self.show_highscores = false;
         self.mode = ScreenMode::Setup;
         self.ai_phase = AiPhase::Idle;
         self.status_message = t(self.lang, "status_setup_new").to_string();
     }
 
+    fn open_highscores(&mut self) {
+        self.in_game_name_editor.blur();
+        self.setup.editor.blur();
+        self.show_rules = false;
+        self.show_lang_dialog = false;
+        self.show_highscores = true;
+        if self.persist_data {
+            self.highscores = highscores::load();
+        }
+    }
+
     fn enter_game_over(&mut self, sw: f32, sh: f32) {
+        if self.persist_data && !matches!(self.mode, ScreenMode::GameOver { .. }) {
+            highscores::record_game(&self.players);
+            self.highscores = highscores::load();
+        }
         self.in_game_name_editor.blur();
         self.mode = ScreenMode::GameOver {
             inspect_board: false,
@@ -365,16 +401,17 @@ impl GameState {
         let dice_vals = self.dice_values();
         let joker = self.players[pi].card.kniffel_scored_50();
         let pts = score_category(dice_vals, cat, joker);
-        // Official Kniffel rule: extra Kniffel while Kniffel already scored 50 => +100 Kniffel-Bonus
+        // Official Kniffel rule: an extra Kniffel while Kniffel is already scored
+        // adds +100 to the Kniffel row itself (50 -> 150 -> 250 ...).
         let extra_kniffel = rules::kniffel_extra_bonus(dice_vals, &self.players[pi].card);
         self.players[pi].card.set(cat, pts);
         if extra_kniffel > 0 {
-            self.players[pi].card.kniffel_bonus_count += 1;
+            let kniffel_total = self.players[pi].card.add_extra_kniffel();
             let name = self.players[pi].name.clone();
             self.status_message = fmt4(
                 t(self.lang, "status_extra_kniffel"),
                 name,
-                rules::KNIFFEL_BONUS_POINTS,
+                kniffel_total,
                 pts,
                 cat.label(self.lang),
             );
@@ -505,7 +542,7 @@ impl GameState {
 
     /// Remember the current setup names when they differ from the last saved set.
     fn persist_player_names(&mut self) {
-        if !self.persist_player_names {
+        if !self.persist_data {
             return;
         }
         let names = self.setup.names();
@@ -935,10 +972,10 @@ async fn main() {
         None
     };
     // Self-test and screenshot previews must not overwrite the real user names.
-    let persist_player_names =
+    let persist_data =
         cli.self_test_path.is_none() && !cli.preview_playing && !cli.preview_gameover;
 
-    let mut game = GameState::new(deterministic, persist_player_names);
+    let mut game = GameState::new(deterministic, persist_data);
 
     // Optional visual-inspection preview modes (only when explicitly passed via CLI)
     if cli.preview_playing {
@@ -993,7 +1030,7 @@ async fn main() {
         let mouse: Vec2 = mouse_position().into();
         let mouse_clicked = is_mouse_button_pressed(MouseButton::Left) && self_test.is_none();
         // Clicks that may reach the game/setup/overlays underneath a modal dialog.
-        let ui_clicked = mouse_clicked && !game.show_rules && !game.show_lang_dialog;
+        let ui_clicked = mouse_clicked && !modal_blocks_underlying_input(&game);
 
         // Update animations
         for d in &mut game.dice {
@@ -1008,11 +1045,11 @@ async fn main() {
         let mut in_game_name_event = NameEditEvent::None;
 
         if game.mode == ScreenMode::Setup {
-            if self_test.is_none() && !game.show_rules && !game.show_lang_dialog {
+            if self_test.is_none() && !modal_blocks_underlying_input(&game) {
                 setup_name_event = handle_setup_text_input(&mut game.setup, dt, game.lang);
             }
         } else if game.mode == ScreenMode::Playing {
-            if self_test.is_none() && !game.show_rules && !game.show_lang_dialog {
+            if self_test.is_none() && !modal_blocks_underlying_input(&game) {
                 in_game_name_event = handle_in_game_name_input(
                     &mut game.in_game_name_editor,
                     &mut game.players,
@@ -1134,6 +1171,21 @@ async fn main() {
                 mouse,
             );
 
+            let hover_highscores = draw_button(
+                &fonts,
+                layout.highscores_btn,
+                t(game.lang, "highscores"),
+                13.0,
+                Color::new(0.24, 0.30, 0.28, 1.0),
+                Color::new(0.32, 0.40, 0.37, 1.0),
+                Color::new(0.94, 0.95, 0.92, 1.0),
+                true,
+                mouse,
+            );
+            if hover_highscores && ui_clicked {
+                game.open_highscores();
+            }
+
             let clicked_start = draw_setup_panel(
                 &fonts,
                 &layout,
@@ -1160,8 +1212,7 @@ async fn main() {
 
             // Keyboard Enter starts game ONLY when not editing (and not just confirmed) a player name
             let enter_start = self_test.is_none()
-                && !game.show_rules
-                && !game.show_lang_dialog
+                && !modal_blocks_underlying_input(&game)
                 && !game.setup.editor.is_editing()
                 && setup_name_event != NameEditEvent::Confirmed
                 && (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter));
@@ -1390,6 +1441,7 @@ async fn main() {
         if self_test.is_none()
             && !game.show_rules
             && !game.show_lang_dialog
+            && !game.show_highscores
             && game.mode == ScreenMode::Playing
             && !is_editing_in_game_name
         {
@@ -1437,6 +1489,8 @@ async fn main() {
             }
         } else if self_test.is_none() && game.show_lang_dialog && is_key_pressed(KeyCode::Escape) {
             game.show_lang_dialog = false;
+        } else if self_test.is_none() && game.show_highscores && is_key_pressed(KeyCode::Escape) {
+            game.show_highscores = false;
         } else if self_test.is_none() && game.show_rules && is_key_pressed(KeyCode::Escape) {
             game.show_rules = false;
         }
@@ -1466,6 +1520,7 @@ async fn main() {
                             inspect_board: true,
                         };
                     }
+                    GameOverAction::Highscores => game.open_highscores(),
                     GameOverAction::None => {}
                 }
             }
@@ -1477,6 +1532,23 @@ async fn main() {
                 game.confetti.draw_layer(true);
             }
             _ => {}
+        }
+
+        if game.show_highscores {
+            match draw_highscores_overlay(
+                &fonts,
+                sw,
+                sh,
+                &game.highscores,
+                game.highscore_tab,
+                mouse,
+                mouse_clicked,
+                game.lang,
+            ) {
+                HighscoreAction::Close => game.show_highscores = false,
+                HighscoreAction::Tab(tab) => game.highscore_tab = tab,
+                HighscoreAction::None => {}
+            }
         }
 
         if game.show_rules {
@@ -1494,7 +1566,7 @@ async fn main() {
 
         // Globe button opens the language dialog (top right of the left panel).
         let mut lang_button_clicked = false;
-        if !game.show_rules {
+        if !game.show_rules && !game.show_highscores {
             let lr = layout.lang_switch;
             if draw_lang_button(
                 &fonts,
@@ -1514,7 +1586,7 @@ async fn main() {
             }
         }
 
-        if game.show_lang_dialog {
+        if game.show_lang_dialog && !game.show_highscores {
             match draw_language_dialog(
                 &fonts,
                 sw,
@@ -1608,9 +1680,9 @@ mod tests {
     }
 
     // User report repro: roll a Kniffel, then roll a Kniffel again.
-    // Kniffel cell stays 50, a second Kniffel adds +100 Kniffel-Bonus AND is
-    // recorded in a free cell (Kniffel-Joker); totals must reconcile:
-    // ENDSUMME == Oben mit Bonus + Unten gesamt + Kniffel-Bonus == cells + bonuses.
+    // The extra +100 is recorded in the Kniffel row (50 -> 150) instead of a
+    // separate Kniffel-Bonus row; the roll still fills a free joker cell.
+    // ENDSUMME == Oben mit Bonus + Unten gesamt == cells + upper bonus.
     #[test]
     fn test_second_kniffel_repro_totals_reconcile() {
         let mut g = GameState::new(Some(42), false);
@@ -1624,7 +1696,6 @@ mod tests {
         g.rolls_used = 1;
         assert!(g.commit_score(Category::Kniffel, 1.0));
         assert_eq!(g.players[0].card.get(Category::Kniffel), Some(50));
-        assert_eq!(g.players[0].card.kniffel_bonus_points(), 0);
 
         // back to player 0 (single player advances round)
         g.active_player = 0;
@@ -1638,13 +1709,10 @@ mod tests {
         assert!(g.commit_score(Category::Vierer, 1.0));
 
         let card = &g.players[0].card;
-        // Kniffel cell itself is NOT re-scored; stays 50.
-        assert_eq!(card.get(Category::Kniffel), Some(50));
+        // Second Kniffel is noted in the Kniffel row: 50 + 100 = 150.
+        assert_eq!(card.get(Category::Kniffel), Some(150));
         // matching upper cell got its normal value (five 4s in Vierer = 20)
         assert_eq!(card.get(Category::Vierer), Some(20));
-        // +100 Kniffel-Bonus once
-        assert_eq!(card.kniffel_bonus_count, 1);
-        assert_eq!(card.kniffel_bonus_points(), 100);
         // no other cells disturbed by the extra Kniffel
         for c in Category::ALL {
             if c != Category::Vierer && c != Category::Kniffel {
@@ -1652,18 +1720,53 @@ mod tests {
             }
         }
         // Reconciliation shown on the scorecard rows:
-        // Oben mit Bonus + Unten gesamt + Kniffel-Bonus == ENDSUMME == grand_total
+        // Oben mit Bonus + Unten gesamt == ENDSUMME == grand_total
         let oben = card.upper_total_with_bonus();
         let unten = card.lower_sum();
-        let kniffel_bonus = card.kniffel_bonus_points();
-        assert_eq!(card.grand_total(), oben + unten + kniffel_bonus);
+        assert_eq!(card.grand_total(), oben + unten);
         let cells: u32 = Category::ALL.iter().filter_map(|&c| card.get(c)).sum();
-        assert_eq!(
-            card.grand_total(),
-            cells + card.upper_bonus() + kniffel_bonus
-        );
-        // Without a visible Kniffel-Bonus line, top+bottom would be exactly 100 less.
-        assert_eq!(card.grand_total() - kniffel_bonus, oben + unten);
+        assert_eq!(card.grand_total(), cells + card.upper_bonus());
+    }
+
+    #[test]
+    fn highscore_overlay_blocks_underlying_input() {
+        let mut g = GameState::new(Some(7), false);
+        assert!(!modal_blocks_underlying_input(&g));
+        g.show_highscores = true;
+        assert!(modal_blocks_underlying_input(&g));
+    }
+
+    #[test]
+    fn preview_game_over_does_not_load_or_record_highscores() {
+        let _env_guard = {
+            static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+            ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+        };
+        let dir =
+            std::env::temp_dir().join(format!("kniffel-preview-highscores-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("highscores.json");
+        let sentinel =
+            r#"{"entries":[{"name":"Sentinel","kind":"human","score":42,"date":"2026-01-01"}]}"#;
+        std::fs::write(&path, sentinel).unwrap();
+
+        let previous = std::env::var_os("KINIFFEL_CONFIG_DIR");
+        std::env::set_var("KINIFFEL_CONFIG_DIR", &dir);
+
+        let mut g = GameState::new(Some(7), false);
+        assert!(g.highscores.is_empty());
+        g.players = vec![Player::new("A".into(), PlayerKind::Human, 0)];
+        g.players[0].card.set(Category::Chance, 123);
+        g.enter_game_over(1280.0, 800.0);
+        assert!(g.highscores.is_empty());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), sentinel);
+
+        match previous {
+            Some(value) => std::env::set_var("KINIFFEL_CONFIG_DIR", value),
+            None => std::env::remove_var("KINIFFEL_CONFIG_DIR"),
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
