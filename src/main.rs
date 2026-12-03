@@ -365,16 +365,17 @@ impl GameState {
         let dice_vals = self.dice_values();
         let joker = self.players[pi].card.kniffel_scored_50();
         let pts = score_category(dice_vals, cat, joker);
-        // Official Kniffel rule: extra Kniffel while Kniffel already scored 50 => +100 Kniffel-Bonus
+        // Official Kniffel rule: an extra Kniffel while Kniffel is already scored
+        // adds +100 to the Kniffel row itself (50 -> 150 -> 250 ...).
         let extra_kniffel = rules::kniffel_extra_bonus(dice_vals, &self.players[pi].card);
         self.players[pi].card.set(cat, pts);
         if extra_kniffel > 0 {
-            self.players[pi].card.kniffel_bonus_count += 1;
+            let kniffel_total = self.players[pi].card.add_extra_kniffel();
             let name = self.players[pi].name.clone();
             self.status_message = fmt4(
                 t(self.lang, "status_extra_kniffel"),
                 name,
-                rules::KNIFFEL_BONUS_POINTS,
+                kniffel_total,
                 pts,
                 cat.label(self.lang),
             );
@@ -1608,9 +1609,9 @@ mod tests {
     }
 
     // User report repro: roll a Kniffel, then roll a Kniffel again.
-    // Kniffel cell stays 50, a second Kniffel adds +100 Kniffel-Bonus AND is
-    // recorded in a free cell (Kniffel-Joker); totals must reconcile:
-    // ENDSUMME == Oben mit Bonus + Unten gesamt + Kniffel-Bonus == cells + bonuses.
+    // The extra +100 is recorded in the Kniffel row (50 -> 150) instead of a
+    // separate Kniffel-Bonus row; the roll still fills a free joker cell.
+    // ENDSUMME == Oben mit Bonus + Unten gesamt == cells + upper bonus.
     #[test]
     fn test_second_kniffel_repro_totals_reconcile() {
         let mut g = GameState::new(Some(42), false);
@@ -1624,7 +1625,6 @@ mod tests {
         g.rolls_used = 1;
         assert!(g.commit_score(Category::Kniffel, 1.0));
         assert_eq!(g.players[0].card.get(Category::Kniffel), Some(50));
-        assert_eq!(g.players[0].card.kniffel_bonus_points(), 0);
 
         // back to player 0 (single player advances round)
         g.active_player = 0;
@@ -1638,13 +1638,10 @@ mod tests {
         assert!(g.commit_score(Category::Vierer, 1.0));
 
         let card = &g.players[0].card;
-        // Kniffel cell itself is NOT re-scored; stays 50.
-        assert_eq!(card.get(Category::Kniffel), Some(50));
+        // Second Kniffel is noted in the Kniffel row: 50 + 100 = 150.
+        assert_eq!(card.get(Category::Kniffel), Some(150));
         // matching upper cell got its normal value (five 4s in Vierer = 20)
         assert_eq!(card.get(Category::Vierer), Some(20));
-        // +100 Kniffel-Bonus once
-        assert_eq!(card.kniffel_bonus_count, 1);
-        assert_eq!(card.kniffel_bonus_points(), 100);
         // no other cells disturbed by the extra Kniffel
         for c in Category::ALL {
             if c != Category::Vierer && c != Category::Kniffel {
@@ -1652,18 +1649,12 @@ mod tests {
             }
         }
         // Reconciliation shown on the scorecard rows:
-        // Oben mit Bonus + Unten gesamt + Kniffel-Bonus == ENDSUMME == grand_total
+        // Oben mit Bonus + Unten gesamt == ENDSUMME == grand_total
         let oben = card.upper_total_with_bonus();
         let unten = card.lower_sum();
-        let kniffel_bonus = card.kniffel_bonus_points();
-        assert_eq!(card.grand_total(), oben + unten + kniffel_bonus);
+        assert_eq!(card.grand_total(), oben + unten);
         let cells: u32 = Category::ALL.iter().filter_map(|&c| card.get(c)).sum();
-        assert_eq!(
-            card.grand_total(),
-            cells + card.upper_bonus() + kniffel_bonus
-        );
-        // Without a visible Kniffel-Bonus line, top+bottom would be exactly 100 less.
-        assert_eq!(card.grand_total() - kniffel_bonus, oben + unten);
+        assert_eq!(card.grand_total(), cells + card.upper_bonus());
     }
 
     #[test]

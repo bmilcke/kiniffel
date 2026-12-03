@@ -224,7 +224,6 @@ fn de(key: &str) -> Option<&'static str> {
         "at_63_35" => "ab 63: +35",
         "upper_bonus" => "Oben mit Bonus",
         "lower_total" => "Unten gesamt",
-        "kniffel_bonus" => "Kniffel-Bonus",
         "total" => "ENDSUMME",
         "total_hint" => "Gesamt",
         // Roll button
@@ -247,7 +246,7 @@ fn de(key: &str) -> Option<&'static str> {
         "status_ai_holds" => "{} behält {} Würfel und würfelt neu…",
         "status_ai_reroll_all" => "{} würfelt alle 5 Würfel neu…",
         "status_ai_scores" => "{} trägt {} Punkte bei {} ein.",
-        "status_extra_kniffel" => "{}: zusätzlicher Kniffel! +{} Kniffel-Bonus, {} Punkte bei {} eingetragen.",
+        "status_extra_kniffel" => "{}: zusätzlicher Kniffel! Kniffel jetzt bei {} Punkten, {} Punkte bei {} eingetragen.",
         // Rules overlay
         "rules_title" => "KIniffel – REGELN & BONUSSTATUS",
         "rules_close" => "Schließen",
@@ -270,7 +269,7 @@ fn de(key: &str) -> Option<&'static str> {
         "rules_lower5" => "• Große Straße: 5 aufeinanderfolgende Zahlen (1-5 oder 2-6) = 40 Punkte.",
         "rules_lower6" => "• Kniffel: 5 gleiche Würfel = 50 Punkte.",
         "rules_lower7" => "• Chance: beliebige Kombination – Summe aller 5 Würfel.",
-        "rules_joker" => "• Joker: Nach einem Kniffel (50) zählt jeder weitere Kniffel als Full House/Straße und bringt +100 Bonus.",
+        "rules_joker" => "• Joker: Nach einem Kniffel (50) zählt jeder weitere Kniffel als Full House/Straße; zusätzlich +100 auf die Kniffel-Zeile (2. Kniffel = 150).",
         // Game over
         "game_over_solo" => "Spiel beendet: {} Punkte!",
         "tie" => "Unentschieden bei {} Punkten!",
@@ -361,7 +360,6 @@ fn en(key: &str) -> Option<&'static str> {
         "at_63_35" => "at 63: +35",
         "upper_bonus" => "Upper + bonus",
         "lower_total" => "Lower total",
-        "kniffel_bonus" => "Kniffel bonus",
         "total" => "TOTAL",
         "total_hint" => "Total",
         // Roll button
@@ -384,7 +382,7 @@ fn en(key: &str) -> Option<&'static str> {
         "status_ai_holds" => "{} keeps {} dice and rerolls…",
         "status_ai_reroll_all" => "{} rerolls all 5 dice…",
         "status_ai_scores" => "{} scores {} points in {}.",
-        "status_extra_kniffel" => "{}: extra Kniffel! +{} Kniffel bonus, {} points scored in {}.",
+        "status_extra_kniffel" => "{}: extra Kniffel! Kniffel now at {}, {} points scored in {}.",
         // Rules overlay
         "rules_title" => "KIniffel – RULES & BONUS STATUS",
         "rules_close" => "Close",
@@ -407,7 +405,7 @@ fn en(key: &str) -> Option<&'static str> {
         "rules_lower5" => "• Large straight: 5 consecutive numbers (1-5 or 2-6) = 40 points.",
         "rules_lower6" => "• Kniffel (Yahtzee): 5 identical dice = 50 points.",
         "rules_lower7" => "• Chance: any combination – sum of all 5 dice.",
-        "rules_joker" => "• Joker: after a Kniffel (50), every further Kniffel counts as full house/straight and adds +100 bonus.",
+        "rules_joker" => "• Joker: after a Kniffel (50), every further Kniffel counts as full house/straight; additionally +100 goes to the Kniffel row (2nd Kniffel = 150).",
         // Game over
         "game_over_solo" => "Game over: {} points!",
         "tie" => "Tie at {} points!",
@@ -498,7 +496,6 @@ fn fr(key: &str) -> Option<&'static str> {
         "at_63_35" => "à 63 : +35",
         "upper_bonus" => "Haut avec bonus",
         "lower_total" => "Total bas",
-        "kniffel_bonus" => "Bonus Kniffel",
         "total" => "TOTAL",
         "total_hint" => "Total",
         // Roll button
@@ -521,7 +518,7 @@ fn fr(key: &str) -> Option<&'static str> {
         "status_ai_holds" => "{} garde {} dés et relance…",
         "status_ai_reroll_all" => "{} relance les 5 dés…",
         "status_ai_scores" => "{} inscrit {} points dans {}.",
-        "status_extra_kniffel" => "{} : Kniffel supplémentaire ! +{} bonus Kniffel, {} points inscrits dans {}.",
+        "status_extra_kniffel" => "{} : Kniffel supplémentaire ! Kniffel à {} points, {} points inscrits dans {}.",
         // Rules overlay
         "rules_title" => "KIniffel – RÈGLES ET STATUT BONUS",
         "rules_close" => "Fermer",
@@ -544,7 +541,7 @@ fn fr(key: &str) -> Option<&'static str> {
         "rules_lower5" => "• Grande suite : 5 chiffres consécutifs (1-5 ou 2-6) = 40 points.",
         "rules_lower6" => "• Kniffel (Yahtzee) : 5 dés identiques = 50 points.",
         "rules_lower7" => "• Chance : toute combinaison – somme des 5 dés.",
-        "rules_joker" => "• Joker : après un Kniffel (50), chaque nouveau Kniffel vaut full/suite et rapporte +100 de bonus.",
+        "rules_joker" => "• Joker : après un Kniffel (50), chaque nouveau Kniffel vaut full/suite ; en plus, +100 sur la ligne Kniffel (2e Kniffel = 150).",
         // Game over
         "game_over_solo" => "Partie terminée : {} points !",
         "tie" => "Égalité à {} points !",
@@ -635,7 +632,6 @@ fn nl(key: &str) -> Option<&'static str> {
         "at_63_35" => "bij 63: +35",
         "upper_bonus" => "Boven met bonus",
         "lower_total" => "Totaal onder",
-        "kniffel_bonus" => "Kniffel-bonus",
         "total" => "TOTAAL",
         "total_hint" => "Totaal",
         // Roll button
@@ -658,7 +654,7 @@ fn nl(key: &str) -> Option<&'static str> {
         "status_ai_holds" => "{} houdt {} dobbelstenen vast en werpt opnieuw…",
         "status_ai_reroll_all" => "{} werpt alle 5 dobbelstenen opnieuw…",
         "status_ai_scores" => "{} scoort {} punten bij {}.",
-        "status_extra_kniffel" => "{}: extra Kniffel! +{} Kniffel-bonus, {} punten bij {} ingevoerd.",
+        "status_extra_kniffel" => "{}: extra Kniffel! Kniffel staat nu op {}, {} punten bij {} ingevoerd.",
         // Rules overlay
         "rules_title" => "KIniffel – SPELREGELS & BONUSSTATUS",
         "rules_close" => "Sluiten",
@@ -681,7 +677,7 @@ fn nl(key: &str) -> Option<&'static str> {
         "rules_lower5" => "• Grote straat: 5 opeenvolgende getallen (1-5 of 2-6) = 40 punten.",
         "rules_lower6" => "• Kniffel (Yahtzee): 5 dezelfde dobbelstenen = 50 punten.",
         "rules_lower7" => "• Kans: elke combinatie – som van alle 5 dobbelstenen.",
-        "rules_joker" => "• Joker: na een Kniffel (50) telt elke volgende Kniffel als full house/straat en geeft +100 bonus.",
+        "rules_joker" => "• Joker: na een Kniffel (50) telt elke volgende Kniffel als full house/straat; bovendien +100 op de Kniffel-rij (2e Kniffel = 150).",
         // Game over
         "game_over_solo" => "Spel afgelopen: {} punten!",
         "tie" => "Gelijkspel bij {} punten!",
@@ -772,7 +768,6 @@ fn es(key: &str) -> Option<&'static str> {
         "at_63_35" => "con 63: +35",
         "upper_bonus" => "Superior con bonus",
         "lower_total" => "Total inferior",
-        "kniffel_bonus" => "Bonus Kniffel",
         "total" => "TOTAL",
         "total_hint" => "Total",
         // Roll button
@@ -795,7 +790,7 @@ fn es(key: &str) -> Option<&'static str> {
         "status_ai_holds" => "{} guarda {} dados y vuelve a tirar…",
         "status_ai_reroll_all" => "{} vuelve a tirar los 5 dados…",
         "status_ai_scores" => "{} anota {} puntos en {}.",
-        "status_extra_kniffel" => "{}: ¡Kniffel adicional! +{} de bonus Kniffel, {} puntos anotados en {}.",
+        "status_extra_kniffel" => "{}: ¡Kniffel adicional! Kniffel ahora en {}, {} puntos anotados en {}.",
         // Rules overlay
         "rules_title" => "KIniffel – REGLAS Y ESTADO DE BONUS",
         "rules_close" => "Cerrar",
@@ -818,7 +813,7 @@ fn es(key: &str) -> Option<&'static str> {
         "rules_lower5" => "• Escalera grande: 5 números consecutivos (1-5 o 2-6) = 40 puntos.",
         "rules_lower6" => "• Kniffel (Yahtzee): 5 dados iguales = 50 puntos.",
         "rules_lower7" => "• Suerte: cualquier combinación; suma de los 5 dados.",
-        "rules_joker" => "• Comodín: tras un Kniffel (50), cada Kniffel adicional vale como full/escalera y suma +100 de bonus.",
+        "rules_joker" => "• Comodín: tras un Kniffel (50), cada Kniffel adicional vale como full/escalera; además +100 en la fila Kniffel (2.º Kniffel = 150).",
         // Game over
         "game_over_solo" => "¡Partida terminada: {} puntos!",
         "tie" => "¡Empate a {} puntos!",
@@ -909,7 +904,6 @@ fn pt(key: &str) -> Option<&'static str> {
         "at_63_35" => "com 63: +35",
         "upper_bonus" => "Superior com bônus",
         "lower_total" => "Total inferior",
-        "kniffel_bonus" => "Bônus Kniffel",
         "total" => "TOTAL",
         "total_hint" => "Total",
         // Roll button
@@ -932,7 +926,7 @@ fn pt(key: &str) -> Option<&'static str> {
         "status_ai_holds" => "{} segura {} dados e joga novamente…",
         "status_ai_reroll_all" => "{} joga novamente os 5 dados…",
         "status_ai_scores" => "{} marca {} pontos em {}.",
-        "status_extra_kniffel" => "{}: Kniffel extra! +{} de bônus Kniffel, {} pontos marcados em {}.",
+        "status_extra_kniffel" => "{}: Kniffel extra! Kniffel agora com {}, {} pontos marcados em {}.",
         // Rules overlay
         "rules_title" => "KIniffel – REGRAS E STATUS DE BÔNUS",
         "rules_close" => "Fechar",
@@ -955,7 +949,7 @@ fn pt(key: &str) -> Option<&'static str> {
         "rules_lower5" => "• Sequência grande: 5 números consecutivos (1-5 ou 2-6) = 40 pontos.",
         "rules_lower6" => "• Kniffel (Yahtzee): 5 dados iguais = 50 pontos.",
         "rules_lower7" => "• Sorte: qualquer combinação; soma dos 5 dados.",
-        "rules_joker" => "• Curinga: depois de um Kniffel (50), cada novo Kniffel vale como full/sequência e dá +100 de bônus.",
+        "rules_joker" => "• Curinga: depois de um Kniffel (50), cada novo Kniffel vale como full/sequência; além disso +100 na linha Kniffel (2.º Kniffel = 150).",
         // Game over
         "game_over_solo" => "Jogo encerrado: {} pontos!",
         "tie" => "Empate com {} pontos!",
@@ -1076,7 +1070,6 @@ mod tests {
         "at_63_35",
         "upper_bonus",
         "lower_total",
-        "kniffel_bonus",
         "total",
         "total_hint",
         "roll_btn",

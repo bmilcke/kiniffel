@@ -958,14 +958,15 @@ fn reroll_unheld(dice: &mut [u8; 5], hold: [bool; 5], rng: &mut SimRng) {
     }
 }
 
-/// Commit `cat` on `card` for `dice`, including Kniffel-Joker and extra-Kniffel +100.
+/// Commit `cat` on `card` for `dice`, including Kniffel-Joker and the extra-Kniffel
+/// +100 that is recorded in the Kniffel row.
 pub fn commit_score_headless(card: &mut Scorecard, dice: [u8; 5], cat: Category) {
     let kniffel50 = card.kniffel_scored_50();
     let pts = score_category(dice, cat, kniffel50);
     let extra = crate::rules::kniffel_extra_bonus(dice, card);
     card.set(cat, pts);
     if extra > 0 {
-        card.kniffel_bonus_count += 1;
+        card.add_extra_kniffel();
     }
 }
 

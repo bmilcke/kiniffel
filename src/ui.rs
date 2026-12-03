@@ -1392,7 +1392,7 @@ pub fn draw_scorecard(
     };
     let player_col_w = (inner_w - label_col_w) / (num_players as f32);
 
-    // 20 rows total:
+    // 19 rows total:
     // 0..6: 1er..6er
     // 6: Gesamt oben
     // 7: Bonusstatus (Abweichung)
@@ -1400,9 +1400,8 @@ pub fn draw_scorecard(
     // 9: Oben mit Bonus
     // 10..16: Dreierpasch..Chance
     // 17: Unten gesamt
-    // 18: Kniffel-Bonus (+100 je zusätzlichem Kniffel)
-    // 19: Endsumme
-    const TOTAL_ROWS: usize = 20;
+    // 18: Endsumme
+    const TOTAL_ROWS: usize = 19;
     let table_top = sc.y + pad_top + header_h;
     let table_h = sc.h - pad_top * 2.0 - header_h - 4.0;
     let row_h = (table_h / (TOTAL_ROWS as f32)).max(24.0);
@@ -1445,7 +1444,7 @@ pub fn draw_scorecard(
                 col_x,
                 header_y,
                 player_col_w,
-                header_h + row_h * 19.0,
+                header_h + row_h * 18.0,
                 Color::new(1.0, 0.95, 0.78, 0.55),
             );
         }
@@ -1657,7 +1656,7 @@ pub fn draw_scorecard(
         None
     };
 
-    // Draw all 20 rows
+    // Draw all 19 rows
     for row_idx in 0..TOTAL_ROWS {
         let ry = table_top + (row_idx as f32) * row_h;
         let cy = ry + row_h * 0.5;
@@ -1665,13 +1664,13 @@ pub fn draw_scorecard(
         // Row background styling
         let row_bg = match row_idx {
             7 => Color::new(0.90, 0.96, 0.91, 1.0), // Bonusstatus highlighted row!
-            6 | 8 | 9 | 17 | 18 => Color::new(0.92, 0.90, 0.84, 0.85),
-            19 => Color::new(0.16, 0.24, 0.20, 1.0), // Endsumme bold dark row
+            6 | 8 | 9 | 17 => Color::new(0.92, 0.90, 0.84, 0.85),
+            18 => Color::new(0.16, 0.24, 0.20, 1.0), // Endsumme bold dark row
             _ if row_idx % 2 == 1 => Color::new(0.94, 0.92, 0.86, 0.45),
             _ => Color::new(0.0, 0.0, 0.0, 0.0),
         };
         if row_bg.a > 0.0 {
-            if row_idx == 19 {
+            if row_idx == 18 {
                 draw_rounded_rect(inner_x, ry + 1.0, inner_w, row_h - 1.0, 6.0, row_bg);
             } else {
                 draw_rectangle(inner_x, ry, inner_w, row_h, row_bg);
@@ -1776,12 +1775,6 @@ pub fn draw_scorecard(
                         true,
                     ),
                     18 => (
-                        t(lang, "kniffel_bonus"),
-                        "+100",
-                        Color::new(0.76, 0.45, 0.04, 1.0),
-                        true,
-                    ),
-                    19 => (
                         t(lang, "total"),
                         t(lang, "total_hint"),
                         Color::new(0.97, 0.90, 0.65, 1.0),
@@ -1793,12 +1786,12 @@ pub fn draw_scorecard(
                     title,
                     inner_x + 8.0,
                     cy + 5.0,
-                    if row_idx == 19 { 15.0 } else { 13.5 },
+                    if row_idx == 18 { 15.0 } else { 13.5 },
                     col,
                     bold,
                 );
                 if !hint.is_empty() {
-                    let hcol = if row_idx == 19 {
+                    let hcol = if row_idx == 18 {
                         Color::new(0.76, 0.84, 0.78, 0.8)
                     } else if row_idx == 7 {
                         Color::new(0.14, 0.46, 0.28, 0.9)
@@ -2030,16 +2023,6 @@ pub fn draw_scorecard(
                         );
                     }
                     18 => {
-                        // Kniffel-Bonus: +100 per extra Kniffel rolled after Kniffel was scored 50.
-                        let kb = p.card.kniffel_bonus_points();
-                        let (txt, col) = if kb > 0 {
-                            (format!("+{}", kb), Color::new(0.76, 0.45, 0.04, 1.0))
-                        } else {
-                            ("0".to_string(), Color::new(0.56, 0.52, 0.48, 1.0))
-                        };
-                        fonts.draw_centered(&txt, cx, cy, 14.0, col, kb > 0);
-                    }
-                    19 => {
                         let total = p.card.grand_total();
                         let is_leader = total > 0 && total == best_score;
                         let col = if is_leader {
@@ -2060,7 +2043,7 @@ pub fn draw_scorecard(
         }
 
         // Row grid line
-        if row_idx < 19 {
+        if row_idx < 18 {
             let line_w = if row_idx == 5 || row_idx == 9 || row_idx == 16 || row_idx == 17 {
                 1.5
             } else {
@@ -2089,7 +2072,7 @@ pub fn draw_scorecard(
             vx,
             header_y + 4.0,
             vx,
-            table_top + row_h * 19.0,
+            table_top + row_h * 18.0,
             1.0,
             Color::new(0.74, 0.70, 0.62, 0.7),
         );

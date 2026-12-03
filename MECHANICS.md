@@ -75,8 +75,8 @@ This game is built from the user's request for a classic German Kniffel (Yahtzee
 ## Kniffel Rules Fidelity & Known Divergences
 - **Base rules**: classic Kniffel (Yahtzee-style), 5 dice, 3 rolls/turn, 13 categories, upper +35 @ ≥63, standard lower-section values (source: standard Kniffel rules)
 - **Bonusstatus** (extra requested feature, not in original Kniffel): `sum(score - 3*face)` over *filled* upper cells only; open cells count as nothing yet (source: user request); final Bonusstatus `= upper total - 63`; `≥ 0` ⇔ +35 bonus secured
-- **Kniffel-Bonus**: official Kniffel rule — once Kniffel is scored 50, **every further Kniffel rolled adds +100** on top of the cell value (`KNIFFEL_BONUS_POINTS = 100`); counted per player, added to Endsumme, shown via status message **and a visible `Kniffel-Bonus +100` scorecard row** (source: standard Kniffel rules); only applies while Kniffel field already has 50; Kniffel cell itself stays 50 (source: user report). Totals reconcile: `ENDSUMME = Oben mit Bonus + Unten gesamt + Kniffel-Bonus` (= sum of all 13 cells + upper bonus + Kniffel-Bonus).
-- **Kniffel-Joker**: extra Kniffel while Kniffel already scored 50 → Full House 25 / Kleine Straße 30 / Große Straße 40 full on any open cell, plus +100 Kniffel-Bonus; upper matching cell gets its normal value if free; **strict official Joker order NOT enforced** (matching open upper cell first / open lower cell) (estimated)
+- **Kniffel-Bonus**: official Kniffel rule — once Kniffel is scored 50, **every further Kniffel adds +100 to the Kniffel row itself** (`KNIFFEL_BONUS_POINTS = 100`; the cell shows 50 → 150 → 250 …) and is included in `Unten gesamt`; there is **no separate Kniffel-Bonus row** (source: standard Kniffel rules; user request). Totals reconcile: `ENDSUMME = Oben mit Bonus + Unten gesamt` (= sum of all 13 cells + upper bonus).
+- **Kniffel-Joker**: extra Kniffel while Kniffel already scored 50 → Full House 25 / Kleine Straße 30 / Große Straße 40 full on any open cell, plus +100 added to the Kniffel row; upper matching cell gets its normal value if free; **strict official Joker order NOT enforced** (matching open upper cell first / open lower cell) (estimated)
 - **Full House** = 3+2 distinct; 5-of-a-kind scores 0 in Full House unless Kniffel-Joker applies (source: standard Kniffel rules)
 
 ## Enterable-Row Highlighting (user requirement)
@@ -89,8 +89,8 @@ This game is built from the user's request for a classic German Kniffel (Yahtzee
   2. **Chance only when nothing else is possible**: `Chance` is only marked **best** if (a) nothing else in the **lower section** can score any points (> 0) with the current dice, and (b) in the **upper section** only areas with **fewer than three identicals** are still possible — no open upper field can reach its par (`count * face ≥ 3 * face`; Bonusstatus can't rise from any open upper field); it stays greenish-underlaid (it always scores total) but loses the intense/bold best mark otherwise. (previously stricter "no other open category scores at all"; reading estimated)
   3. **Viererpasch vor Dreierpasch**: with four identical dice, on a tie `Viererpasch` is marked instead of `Dreierpasch`. (reading estimated)
   4. **Otherwise by points**: the free row(s) with the largest enterable value are marked (ties: all).
-- **Kniffel-Bonus +100 is shown separately** (status message + `Kniffel-Bonus` scorecard row) and does not change which cell value counts for "best" (source: user request / estimated)
-- **Layer order**: base row → greenish underlay → intense highest → hover/selection → score-flash; Kniffel-Bonus +100 is shown separately and does not change which cell value counts for "highest" (source: user request / estimated)
+- **Kniffel-Bonus +100 is recorded in the Kniffel cell** (second Kniffel = 150) and does not change which cell value counts for "best" (source: user request / estimated)
+- **Layer order**: base row → greenish underlay → intense highest → hover/selection → score-flash; the +100 Kniffel bonus sits in the Kniffel cell and does not change which cell value counts for "highest" (source: user request / estimated)
 - **Color values**: greenish underlay + intense tone are chosen colors (estimated; no original evidence)
 
 ## Runtime Modes (CLI)
