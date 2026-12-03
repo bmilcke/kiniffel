@@ -12,6 +12,7 @@ mod ui;
 use ai::{choose_best_category_p, choose_hold_or_score_p, AiParams, AiRollDecision};
 use confetti::ConfettiSystem;
 use dice3d::{draw_die_3d, target_rot_for_value, DieVisual};
+use highscores::HighscoreEntry;
 use i18n::{fmt1, fmt2, fmt3, fmt4, t, Lang};
 use macroquad::prelude::*;
 use rules::{format_par_delta, score_category, Category, Player, PlayerKind};
@@ -160,25 +161,31 @@ struct GameState {
     rng: Rng,
     idle_time: f32,
     confetti: ConfettiSystem,
-    persist_player_names: bool,
+    persist_data: bool,
     saved_player_names: [String; 4],
+    highscores: Vec<HighscoreEntry>,
 }
 
 impl GameState {
-    fn new(deterministic_seed: Option<u64>, persist_player_names: bool) -> Self {
+    fn new(deterministic_seed: Option<u64>, persist_data: bool) -> Self {
         let rng = match deterministic_seed {
             Some(s) => Rng::seeded(s),
             None => Rng::from_time(),
         };
         let lang = settings::preferred_lang();
         let mut setup = SetupState::for_lang(lang);
-        if persist_player_names {
+        if persist_data {
             if let Some(names) = settings::load_player_names() {
                 setup.apply_saved_names(&names);
             }
         }
         let saved_player_names = setup.names();
         let players = build_players_from_setup(&setup, lang);
+        let highscores = if persist_data {
+            highscores::load()
+        } else {
+            Vec::new()
+        };
         let dice = [
             DieVisual::new(0, 1),
             DieVisual::new(1, 4),
@@ -207,8 +214,9 @@ impl GameState {
             rng,
             idle_time: 0.0,
             confetti: ConfettiSystem::new(),
-            persist_player_names,
+            persist_data,
             saved_player_names,
+            highscores,
         }
     }
 
@@ -252,6 +260,10 @@ impl GameState {
     }
 
     fn enter_game_over(&mut self, sw: f32, sh: f32) {
+        if self.persist_data && !matches!(self.mode, ScreenMode::GameOver { .. }) {
+            highscores::record_game(&self.players);
+            self.highscores = highscores::load();
+        }
         self.in_game_name_editor.blur();
         self.mode = ScreenMode::GameOver {
             inspect_board: false,
@@ -507,7 +519,7 @@ impl GameState {
 
     /// Remember the current setup names when they differ from the last saved set.
     fn persist_player_names(&mut self) {
-        if !self.persist_player_names {
+        if !self.persist_data {
             return;
         }
         let names = self.setup.names();
@@ -937,10 +949,10 @@ async fn main() {
         None
     };
     // Self-test and screenshot previews must not overwrite the real user names.
-    let persist_player_names =
+    let persist_data =
         cli.self_test_path.is_none() && !cli.preview_playing && !cli.preview_gameover;
 
-    let mut game = GameState::new(deterministic, persist_player_names);
+    let mut game = GameState::new(deterministic, persist_data);
 
     // Optional visual-inspection preview modes (only when explicitly passed via CLI)
     if cli.preview_playing {
@@ -1656,6 +1668,16 @@ mod tests {
         assert_eq!(card.grand_total(), oben + unten);
         let cells: u32 = Category::ALL.iter().filter_map(|&c| card.get(c)).sum();
         assert_eq!(card.grand_total(), cells + card.upper_bonus());
+    }
+
+    #[test]
+    fn preview_game_over_does_not_load_or_record_highscores() {
+        let mut g = GameState::new(Some(7), false);
+        assert!(g.highscores.is_empty());
+        g.players = vec![Player::new("A".into(), PlayerKind::Human, 0)];
+        g.players[0].card.set(Category::Chance, 123);
+        g.enter_game_over(1280.0, 800.0);
+        assert!(g.highscores.is_empty());
     }
 
     #[test]
