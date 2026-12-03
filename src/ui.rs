@@ -1881,13 +1881,7 @@ pub fn draw_scorecard(
                         } else {
                             format!("{}", val)
                         };
-                        let col = if val == 0 {
-                            Color::new(0.56, 0.54, 0.50, 1.0)
-                        } else if cat == Category::Kniffel && val == 50 {
-                            Color::new(0.76, 0.45, 0.04, 1.0)
-                        } else {
-                            Color::new(0.14, 0.16, 0.20, 1.0)
-                        };
+                        let col = lower_cell_text_color(cat, val);
                         fonts.draw_centered(&txt, cx, cy, 14.5, col, true);
                     }
                 } else if pi == active_player_idx && (can_score_now || ai_preview_cat == Some(cat))
@@ -2105,6 +2099,18 @@ fn row_to_category(row: usize) -> Option<Category> {
         Some(Category::ALL[row - 4])
     } else {
         None
+    }
+}
+
+/// Text color for a committed lower-section cell value.
+/// A Kniffel keeps its accent color for every stored value (50, 150, 250, ...).
+fn lower_cell_text_color(cat: Category, val: u32) -> Color {
+    if val == 0 {
+        Color::new(0.56, 0.54, 0.50, 1.0)
+    } else if cat == Category::Kniffel && val >= 50 {
+        Color::new(0.76, 0.45, 0.04, 1.0)
+    } else {
+        Color::new(0.14, 0.16, 0.20, 1.0)
     }
 }
 
@@ -3414,7 +3420,8 @@ pub fn draw_game_over_overlay(
 
 #[cfg(test)]
 mod tests {
-    use super::truncate_name;
+    use super::{lower_cell_text_color, truncate_name};
+    use crate::rules::Category;
 
     #[test]
     fn long_names_are_truncated_for_highscore_rows() {
@@ -3422,5 +3429,21 @@ mod tests {
         let long = truncate_name("Ein sehr langer Spielername", 12);
         assert_eq!(long.chars().count(), 12);
         assert!(long.ends_with('…'));
+    }
+
+    #[test]
+    fn extra_kniffel_keeps_the_kniffel_accent_color() {
+        let accent = (0.76, 0.45, 0.04, 1.0);
+        for val in [50, 150, 250] {
+            let c = lower_cell_text_color(Category::Kniffel, val);
+            assert_eq!((c.r, c.g, c.b, c.a), accent, "value {val}");
+        }
+        let zero = lower_cell_text_color(Category::Kniffel, 0);
+        assert_eq!((zero.r, zero.g, zero.b, zero.a), (0.56, 0.54, 0.50, 1.0));
+        let chance = lower_cell_text_color(Category::Chance, 150);
+        assert_eq!(
+            (chance.r, chance.g, chance.b, chance.a),
+            (0.14, 0.16, 0.20, 1.0)
+        );
     }
 }
