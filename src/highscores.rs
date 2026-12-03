@@ -283,6 +283,44 @@ mod tests {
     }
 
     #[test]
+    fn equal_scores_prune_deterministically_per_kind() {
+        let path = temp_path("tie-prune");
+        let mut players: Vec<Player> = (0..95)
+            .map(|i| player(&format!("H{i:03}"), PlayerKind::Human, 200))
+            .collect();
+        players.extend((0..10).map(|i| player(&format!("T{i:02}"), PlayerKind::Human, 100)));
+        players.extend((0..5).map(|i| player(&format!("C{i}"), PlayerKind::Computer, 150)));
+
+        record_game_to(&path, &players, "2026-12-03".into());
+        let loaded = load_from(&path);
+        let humans: Vec<&HighscoreEntry> = loaded
+            .iter()
+            .filter(|e| e.kind == HighscoreKind::Human)
+            .collect();
+        let computers: Vec<&HighscoreEntry> = loaded
+            .iter()
+            .filter(|e| e.kind == HighscoreKind::Computer)
+            .collect();
+        assert_eq!(humans.len(), 100);
+        assert_eq!(computers.len(), 5);
+        assert_eq!(humans.iter().filter(|e| e.score == 200).count(), 95);
+        assert_eq!(humans.iter().filter(|e| e.score == 100).count(), 5);
+        let kept_ties: Vec<&str> = humans
+            .iter()
+            .filter(|e| e.score == 100)
+            .map(|e| e.name.as_str())
+            .collect();
+        assert_eq!(kept_ties, vec!["T00", "T01", "T02", "T03", "T04"]);
+
+        // A second file written from the same data must keep the same set and order.
+        let path2 = temp_path("tie-prune-2");
+        record_game_to(&path2, &players, "2026-12-03".into());
+        assert_eq!(load_from(&path2), loaded);
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+        let _ = std::fs::remove_dir_all(path2.parent().unwrap());
+    }
+
+    #[test]
     fn local_date_has_iso_shape() {
         let date = local_date_string();
         assert_eq!(date.len(), 10, "date {date}");

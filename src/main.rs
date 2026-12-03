@@ -169,6 +169,11 @@ struct GameState {
     highscores: Vec<HighscoreEntry>,
 }
 
+/// True while a modal overlay must swallow input meant for the screen below.
+fn modal_blocks_underlying_input(game: &GameState) -> bool {
+    game.show_rules || game.show_lang_dialog || game.show_highscores
+}
+
 impl GameState {
     fn new(deterministic_seed: Option<u64>, persist_data: bool) -> Self {
         let rng = match deterministic_seed {
@@ -1025,8 +1030,7 @@ async fn main() {
         let mouse: Vec2 = mouse_position().into();
         let mouse_clicked = is_mouse_button_pressed(MouseButton::Left) && self_test.is_none();
         // Clicks that may reach the game/setup/overlays underneath a modal dialog.
-        let ui_clicked =
-            mouse_clicked && !game.show_rules && !game.show_lang_dialog && !game.show_highscores;
+        let ui_clicked = mouse_clicked && !modal_blocks_underlying_input(&game);
 
         // Update animations
         for d in &mut game.dice {
@@ -1041,11 +1045,11 @@ async fn main() {
         let mut in_game_name_event = NameEditEvent::None;
 
         if game.mode == ScreenMode::Setup {
-            if self_test.is_none() && !game.show_rules && !game.show_lang_dialog {
+            if self_test.is_none() && !modal_blocks_underlying_input(&game) {
                 setup_name_event = handle_setup_text_input(&mut game.setup, dt, game.lang);
             }
         } else if game.mode == ScreenMode::Playing {
-            if self_test.is_none() && !game.show_rules && !game.show_lang_dialog {
+            if self_test.is_none() && !modal_blocks_underlying_input(&game) {
                 in_game_name_event = handle_in_game_name_input(
                     &mut game.in_game_name_editor,
                     &mut game.players,
@@ -1208,8 +1212,7 @@ async fn main() {
 
             // Keyboard Enter starts game ONLY when not editing (and not just confirmed) a player name
             let enter_start = self_test.is_none()
-                && !game.show_rules
-                && !game.show_lang_dialog
+                && !modal_blocks_underlying_input(&game)
                 && !game.setup.editor.is_editing()
                 && setup_name_event != NameEditEvent::Confirmed
                 && (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter));
@@ -1563,7 +1566,7 @@ async fn main() {
 
         // Globe button opens the language dialog (top right of the left panel).
         let mut lang_button_clicked = false;
-        if !game.show_rules {
+        if !game.show_rules && !game.show_highscores {
             let lr = layout.lang_switch;
             if draw_lang_button(
                 &fonts,
@@ -1583,7 +1586,7 @@ async fn main() {
             }
         }
 
-        if game.show_lang_dialog {
+        if game.show_lang_dialog && !game.show_highscores {
             match draw_language_dialog(
                 &fonts,
                 sw,
@@ -1726,13 +1729,44 @@ mod tests {
     }
 
     #[test]
+    fn highscore_overlay_blocks_underlying_input() {
+        let mut g = GameState::new(Some(7), false);
+        assert!(!modal_blocks_underlying_input(&g));
+        g.show_highscores = true;
+        assert!(modal_blocks_underlying_input(&g));
+    }
+
+    #[test]
     fn preview_game_over_does_not_load_or_record_highscores() {
+        let _env_guard = {
+            static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+            ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+        };
+        let dir =
+            std::env::temp_dir().join(format!("kniffel-preview-highscores-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("highscores.json");
+        let sentinel =
+            r#"{"entries":[{"name":"Sentinel","kind":"human","score":42,"date":"2026-01-01"}]}"#;
+        std::fs::write(&path, sentinel).unwrap();
+
+        let previous = std::env::var_os("KINIFFEL_CONFIG_DIR");
+        std::env::set_var("KINIFFEL_CONFIG_DIR", &dir);
+
         let mut g = GameState::new(Some(7), false);
         assert!(g.highscores.is_empty());
         g.players = vec![Player::new("A".into(), PlayerKind::Human, 0)];
         g.players[0].card.set(Category::Chance, 123);
         g.enter_game_over(1280.0, 800.0);
         assert!(g.highscores.is_empty());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), sentinel);
+
+        match previous {
+            Some(value) => std::env::set_var("KINIFFEL_CONFIG_DIR", value),
+            None => std::env::remove_var("KINIFFEL_CONFIG_DIR"),
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
