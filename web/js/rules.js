@@ -201,6 +201,68 @@
     return filledCount(card) === 13;
   }
 
+  function enterableValues(card, dice) {
+    const joker = kniffelScored50(card);
+    return ALL.filter((cat) => !isFilled(card, cat)).map((cat) => ({
+      category: cat,
+      value: scoreCategory(dice, cat, joker),
+    }));
+  }
+
+  function maxEnterableValue(card, dice) {
+    return enterableValues(card, dice).reduce((max, entry) => Math.max(max, entry.value), 0);
+  }
+
+  function bestCategories(card, dice) {
+    const enterable = enterableValues(card, dice);
+    const max = enterable.reduce((best, entry) => Math.max(best, entry.value), 0);
+    if (max === 0) return [];
+
+    const counts = diceCounts(dice);
+    const maxCount = Math.max(...counts);
+    const kniffel = maxCount === 5;
+    const fullHouse = !kniffel && counts.includes(3) && counts.includes(2);
+    const kniffelJoker = kniffel && kniffelScored50(card);
+
+    let matchingOpenUpper = null;
+    for (let face = 1; face <= 6; face += 1) {
+      if (counts[face - 1] >= 3) {
+        const upper = face - 1;
+        if (!isFilled(card, upper)) {
+          matchingOpenUpper = upper;
+          break;
+        }
+      }
+    }
+
+    const threeOrFourIdentical = !kniffel && (maxCount === 3 || maxCount === 4);
+    if (!fullHouse && (threeOrFourIdentical || kniffelJoker) && matchingOpenUpper !== null) {
+      return [matchingOpenUpper];
+    }
+
+    let candidates = enterable
+      .filter((entry) => entry.value === max)
+      .map((entry) => entry.category);
+
+    if (maxCount === 4 && candidates.includes(CAT.VIERERPASCH)) {
+      candidates = candidates.filter((cat) => cat !== CAT.DREIERPASCH);
+    }
+
+    if (candidates.includes(CAT.CHANCE)) {
+      const nothingElseInLower = enterable
+        .filter((entry) => !meta(entry.category).upper && entry.category !== CAT.CHANCE)
+        .every((entry) => entry.value === 0);
+      const upperOnlyBelowPar = enterable
+        .filter((entry) => meta(entry.category).upper)
+        .every((entry) => previewParDelta(entry.category, entry.value) < 0);
+      if (!(nothingElseInLower && upperOnlyBelowPar)) {
+        candidates = candidates.filter((cat) => cat !== CAT.CHANCE);
+      }
+    }
+
+    return candidates;
+  }
+
   return {
     CAT,
     ALL,
@@ -233,5 +295,8 @@
     bonusReachable,
     filledCount,
     isComplete,
+    enterableValues,
+    maxEnterableValue,
+    bestCategories,
   };
 });

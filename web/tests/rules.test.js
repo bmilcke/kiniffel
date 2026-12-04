@@ -61,3 +61,36 @@ test('completion and par preview use the desktop formulas', () => {
   assert.equal(Rules.previewParDelta(C.VIERER, 10), -2);
   assert.equal(Rules.previewParDelta(C.CHANCE, 10), null);
 });
+
+test('bestCategories applies rules A-D', () => {
+  const empty = Rules.createCard();
+  assert.deepEqual(Rules.bestCategories(empty, [3,5,2,5,4]), [C.KLEINE_STRASSE]);
+  assert.deepEqual(Rules.bestCategories(empty, [4,4,4,2,3]), [C.VIERER]);
+  assert.deepEqual(Rules.bestCategories(empty, [4,4,4,2,2]), [C.FULL_HOUSE]);
+  assert.deepEqual(Rules.bestCategories(empty, [5,5,5,5,5]), [C.KNIFFEL]);
+  assert.deepEqual(Rules.bestCategories(empty, [1,1,2,2,3]), [C.CHANCE]);
+  assert.deepEqual(Rules.bestCategories(empty, [1,2,3,4,5]), [C.GROSSE_STRASSE]);
+});
+
+test('three identicals prefer the matching open upper field', () => {
+  const card = Rules.createCard();
+  assert.deepEqual(Rules.bestCategories(card, [4,4,4,2,3]), [C.VIERER]);
+});
+
+test('a filled matching upper field falls back to points order', () => {
+  const card = Rules.createCard();
+  Rules.set(card, C.VIERER, 0);
+  assert.deepEqual(Rules.bestCategories(card, [4,4,4,2,3]), [C.DREIERPASCH]);
+});
+
+test('four identicals prefer Viererpasch over Dreierpasch on a tie', () => {
+  const card = Rules.createCard();
+  Rules.set(card, C.SECHSER, 0);
+  assert.deepEqual(Rules.bestCategories(card, [6,6,6,6,2]), [C.VIERERPASCH]);
+});
+
+test('Kniffel joker prefers the matching open upper field', () => {
+  const card = Rules.createCard();
+  Rules.set(card, C.KNIFFEL, 50);
+  assert.deepEqual(Rules.bestCategories(card, [3,3,3,3,3]), [C.DREIER]);
+});
