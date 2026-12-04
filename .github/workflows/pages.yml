@@ -27,13 +27,10 @@ jobs:
       - name: Run web tests
         run: node --test web/tests
 
-  deploy:
+  build:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: test
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
@@ -44,5 +41,17 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
+
+  # deploy-pages lists artifacts as soon as it starts. When the upload runs in
+  # the same job, that list can still be empty right after a successful upload
+  # (actions/deploy-pages#451). A separate job sees the artifact reliably.
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
