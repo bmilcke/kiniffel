@@ -23,6 +23,7 @@
     overlay: null,
     highscores: [],
     animating: false,
+    aiEvent: null,
   };
 
   const PIP_POSITIONS = {
@@ -59,6 +60,11 @@
     for (const screen of document.querySelectorAll('.screen')) {
       screen.classList.toggle('hidden', screen.id !== id);
     }
+  }
+
+  function setOverlay(id) {
+    state.overlay = id || null;
+    if (state.game) Game.setPaused(state.game, Boolean(state.overlay));
   }
 
   function renderSetup() {
@@ -153,6 +159,7 @@
     }
     persistSetup();
     state.game = Game.createGame({ players });
+    state.aiEvent = null;
     showScreen('game-screen');
     renderGame();
   }
@@ -334,7 +341,49 @@
     if (game.screen === 'gameover') {
       status.textContent = t('status_all_rounds');
     } else if (!human) {
-      status.textContent = t('ai_playing', [player.name]);
+      switch (game.phase) {
+        case 'ai-wait-roll':
+          status.textContent = t('status_ai_cup', [player.name]);
+          break;
+        case 'ai-thinking':
+          if (state.aiEvent && state.aiEvent.type === 'rolled') {
+            status.textContent = t('status_ai_rolling', [player.name, game.rollsUsed]);
+          } else if (state.aiEvent && state.aiEvent.type === 'held') {
+            const count = game.held.filter(Boolean).length;
+            status.textContent = count > 0
+              ? t('status_ai_holds', [player.name, count])
+              : t('status_ai_reroll_all', [player.name]);
+          } else {
+            status.textContent = t('ai_thinking');
+          }
+          break;
+        case 'ai-wait-hold': {
+          const count = game.held.filter(Boolean).length;
+          status.textContent = count > 0
+            ? t('status_ai_holds', [player.name, count])
+            : t('status_ai_reroll_all', [player.name]);
+          break;
+        }
+        case 'ai-highlight': {
+          if (game.selected === null) {
+            status.textContent = t('ai_thinking');
+            break;
+          }
+          const points = Rules.scoreCategory(
+            game.dice,
+            game.selected,
+            Rules.kniffelScored50(player.card),
+          );
+          status.textContent = t('status_ai_scores', [
+            player.name,
+            points,
+            t(Rules.meta(game.selected).labelKey),
+          ]);
+          break;
+        }
+        default:
+          status.textContent = t('ai_playing', [player.name]);
+      }
     } else if (game.rollsUsed === 0) {
       status.textContent = t('status_your_turn', [player.name]);
     } else if (game.rollsUsed < 3) {
@@ -507,5 +556,21 @@
     renderGame();
   });
 
+  let lastFrame = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.25, (now - lastFrame) / 1000);
+    lastFrame = now;
+    if (state.game && !state.overlay && state.game.screen === 'playing') {
+      const event = Game.tickAI(state.game, dt);
+      if (event) {
+        state.aiEvent = event;
+        if (event.type === 'committed' && event.gameOver) renderGameOver();
+        else renderGame();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
   renderSetup();
+  requestAnimationFrame(frame);
 })();
