@@ -38,7 +38,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - name: Stamp service-worker cache version
-        run: sed -i "s/kiniffel-v1/kiniffel-${GITHUB_SHA::8}/" web/sw.js
+        run: |
+          sed -i "s/kiniffel-v1/kiniffel-${GITHUB_SHA::8}/" web/sw.js
+          sed -i "s/__BUILD__/${GITHUB_SHA::8}/g" web/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web

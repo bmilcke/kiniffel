@@ -14,7 +14,7 @@ test('viewport covers the iPhone safe area', () => {
 });
 
 test('scripts load in dependency order', () => {
-  const scripts = [...html.matchAll(/<script[^>]+src=["']([^"']+)["']/g)].map((m) => m[1]);
+  const scripts = [...html.matchAll(/<script[^>]+src=["']([^"']+)["']/g)].map((m) => m[1].split('?')[0]);
   assert.deepEqual(scripts, [
     'js/i18n.js',
     'js/rules.js',
@@ -24,6 +24,13 @@ test('scripts load in dependency order', () => {
     'js/confetti.js',
     'js/app.js',
   ]);
+});
+
+test('assets carry a build stamp that the deploy workflow replaces', () => {
+  assert.match(html, /styles\.css\?v=__BUILD__/);
+  assert.match(html, /js\/app\.js\?v=__BUILD__/);
+  const workflow = fs.readFileSync(path.join(webRoot, '..', '.github', 'workflows', 'pages.yml'), 'utf8');
+  assert.match(workflow, /sed .*__BUILD__/);
 });
 
 test('assets use relative paths for GitHub Pages', () => {
