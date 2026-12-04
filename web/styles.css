@@ -136,6 +136,7 @@ button:disabled {
 
 .dice-row {
   display: flex;
+  align-items: center;
   justify-content: center;
   gap: 8px;
 }
@@ -276,7 +277,8 @@ select,
 
 .die {
   position: relative;
-  width: clamp(46px, 13vw, 58px);
+  flex: 0 0 auto;
+  width: clamp(50px, 14vw, 64px);
   aspect-ratio: 1;
   padding: 6px;
   border: 2px solid rgba(255, 255, 255, 0.6);
