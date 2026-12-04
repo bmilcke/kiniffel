@@ -222,7 +222,7 @@ select,
 }
 
 .segment-button {
-  min-height: 40px;
+  min-height: 44px;
   min-width: 82px;
   padding: 0 10px;
   border: 0;
@@ -349,7 +349,7 @@ select,
 
 .score-row {
   width: 100%;
-  min-height: 38px;
+  min-height: 44px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -463,9 +463,17 @@ select,
 
 .player-chip {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
+  min-height: 44px;
+  max-width: 48vw;
   color: var(--cream);
+}
+
+.player-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .player-chip.active {
@@ -576,6 +584,7 @@ select,
 
 .player-chip {
   border: 1px solid rgba(244, 237, 216, 0.16);
+  min-width: 44px;
   background: rgba(244, 237, 216, 0.08);
   border-radius: 999px;
   padding: 8px 10px;
@@ -723,4 +732,15 @@ select,
 
 #gameover-highscores {
   grid-column: 1 / -1;
+}
+
+.peek-players {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.peek-players .player-chip {
+  flex: 0 0 auto;
 }

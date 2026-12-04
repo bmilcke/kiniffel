@@ -86,8 +86,78 @@ fn write_fixtures(path: &Path) {
     println!("wrote {} cases to {}", cases.len(), path.display());
 }
 
+/// Write deterministic self-play states, biased toward late-game cards and Kniffels.
+fn write_random(path: &Path, count: usize) {
+    let mut seed: u64 = 0x1234_5678_9abc_def0;
+    let mut next = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed
+    };
+    let mut cases = Vec::new();
+    while cases.len() < count {
+        let mut card = Scorecard::default();
+        let fill = (next() % 13) as usize;
+        for _ in 0..fill {
+            let mut dice = [0u8; 5];
+            for die in dice.iter_mut() {
+                *die = (next() % 6) as u8 + 1;
+            }
+            let mut rolls = 1u8;
+            loop {
+                match ai::choose_hold_or_score(dice, rolls, &card) {
+                    ai::AiRollDecision::Reroll(hold) => {
+                        for i in 0..5 {
+                            if !hold[i] {
+                                dice[i] = (next() % 6) as u8 + 1;
+                            }
+                        }
+                        rolls += 1;
+                    }
+                    ai::AiRollDecision::ScoreNow(cat) => {
+                        ai::commit_score_headless(&mut card, dice, cat);
+                        break;
+                    }
+                }
+            }
+        }
+        let mut dice = [0u8; 5];
+        for die in dice.iter_mut() {
+            *die = (next() % 6) as u8 + 1;
+        }
+        if next() % 10 == 0 {
+            let value = dice[0];
+            dice = [value; 5];
+        }
+        let rolls_used = (next() % 3) as u8 + 1;
+        let (hold, category) = match ai::choose_hold_or_score(dice, rolls_used, &card) {
+            ai::AiRollDecision::Reroll(flags) => (Some(flags), None),
+            ai::AiRollDecision::ScoreNow(cat) => (None, Some(cat as usize)),
+        };
+        cases.push(json!({
+            "dice": dice,
+            "rollsUsed": rolls_used,
+            "scores": card.scores,
+            "hold": hold,
+            "category": category,
+        }));
+    }
+    if let Some(parent) = path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    let text = serde_json::to_string(&json!({ "version": 1, "cases": cases })).expect("serialize");
+    fs::write(path, text).expect("write random fixtures");
+    println!("wrote {} random cases to {}", cases.len(), path.display());
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.len() > 2 && args[1] == "--random" {
+        let count = args[3].parse().expect("random fixture count");
+        write_random(Path::new(&args[2]), count);
+        return;
+    }
     if let Some(pos) = args.iter().position(|arg| arg == "--fixtures") {
         let path = args
             .get(pos + 1)

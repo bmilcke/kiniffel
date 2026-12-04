@@ -66,3 +66,20 @@ test('UMD modules initialize in a browser-like context', () => {
   assert.equal(typeof context.KIniffelStorage, 'object');
   assert.equal(typeof context.KIniffelGame, 'object');
 });
+
+test('app bootstraps storage defensively', () => {
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  assert.match(app, /Storage\.browserStore\(/);
+  assert.doesNotMatch(app, /\blocalStorage\b/);
+});
+
+test('pages workflow stamps the service-worker cache version', () => {
+  const workflow = fs.readFileSync(path.join(webRoot, '..', '.github', 'workflows', 'pages.yml'), 'utf8');
+  assert.match(workflow, /GITHUB_SHA/);
+  assert.match(workflow, /sed .*kiniffel-v1/);
+});
+
+test('service worker falls back to the shell only for navigation', () => {
+  const sw = fs.readFileSync(path.join(webRoot, 'sw.js'), 'utf8');
+  assert.match(sw, /request\.mode === 'navigate'/);
+});

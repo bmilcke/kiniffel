@@ -16,7 +16,10 @@ from the file system when testing offline behaviour.
 ## Deploy
 
 Push to `main`. The workflow `.github/workflows/pages.yml` runs the tests and
-deploys `web/` to GitHub Pages.
+deploys `web/` to GitHub Pages. Before upload it stamps the commit SHA into the
+service-worker cache name, so a new deploy invalidates the old shell cache.
+When testing a service-worker change locally, bump `kiniffel-v1` in `sw.js`
+manually or clear the site data.
 
 In the repository settings, set **Pages → Source** to **GitHub Actions** once.
 The site is then available at <https://bmilcke.github.io/kiniffel/>.

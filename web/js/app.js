@@ -8,7 +8,8 @@
   void AI;
   void Rules;
 
-  const saved = Storage.loadSettings(localStorage);
+  const store = Storage.browserStore();
+  const saved = Storage.loadSettings(store);
   const slots = [];
   for (let i = 0; i < 4; i += 1) {
     const player = saved.players[i];
@@ -50,7 +51,7 @@
       playerCount: state.setup.playerCount,
       players: state.setup.players.slice(0, 4),
     };
-    Storage.saveSettings(localStorage, state.settings);
+    Storage.saveSettings(store, state.settings);
   }
 
   function applyStaticTranslations(root = document) {
@@ -110,6 +111,22 @@
     if (state.peekIndex === null || !state.game) return;
     const player = state.game.players[state.peekIndex];
     document.getElementById('peek-title').textContent = t('peek_title', [player.name]);
+
+    const picker = document.getElementById('peek-players');
+    picker.innerHTML = '';
+    state.game.players.forEach((entry, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'player-chip';
+      if (index === state.peekIndex) button.classList.add('active');
+      button.textContent = `${entry.name} ${Game.playerTotal(state.game, index)}`;
+      button.addEventListener('click', () => {
+        state.peekIndex = index;
+        renderPeek();
+      });
+      picker.append(button);
+    });
+
     renderScorecard(player.card, {
       container: document.getElementById('peek-scorecard'),
       interactive: false,
@@ -620,7 +637,7 @@
         kind: player.kind,
         score: Game.playerTotal(state.game, index),
       }));
-      Storage.recordGame(localStorage, results, Storage.localDateString());
+      Storage.recordGame(store, results, Storage.localDateString());
       state.highscoresRecorded = true;
       if (Game.shouldCelebrate(players)) confetti.trigger();
       else confetti.stop();
@@ -654,7 +671,7 @@
   }
 
   function renderHighscores() {
-    const entries = Storage.loadHighscores(localStorage);
+    const entries = Storage.loadHighscores(store);
     const kind = state.highscoreTab === 'all' ? null : state.highscoreTab;
     const top = Storage.topEntries(entries, kind, 10);
     for (const tab of document.querySelectorAll('.highscore-tab')) {

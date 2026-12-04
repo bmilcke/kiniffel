@@ -27,6 +27,15 @@
     }
   }
 
+  function browserStore(scope) {
+    const target = scope || (typeof window !== 'undefined' ? window : null);
+    try {
+      return target && target.localStorage ? target.localStorage : null;
+    } catch {
+      return null;
+    }
+  }
+
   function safeSet(store, key, value) {
     try {
       if (!store || typeof store.setItem !== 'function') return false;
@@ -158,6 +167,7 @@
     SETTINGS_KEY,
     HIGHSCORES_KEY,
     defaultSettings,
+    browserStore,
     loadSettings,
     saveSettings,
     loadHighscores,

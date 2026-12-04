@@ -175,7 +175,7 @@
         }
         for (let c = 0; c <= remaining; c += 1) {
           counts[face] = c;
-          const p = (probability * binomial(remaining, c)) / 6 ** c;
+          const p = Math.fround(Math.fround(probability * binomial(remaining, c)) / (6 ** c));
           walk(face + 1, remaining - c, p);
         }
       };
@@ -275,7 +275,7 @@
     const end = tables.offsets[hand * 33 + mask + 1];
     let sum = 0;
     for (let i = start; i < end; i += 1) {
-      sum += values[tables.outcomeIndices[i]] * tables.outcomeProbs[i];
+      sum = Math.fround(sum + Math.fround(values[tables.outcomeIndices[i]] * tables.outcomeProbs[i]));
     }
     return sum;
   }
@@ -296,7 +296,7 @@
 
   function buildV0(card, params) {
     const tables = handTables();
-    const values = new Array(HAND_COUNT);
+    const values = new Float32Array(HAND_COUNT);
     for (let h = 0; h < HAND_COUNT; h += 1) {
       values[h] = bestOpenUtility(tables.hands[h], card, params);
     }
@@ -305,7 +305,7 @@
 
   function buildV1(v0) {
     const tables = handTables();
-    const values = new Array(HAND_COUNT);
+    const values = new Float32Array(HAND_COUNT);
     for (let h = 0; h < HAND_COUNT; h += 1) {
       values[h] = bestMask(tables, h, v0).value;
     }

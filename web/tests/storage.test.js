@@ -121,3 +121,19 @@ test('corrupt highscores and malformed entries are ignored', () => {
     { name: 'ok', kind: 'human', score: 5, date: '2026-12-04' },
   ]);
 });
+
+test('browserStore survives a throwing localStorage getter', () => {
+  const scope = {};
+  Object.defineProperty(scope, 'localStorage', {
+    get() {
+      throw new Error('blocked');
+    },
+  });
+  assert.equal(Storage.browserStore(scope), null);
+});
+
+test('browserStore returns a working localStorage', () => {
+  const store = memoryStore();
+  assert.equal(Storage.browserStore({ localStorage: store }), store);
+  assert.equal(Storage.browserStore({}), null);
+});

@@ -68,16 +68,29 @@ test('EV search scores immediately on an open Kniffel or after three rolls', () 
 });
 
 test('AI decisions match the Rust fixtures', () => {
-  const fixtures = require('./fixtures/ai.json');
-  for (const item of fixtures.cases) {
-    const card = Rules.createCard();
-    item.scores.forEach((value, index) => {
-      if (value !== null) Rules.set(card, index, value);
-    });
-    const actual = AI.chooseHoldOrScore(item.dice, item.rollsUsed, card);
-    const expected = item.hold
-      ? { type: 'reroll', hold: item.hold }
-      : { type: 'score', category: item.category };
-    assert.deepEqual(actual, expected, JSON.stringify(item));
+  for (const file of ['./fixtures/ai.json', './fixtures/ai-random.json']) {
+    const fixtures = require(file);
+    for (const item of fixtures.cases) {
+      const card = Rules.createCard();
+      item.scores.forEach((value, index) => {
+        if (value !== null) Rules.set(card, index, value);
+      });
+      const actual = AI.chooseHoldOrScore(item.dice, item.rollsUsed, card);
+      const expected = item.hold
+        ? { type: 'reroll', hold: item.hold }
+        : { type: 'score', category: item.category };
+      assert.deepEqual(actual, expected, `${file} ${JSON.stringify(item)}`);
+    }
   }
+});
+
+test('f32 parity keeps the Rust tie-break on an equal-value hold', () => {
+  const card = Rules.createCard();
+  for (const cat of Rules.ALL) {
+    if (cat !== Rules.CAT.KNIFFEL) Rules.set(card, cat, 0);
+  }
+  assert.deepEqual(
+    AI.chooseHoldOrScore([6, 3, 1, 2, 4], 2, card),
+    { type: 'reroll', hold: [false, false, false, false, false] },
+  );
 });

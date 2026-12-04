@@ -13,7 +13,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -37,6 +37,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Stamp service-worker cache version
+        run: sed -i "s/kiniffel-v1/kiniffel-${GITHUB_SHA::8}/" web/sw.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
