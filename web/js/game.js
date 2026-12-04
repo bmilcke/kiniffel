@@ -5,8 +5,11 @@
   const Rules = (typeof module === 'object' && module.exports)
     ? require('./rules.js')
     : root.KIniffelRules;
+  const AI = (typeof module === 'object' && module.exports)
+    ? require('./ai.js')
+    : root.KIniffelAI;
 
-  function createGame({ players, rng }) {
+  function createGame({ players, rng, ai }) {
     const state = {
       screen: 'playing',
       players: players.map((player) => ({
@@ -21,6 +24,10 @@
       held: [false, false, false, false, false],
       selected: null,
       lastScored: null,
+      phase: 'human',
+      aiTimer: 0,
+      paused: false,
+      ai: ai || AI,
       rng: rng || (() => Math.floor(Math.random() * 6) + 1),
     };
     beginTurn(state);
@@ -32,6 +39,13 @@
     state.held = [false, false, false, false, false];
     state.selected = null;
     state.lastScored = null;
+    if (state.players[state.active].kind === 'computer') {
+      state.phase = 'ai-wait-roll';
+      state.aiTimer = 0.55;
+    } else {
+      state.phase = 'human';
+      state.aiTimer = 0;
+    }
     return state;
   }
 
@@ -132,6 +146,63 @@
     return Rules.grandTotal(state.players[index].card);
   }
 
+  function setPaused(state, paused) {
+    state.paused = Boolean(paused);
+    return state;
+  }
+
+  function tickAI(state, dt) {
+    if (state.screen !== 'playing' || state.paused || dt <= 0) return null;
+    const player = state.players[state.active];
+    if (!player || player.kind !== 'computer') return null;
+
+    state.aiTimer -= dt;
+    if (state.aiTimer > 0) return null;
+
+    switch (state.phase) {
+      case 'ai-wait-roll':
+        rollUnheld(state);
+        state.phase = 'ai-thinking';
+        state.aiTimer = 0.45;
+        return { type: 'rolled', dice: state.dice.slice() };
+
+      case 'ai-thinking': {
+        const decision = state.ai.chooseHoldOrScore(state.dice, state.rollsUsed, player.card);
+        if (decision.type === 'reroll') {
+          const anyUnheld = decision.hold.some((held) => !held);
+          if (anyUnheld && state.rollsUsed < 3) {
+            state.held = decision.hold.slice();
+            state.phase = 'ai-wait-hold';
+            state.aiTimer = 0.55;
+            return { type: 'held', hold: state.held.slice() };
+          }
+        }
+        const category =
+          decision.type === 'score'
+            ? decision.category
+            : state.ai.chooseBestCategory(state.dice, player.card);
+        state.selected = category;
+        state.phase = 'ai-highlight';
+        state.aiTimer = 0.65;
+        return { type: 'highlight', category };
+      }
+
+      case 'ai-wait-hold':
+        rollUnheld(state);
+        state.phase = 'ai-thinking';
+        state.aiTimer = 0.45;
+        return { type: 'rolled', dice: state.dice.slice() };
+
+      case 'ai-highlight': {
+        const result = commitSelected(state);
+        return { type: 'committed', ...result };
+      }
+
+      default:
+        return null;
+    }
+  }
+
   return {
     createGame,
     beginTurn,
@@ -143,5 +214,7 @@
     allHeld,
     canRoll,
     playerTotal,
+    tickAI,
+    setPaused,
   };
 });
