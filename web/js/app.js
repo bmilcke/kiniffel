@@ -22,6 +22,16 @@
     game: null,
     overlay: null,
     highscores: [],
+    animating: false,
+  };
+
+  const PIP_POSITIONS = {
+    1: [4],
+    2: [0, 8],
+    3: [0, 4, 8],
+    4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8],
+    6: [0, 2, 3, 5, 6, 8],
   };
 
   function t(key, values) {
@@ -130,7 +140,8 @@
       }
     }
     persistSetup();
-    renderSetup();
+    if (state.game) renderGame();
+    else renderSetup();
   }
 
   function startGame() {
@@ -146,25 +157,323 @@
     renderGame();
   }
 
-  function renderGame() {
-    if (!state.game) return;
-    applyStaticTranslations();
-    const player = state.game.players[state.game.active];
+  function pipGrid(face) {
+    const positions = PIP_POSITIONS[face] || [];
+    const grid = document.createElement('span');
+    grid.className = 'pip-grid';
+    for (let i = 0; i < 9; i += 1) {
+      const pip = document.createElement('span');
+      pip.className = 'pip';
+      if (positions.includes(i)) pip.classList.add('on');
+      grid.append(pip);
+    }
+    return grid;
+  }
+
+  function renderDice() {
+    const row = document.getElementById('dice-row');
+    row.innerHTML = '';
+    row.classList.toggle('rolling', state.animating);
+    const game = state.game;
+    const humanTurn = game.players[game.active].kind === 'human';
+    for (let i = 0; i < 5; i += 1) {
+      const die = document.createElement('button');
+      die.type = 'button';
+      die.className = 'die';
+      if (game.held[i]) die.classList.add('held');
+      die.setAttribute('aria-pressed', String(Boolean(game.held[i])));
+      die.setAttribute('aria-label', `${i + 1}: ${game.dice[i]}`);
+      die.append(pipGrid(game.dice[i]));
+      if (game.held[i]) {
+        const label = document.createElement('span');
+        label.className = 'held-label';
+        label.textContent = t('held');
+        die.append(label);
+      }
+      die.disabled =
+        !humanTurn || state.animating || game.rollsUsed === 0 || game.rollsUsed >= 3 || game.screen !== 'playing';
+      die.addEventListener('click', () => {
+        if (Game.toggleHold(game, i)) renderGame();
+      });
+      row.append(die);
+    }
+  }
+
+  function signed(value) {
+    if (value > 0) return `+${value}`;
+    if (value < 0) return `${value}`;
+    return '±0';
+  }
+
+  function appendRow(container, options) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = `score-row ${options.className || ''}`.trim();
+    if (options.disabled) row.disabled = true;
+    if (options.onClick) row.addEventListener('click', options.onClick);
+
+    const label = document.createElement('span');
+    label.className = 'score-label';
+    label.textContent = options.label;
+    if (options.hint) {
+      const hint = document.createElement('small');
+      hint.textContent = options.hint;
+      label.append(' ', hint);
+    }
+
+    const value = document.createElement('span');
+    value.className = 'score-value';
+    value.textContent = options.value;
+    if (options.sub) {
+      const sub = document.createElement('small');
+      sub.textContent = options.sub;
+      value.append(' ', sub);
+    }
+
+    row.append(label, value);
+    container.append(row);
+    return row;
+  }
+
+  function renderScorecard(card, options) {
+    const container = document.getElementById('scorecard');
+    container.innerHTML = '';
+    const interactive = Boolean(options.interactive) && state.game.screen === 'playing';
+    const selected = options.selected;
+    const preview = selected === null ? null : Game.previewSelection(state.game);
+    const enterable = new Map();
+    let best = new Set();
+    if (options.rollsUsed > 0) {
+      for (const entry of Rules.enterableValues(card, options.dice)) enterable.set(entry.category, entry.value);
+      if (interactive) best = new Set(Rules.bestCategories(card, options.dice));
+    }
+
+    for (const cat of Rules.ALL) {
+      const info = Rules.meta(cat);
+      const filled = Rules.isFilled(card, cat);
+      const value = Rules.get(card, cat);
+      const isBest = best.has(cat);
+      const isSelected = selected === cat;
+      const previewValue = isSelected && preview ? preview.points : null;
+      const displayValue = filled ? String(value) : isSelected ? String(previewValue) : enterable.has(cat) ? String(enterable.get(cat)) : '';
+
+      let sub = '';
+      if (isSelected && preview && preview.parDelta !== null) sub = signed(preview.parDelta);
+      if (isSelected && preview) sub = sub ? `${sub} ${t('preview')}` : t('preview');
+      if (isBest) sub = sub ? `${sub} ▸` : '▸';
+
+      const classes = [];
+      if (filled) classes.push('filled');
+      if (!filled && enterable.has(cat) && enterable.get(cat) > 0) classes.push('enterable');
+      if (isBest) classes.push('best');
+      if (isSelected) classes.push('selected');
+
+      appendRow(container, {
+        label: t(info.labelKey),
+        hint: info.hintKey ? t(info.hintKey) : '',
+        value: displayValue,
+        sub,
+        className: classes.join(' '),
+        disabled: !interactive || filled,
+        onClick: () => {
+          if (Game.selectCategory(state.game, cat)) renderGame();
+        },
+      });
+    }
+
+    const upper = Rules.upperSum(card);
+    appendRow(container, {
+      label: t('upper_total'),
+      hint: t('target_63'),
+      value: String(upper),
+      className: 'summary-row',
+      disabled: true,
+    });
+    appendRow(container, {
+      label: t('bonus_status'),
+      value: signed(Rules.bonusStatus(card)),
+      className: `summary-row ${Rules.bonusStatus(card) < 0 ? 'negative' : 'positive'}`,
+      disabled: true,
+    });
+    appendRow(container, {
+      label: t('bonus'),
+      hint: t('at_63_35'),
+      value: String(Rules.upperBonus(card)),
+      className: 'summary-row',
+      disabled: true,
+    });
+    appendRow(container, {
+      label: t('upper_bonus'),
+      value: String(Rules.upperTotalWithBonus(card)),
+      className: 'summary-row',
+      disabled: true,
+    });
+    appendRow(container, {
+      label: t('lower_total'),
+      value: String(Rules.lowerSum(card)),
+      className: 'summary-row',
+      disabled: true,
+    });
+    appendRow(container, {
+      label: t('total'),
+      hint: t('total_hint'),
+      value: String(Rules.grandTotal(card)),
+      className: 'summary-row total-row',
+      disabled: true,
+    });
+  }
+
+  function setStatus() {
+    const game = state.game;
+    const player = game.players[game.active];
+    const human = player.kind === 'human';
+    const status = document.getElementById('game-status');
+    const meta = document.getElementById('game-meta');
+    meta.textContent = `${t('round', [game.round])} · ${game.rollsUsed > 0 ? t('roll', [game.rollsUsed]) : t('ready')}`;
+
+    if (game.screen === 'gameover') {
+      status.textContent = t('status_all_rounds');
+    } else if (!human) {
+      status.textContent = t('ai_playing', [player.name]);
+    } else if (game.rollsUsed === 0) {
+      status.textContent = t('status_your_turn', [player.name]);
+    } else if (game.rollsUsed < 3) {
+      status.textContent = t('status_roll_n', [game.rollsUsed]);
+    } else {
+      status.textContent = t('status_rolls_done');
+    }
+  }
+
+  function setRollButton() {
+    const game = state.game;
+    const button = document.getElementById('roll-button');
+    const player = game.players[game.active];
+    const human = player.kind === 'human';
+    button.disabled = true;
+    if (game.screen !== 'playing') {
+      button.textContent = t('game_over_label');
+      return;
+    }
+    if (!human) {
+      button.textContent = t('ai_playing', [player.name]);
+      return;
+    }
+    if (state.animating) {
+      button.textContent = t('roll_btn');
+      return;
+    }
+    if (game.rollsUsed === 0) {
+      button.textContent = t('roll_btn');
+      button.disabled = false;
+    } else if (game.rollsUsed >= 3) {
+      button.textContent = t('select_category');
+    } else if (Game.allHeld(game)) {
+      button.textContent = t('all_held');
+    } else {
+      button.textContent = t('reroll_left', [3 - game.rollsUsed]);
+      button.disabled = false;
+    }
+  }
+
+  function renderSummary() {
+    const game = state.game;
+    const card = game.players[game.active].card;
+    const summary = document.getElementById('game-summary');
+    summary.innerHTML = '';
+    const upper = document.createElement('span');
+    upper.textContent = `${t('upper_total')} ${Rules.upperSum(card)}/63`;
+    const bonus = document.createElement('span');
+    const status = Rules.bonusStatus(card);
+    bonus.textContent = `${t('bonus_status')} ${signed(status)}`;
+    bonus.className = status < 0 ? 'negative' : 'positive';
+    const total = document.createElement('strong');
+    total.textContent = `${t('total')} ${Rules.grandTotal(card)}`;
+    summary.append(upper, bonus, total);
+  }
+
+  function renderConfirmBar() {
+    const bar = document.getElementById('confirm-bar');
+    const game = state.game;
+    const preview = game.players[game.active].kind === 'human' ? Game.previewSelection(game) : null;
+    if (!preview) {
+      bar.classList.add('hidden');
+      return;
+    }
+    bar.classList.remove('hidden');
+    const confirm = document.getElementById('confirm-score');
+    confirm.textContent = t('enter_score', [preview.points]);
+    confirm.disabled = false;
+  }
+
+  function renderPlayerStrip() {
     const strip = document.getElementById('player-strip');
     strip.innerHTML = '';
-    for (const entry of state.game.players) {
+    state.game.players.forEach((entry, index) => {
       const chip = document.createElement('div');
       chip.className = 'player-chip';
-      chip.textContent = `${entry.name} ${Game.playerTotal(state.game, state.game.players.indexOf(entry))}`;
+      if (index === state.game.active) chip.classList.add('active');
+      const name = document.createElement('span');
+      name.textContent = entry.name;
+      const total = document.createElement('strong');
+      total.textContent = String(Game.playerTotal(state.game, index));
+      chip.append(name, total);
+      if (index === state.game.active) {
+        const turn = document.createElement('small');
+        turn.textContent = t('active');
+        chip.append(turn);
+      }
       strip.append(chip);
+    });
+  }
+
+  function renderGame() {
+    const game = state.game;
+    if (!game) return;
+    applyStaticTranslations();
+    if (game.screen === 'gameover') {
+      renderGameOver();
+      return;
     }
-    const status = document.getElementById('game-status');
-    status.textContent = t('status_your_turn', [player.name]);
-    const roll = document.getElementById('roll-button');
-    roll.textContent = t('roll_btn');
-    roll.disabled = true;
-    document.getElementById('scorecard').innerHTML = '';
-    document.getElementById('game-summary').textContent = '';
+    showScreen('game-screen');
+    renderPlayerStrip();
+    setStatus();
+    renderDice();
+    setRollButton();
+    const player = game.players[game.active];
+    renderScorecard(player.card, {
+      interactive: player.kind === 'human',
+      dice: game.dice,
+      rollsUsed: game.rollsUsed,
+      selected: game.selected,
+    });
+    renderSummary();
+    renderConfirmBar();
+  }
+
+  function renderGameOver() {
+    // The full ranking screen is implemented in Task 13.
+    showScreen('gameover-screen');
+    const content = document.getElementById('gameover-content');
+    content.innerHTML = '';
+    const best = state.game.players.reduce((winner, player, index) => {
+      const total = Game.playerTotal(state.game, index);
+      return total > winner.total ? { player, total } : winner;
+    }, { player: null, total: -1 });
+    const line = document.createElement('p');
+    line.className = 'gameover-winner';
+    line.textContent = t('winner', [best.player.name]);
+    content.append(line);
+  }
+
+  function animateRoll() {
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+    state.animating = true;
+    renderGame();
+    window.setTimeout(() => {
+      state.animating = false;
+      renderGame();
+    }, 300);
   }
 
   document.getElementById('player-count').addEventListener('change', (event) => {
@@ -176,6 +485,26 @@
   document.getElementById('start-button').addEventListener('click', startGame);
   document.getElementById('setup-highscores-button').addEventListener('click', () => {
     // Highscores are wired in Task 13.
+  });
+  document.getElementById('roll-button').addEventListener('click', () => {
+    if (!state.game || !Game.canRoll(state.game)) return;
+    if (!Game.rollUnheld(state.game)) return;
+    animateRoll();
+    renderGame();
+  });
+  document.getElementById('confirm-score').addEventListener('click', () => {
+    if (!state.game) return;
+    const result = Game.commitSelected(state.game);
+    if (result.gameOver) {
+      renderGameOver();
+      return;
+    }
+    renderGame();
+  });
+  document.getElementById('cancel-score').addEventListener('click', () => {
+    if (!state.game) return;
+    state.game.selected = null;
+    renderGame();
   });
 
   renderSetup();
