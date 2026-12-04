@@ -428,6 +428,20 @@ pub fn draw_flag_french(x: f32, y: f32, w: f32, h: f32) {
     ); // red
 }
 
+/// Small procedural flag: Italian vertical tricolour.
+pub fn draw_flag_italian(x: f32, y: f32, w: f32, h: f32) {
+    let third = w / 3.0;
+    draw_rectangle(x, y, third, h, Color::new(0.10, 0.52, 0.22, 1.0)); // green
+    draw_rectangle(x + third, y, third, h, Color::new(0.97, 0.97, 0.95, 1.0)); // white
+    draw_rectangle(
+        x + third * 2.0,
+        y,
+        third,
+        h,
+        Color::new(0.82, 0.10, 0.14, 1.0),
+    ); // red
+}
+
 /// Small procedural flag: Dutch horizontal tricolour.
 pub fn draw_flag_dutch(x: f32, y: f32, w: f32, h: f32) {
     let third = h / 3.0;
@@ -479,6 +493,7 @@ pub fn draw_lang_flag(lang: Lang, x: f32, y: f32, w: f32, h: f32) {
         Lang::Nl => draw_flag_dutch(x, y, w, h),
         Lang::Es => draw_flag_spanish(x, y, w, h),
         Lang::Pt => draw_flag_portuguese(x, y, w, h),
+        Lang::It => draw_flag_italian(x, y, w, h),
     }
 }
 
@@ -566,7 +581,7 @@ pub fn draw_language_dialog(
     draw_rectangle(0.0, 0.0, sw, sh, Color::new(0.02, 0.05, 0.04, 0.66));
 
     let w = 420.0f32.min(sw - 40.0);
-    let h = 468.0f32.min(sh - 40.0);
+    let h = 520.0f32.min(sh - 40.0);
     let x = (sw - w) * 0.5;
     let y = (sh - h) * 0.5;
     let panel = Rect::new(x, y, w, h);

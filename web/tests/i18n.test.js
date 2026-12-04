@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const I18n = require('../js/i18n.js');
 
-test('all six languages have exactly the same keys', () => {
+test('all languages have exactly the same keys', () => {
   const reference = Object.keys(I18n.STRINGS.de).sort();
   for (const lang of I18n.LANGS) {
     assert.deepEqual(Object.keys(I18n.STRINGS[lang]).sort(), reference);

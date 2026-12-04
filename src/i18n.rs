@@ -1,4 +1,4 @@
-//! German/English/French/Dutch/Spanish/Portuguese localization.
+//! German/English/French/Dutch/Spanish/Portuguese/Italian localization.
 //! The whole UI is drawn in the active `Lang`. All in-game strings live here;
 //! nothing user-visible is hard-coded elsewhere.
 
@@ -11,10 +11,19 @@ pub enum Lang {
     Nl,
     Es,
     Pt,
+    It,
 }
 
 impl Lang {
-    pub const ALL: [Lang; 6] = [Lang::De, Lang::En, Lang::Fr, Lang::Nl, Lang::Es, Lang::Pt];
+    pub const ALL: [Lang; 7] = [
+        Lang::De,
+        Lang::En,
+        Lang::Fr,
+        Lang::Nl,
+        Lang::Es,
+        Lang::Pt,
+        Lang::It,
+    ];
 
     /// Short ISO 639-1 language code.
     pub fn code(self) -> &'static str {
@@ -25,6 +34,7 @@ impl Lang {
             Lang::Nl => "nl",
             Lang::Es => "es",
             Lang::Pt => "pt",
+            Lang::It => "it",
         }
     }
 
@@ -37,6 +47,7 @@ impl Lang {
             Lang::Nl => "NL",
             Lang::Es => "ES",
             Lang::Pt => "PT",
+            Lang::It => "IT",
         }
     }
 
@@ -49,6 +60,7 @@ impl Lang {
             Lang::Nl => "Nederlands",
             Lang::Es => "Español",
             Lang::Pt => "Português",
+            Lang::It => "Italiano",
         }
     }
 
@@ -66,6 +78,7 @@ impl Lang {
             "nl" => Some(Lang::Nl),
             "es" => Some(Lang::Es),
             "pt" => Some(Lang::Pt),
+            "it" => Some(Lang::It),
             _ => None,
         }
     }
@@ -127,6 +140,7 @@ fn platform_default() -> Option<Lang> {
         0x09 => Some(Lang::En),
         0x0a => Some(Lang::Es),
         0x0c => Some(Lang::Fr),
+        0x10 => Some(Lang::It),
         0x13 => Some(Lang::Nl),
         0x16 => Some(Lang::Pt),
         _ => None,
@@ -163,6 +177,7 @@ pub fn t<'a>(lang: Lang, key: &'a str) -> &'a str {
         Lang::Nl => nl(key),
         Lang::Es => es(key),
         Lang::Pt => pt(key),
+        Lang::It => it(key),
     };
     match s {
         Some(v) => v,
@@ -1035,6 +1050,151 @@ fn pt(key: &str) -> Option<&'static str> {
         "hint_30" => "30 pts",
         "hint_40" => "40 pts",
         "hint_50" => "50 pts",
+        _ => return None,
+    };
+    Some(v)
+}
+
+fn it(key: &str) -> Option<&'static str> {
+    let v = match key {
+        // Titles & chrome
+        "title" => "KIniffel",
+        "app_title" => "KIniffel – gioco di dadi con stato bonus",
+        "rules" => "Regole",
+        "new_game" => "Nuova partita",
+        "human" => "Umano",
+        "computer" => "Computer",
+        "language_title" => "Scegli la lingua",
+        "language_hint" => "La scelta verrà memorizzata per il prossimo avvio.",
+        // Setup screen
+        "setup_title" => "Configura nuova partita",
+        "setup_sub" => "1–4 giocatori · Umano o computer · Stato bonus",
+        "how_many" => "Quanti giocatori partecipano?",
+        "players_computer" => "Giocatori e computer (clicca sul nome per rinominarlo):",
+        "slot_inactive" => "Posto {} (inattivo)",
+        "enter_name" => "Inserisci il nome…",
+        "rename" => "Modifica",
+        "enter_to_save" => "Invio per salvare",
+        "click_to_rename" => "Clic per modificare",
+        "bonus_tip1" => "Stato bonus: da 63 pti nella parte superiore ottieni +35 di bonus",
+        "bonus_tip2" => "Esempio: 4 quattro (+4) e 2 cinque (−5) = stato bonus −1",
+        "start_game" => "Inizia la partita  [Invio]",
+        "player_default" => "Giocatore {}",
+        "computer_default" => "Computer {}",
+        "n_players" => "{} giocatori",
+        "one_player" => "1 giocatore",
+        // HUD
+        "round" => "Manche {} / 13",
+        "roll" => "Tiro {} / 3",
+        "ready" => "Pronto",
+        "active" => "In turno",
+        "ai_thinking" => "L'IA sta pensando…",
+        "bonus_status" => "Stato bonus",
+        "bonus_status_caps" => "STATO BONUS",
+        "deviation" => "Scostamento",
+        "preview" => "(anteprima)",
+        "par" => "Par",
+        "bonus_earned" => "{}/63 · bonus +35 assicurato!",
+        "bonus_missed" => "{}/63 · bonus mancato",
+        "bonus_progress" => "{}/63 pti (da 63: +35)",
+        "dice_cup" => "BUSSOLOTTO",
+        "hold_rail" => "TIENI (clicca su un dado o tasti 1–5)",
+        "held" => "TENUTO",
+        // Scorecard
+        "scorecard" => "SCHEDA PUNTEGGI",
+        "deviation_points" => "Scostamento / Punti",
+        "upper_total" => "Totale superiore",
+        "target_63" => "Obiettivo 63",
+        "bonus" => "Bonus",
+        "at_63_35" => "da 63: +35",
+        "upper_bonus" => "Superiore con bonus",
+        "lower_total" => "Totale inferiore",
+        "total" => "TOTALE",
+        "total_hint" => "Totale",
+        // Roll button
+        "roll_btn" => "Tira  [Spazio]",
+        "reroll_left" => "Rilancia (ancora {})",
+        "all_held" => "Tutti i dadi tenuti",
+        "choose_field" => "Scegli una categoria nella scheda punteggi",
+        "ai_playing" => "{} sta giocando…",
+        "game_over_label" => "Partita terminata",
+        "show_winners" => "Mostra la classifica",
+        // Status messages
+        "status_setup" => "Scegli da 1 a 4 giocatori e inizia la partita.",
+        "status_setup_new" => "Scegli da 1 a 4 giocatori e inizia una nuova partita.",
+        "status_all_rounds" => "Tutte le 13 manche sono state giocate!",
+        "status_your_turn" => "È il turno di {} – clicca su «Tira» o premi [Spazio].",
+        "status_ai_cup" => "{} prende il bussolotto…",
+        "status_roll_n" => "Tiro {} di 3: clicca sui dadi per tenerli, rilancia o scegli una categoria.",
+        "status_rolls_done" => "Hai usato tutti e 3 i tiri: scegli ora una categoria libera nella scheda punteggi.",
+        "status_ai_rolling" => "{} tira (tiro {} di 3)…",
+        "status_ai_holds" => "{} tiene {} dadi e rilancia…",
+        "status_ai_reroll_all" => "{} rilancia tutti e 5 i dadi…",
+        "status_ai_scores" => "{} segna {} punti in {}.",
+        "status_extra_kniffel" => "{}: Kniffel aggiuntivo! Kniffel ora a {} punti, {} punti segnati in {}.",
+        // Rules overlay
+        "rules_title" => "KIniffel – REGOLE E STATO BONUS",
+        "rules_close" => "Chiudi",
+        "rules_flow_h" => "Come si gioca:",
+        "rules_flow1" => "• Ogni giocatore ha fino a 3 tiri per manche con 5 dadi (13 manche).",
+        "rules_flow2" => "• Dopo il tiro 1 o 2 puoi cliccare su qualsiasi dado (o premere 1–5),",
+        "rules_flow3" => "  per tenerlo. I dadi rimanenti vengono lanciati di nuovo.",
+        "rules_flow4" => "• Inserisci il risultato in una casella libera della scheda punteggi (anche 0 = cancella).",
+        "rules_upper_h" => "Parte superiore e stato bonus:",
+        "rules_upper1" => "• Da 1 a 6: contano solo i dadi con quel numero (ad es. 3 quattro = 12 punti).",
+        "rules_upper2" => "• Da 63 punti nella parte superiore ottieni +35 punti bonus: equivale a 3× ogni numero.",
+        "rules_upper3" => "• Lo stato bonus mostra lo scostamento totale dall'obiettivo (3 × faccia) per tutte le righe compilate:",
+        "rules_upper4" => "  Esempio: 4 quattro = 16 (obiettivo 12 -> +4), 2 cinque = 10 (obiettivo 15 -> −5) = stato −1.",
+        "rules_upper5" => "  Se alla fine lo stato bonus è ±0 o superiore, il bonus di +35 è assicurato!",
+        "rules_lower_h" => "Parte inferiore: cosa serve per ciascuna categoria:",
+        "rules_lower1" => "• Tris: almeno 3 dadi uguali; contano tutti e 5 i dadi (somma).",
+        "rules_lower2" => "• Poker: almeno 4 dadi uguali; contano tutti e 5 i dadi (somma).",
+        "rules_lower3" => "• Full house: 3 dadi uguali + 2 uguali (ad es. 3×4 e 2×5) = 25 punti.",
+        "rules_lower4" => "• Piccola scala: 4 numeri consecutivi (ad es. 2-3-4-5) = 30 punti.",
+        "rules_lower5" => "• Grande scala: 5 numeri consecutivi (1-5 o 2-6) = 40 punti.",
+        "rules_lower6" => "• Kniffel (Yahtzee): 5 dadi uguali = 50 punti.",
+        "rules_lower7" => "• Fortuna: qualsiasi combinazione; somma di tutti e 5 i dadi.",
+        "rules_joker" => "• Jolly: dopo un Kniffel (50), ogni altro Kniffel vale come full house/scala; inoltre +100 sulla riga Kniffel (2º Kniffel = 150).",
+        // Game over
+        "game_over_solo" => "Partita terminata: {} punti!",
+        "tie" => "Parità a {} punti!",
+        "winner" => "Vincitore: {}!",
+        "bonus_35" => "Stato bonus {} · +35 di bonus",
+        "no_bonus" => "Stato bonus {} · nessun bonus",
+        "pts" => "{} pti",
+        "play_again" => "Gioca di nuovo",
+        "new_setup" => "Nuova selezione",
+        "inspect_board" => "Vedi scheda punteggi",
+        "highscores" => "Punteggi migliori",
+        "hs_tab_humans" => "Umani",
+        "hs_tab_computers" => "Computer",
+        "hs_tab_all" => "Tutti",
+        "hs_name" => "Nome",
+        "hs_points" => "Punti",
+        "hs_date" => "Data",
+        "hs_empty" => "Ancora nessun risultato.",
+        "hs_close" => "Chiudi",
+        // Categories (upper)
+        "cat_einser" => "Uno (1)",
+        "cat_zweier" => "Due (2)",
+        "cat_dreier" => "Tre (3)",
+        "cat_vierer" => "Quattro (4)",
+        "cat_fuenfer" => "Cinque (5)",
+        "cat_sechser" => "Sei (6)",
+        // Categories (lower)
+        "cat_dreierpasch" => "Tris",
+        "cat_viererpasch" => "Poker",
+        "cat_full_house" => "Full house",
+        "cat_kleine_strasse" => "Piccola scala",
+        "cat_grosse_strasse" => "Grande scala",
+        "cat_kniffel" => "Kniffel",
+        "cat_chance" => "Fortuna",
+        // Category hints
+        "hint_all_dice" => "Tutti i dadi",
+        "hint_25" => "25 pti",
+        "hint_30" => "30 pti",
+        "hint_40" => "40 pti",
+        "hint_50" => "50 pti",
         _ => return None,
     };
     Some(v)

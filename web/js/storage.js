@@ -4,7 +4,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const SETTINGS_KEY = 'kiniffel.settings.v1';
   const HIGHSCORES_KEY = 'kiniffel.highscores.v1';
-  const LANGS = ['de', 'en', 'fr', 'nl', 'es', 'pt'];
+  const LANGS = ['de', 'en', 'fr', 'nl', 'es', 'pt', 'it'];
   const MAX_PER_KIND = 100;
 
   function defaultSlot(index) {
