@@ -4,10 +4,10 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const Rules = (typeof module === 'object' && module.exports)
     ? require('./rules.js')
-    : root.KIniffelRules;
+    : globalThis.KIniffelRules;
   const AI = (typeof module === 'object' && module.exports)
     ? require('./ai.js')
-    : root.KIniffelAI;
+    : globalThis.KIniffelAI;
 
   function createGame({ players, rng, ai }) {
     const state = {

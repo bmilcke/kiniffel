@@ -38,3 +38,31 @@ test('every data-i18n key exists in German', () => {
   const keys = [...html.matchAll(/data-i18n=["']([^"']+)["']/g)].map((m) => m[1]);
   for (const key of keys) assert.ok(I18n.hasKey('de', key), `missing translation: ${key}`);
 });
+
+test('setup screen containers and app module exist', () => {
+  assert.match(html, /id=["']setup-screen["']/);
+  assert.match(html, /id=["']game-screen["']/);
+  assert.match(html, /id=["']gameover-screen["']/);
+  assert.match(html, /id=["']setup-slots["']/);
+
+  const appPath = path.join(webRoot, 'js', 'app.js');
+  assert.ok(fs.existsSync(appPath), 'web/js/app.js exists');
+  const app = fs.readFileSync(appPath, 'utf8');
+  for (const name of ['KIniffelI18n', 'KIniffelRules', 'KIniffelAI', 'KIniffelStorage', 'KIniffelGame']) {
+    assert.match(app, new RegExp(name), `app.js references ${name}`);
+  }
+});
+
+test('UMD modules initialize in a browser-like context', () => {
+  const vm = require('node:vm');
+  const context = vm.createContext({});
+  for (const file of ['i18n.js', 'rules.js', 'ai.js', 'storage.js', 'game.js']) {
+    const source = fs.readFileSync(path.join(webRoot, 'js', file), 'utf8');
+    vm.runInContext(source, context, { filename: file });
+  }
+  assert.equal(typeof context.KIniffelI18n, 'object');
+  assert.equal(typeof context.KIniffelRules, 'object');
+  assert.equal(typeof context.KIniffelAI, 'object');
+  assert.equal(typeof context.KIniffelStorage, 'object');
+  assert.equal(typeof context.KIniffelGame, 'object');
+});

@@ -163,3 +163,83 @@ button:disabled {
     min-height: min(900px, 100dvh);
   }
 }
+
+[hidden] {
+  display: none !important;
+}
+
+select,
+.name-input {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(244, 237, 216, 0.25);
+  background: rgba(8, 19, 15, 0.5);
+  color: var(--cream);
+  padding: 0 12px;
+}
+
+.setup-slots {
+  gap: 10px;
+}
+
+.setup-slot {
+  background: rgba(244, 237, 216, 0.06);
+  border: 1px solid rgba(244, 237, 216, 0.14);
+  border-radius: var(--radius);
+  padding: 10px;
+}
+
+.slot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.slot-number {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid rgba(244, 237, 216, 0.25);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.segment-button {
+  min-height: 40px;
+  min-width: 82px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--cream);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segment-button[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.player-chip {
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border-radius: 999px;
+  background: rgba(244, 237, 216, 0.08);
+  border: 1px solid rgba(244, 237, 216, 0.16);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}

@@ -4,7 +4,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const Rules = (typeof module === 'object' && module.exports)
     ? require('./rules.js')
-    : root.KIniffelRules;
+    : globalThis.KIniffelRules;
 
   const BASELINE = {
     kniffel_extra_weight: 100,
