@@ -38,3 +38,46 @@ test('chooseBestCategory picks the strongest open category', () => {
   Rules.set(joker, Rules.CAT.KNIFFEL, 50);
   assert.equal(AI.chooseBestCategory([6,6,6,6,6], joker), Rules.CAT.GROSSE_STRASSE);
 });
+
+test('EV search holds the pair and maps duplicates to original positions', () => {
+  const empty = Rules.createCard();
+  assert.deepEqual(
+    AI.chooseHoldOrScore([6,6,5,3,1], 1, empty),
+    { type: 'reroll', hold: [true, true, false, false, false] }
+  );
+  assert.deepEqual(
+    AI.chooseHoldOrScore([5,6,3,6,1], 1, empty),
+    { type: 'reroll', hold: [false, true, false, true, false] }
+  );
+  assert.deepEqual(
+    AI.chooseHoldOrScore([4,4,2,3,1], 1, empty),
+    { type: 'reroll', hold: [true, false, true, true, true] }
+  );
+});
+
+test('EV search scores immediately on an open Kniffel or after three rolls', () => {
+  const empty = Rules.createCard();
+  assert.deepEqual(
+    AI.chooseHoldOrScore([6,6,6,6,6], 1, empty),
+    { type: 'score', category: Rules.CAT.KNIFFEL }
+  );
+  assert.deepEqual(
+    AI.chooseHoldOrScore([3,5,2,5,4], 3, empty),
+    { type: 'score', category: Rules.CAT.KLEINE_STRASSE }
+  );
+});
+
+test('AI decisions match the Rust fixtures', () => {
+  const fixtures = require('./fixtures/ai.json');
+  for (const item of fixtures.cases) {
+    const card = Rules.createCard();
+    item.scores.forEach((value, index) => {
+      if (value !== null) Rules.set(card, index, value);
+    });
+    const actual = AI.chooseHoldOrScore(item.dice, item.rollsUsed, card);
+    const expected = item.hold
+      ? { type: 'reroll', hold: item.hold }
+      : { type: 'score', category: item.category };
+    assert.deepEqual(actual, expected, JSON.stringify(item));
+  }
+});

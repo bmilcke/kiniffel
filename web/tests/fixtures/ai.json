@@ -1,0 +1,4289 @@
+{
+  "cases": [
+    {
+      "category": 11,
+      "dice": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 11,
+      "dice": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 11,
+      "dice": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 11,
+      "dice": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 1,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 11,
+      "dice": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 2,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 11,
+      "dice": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 0,
+      "dice": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": 0,
+      "dice": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": 0,
+      "dice": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": 11,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 11,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 11,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 11,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 1,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 11,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 2,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 11,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 5,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": 5,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": 5,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        3,
+        5,
+        2,
+        5,
+        4
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        3,
+        5,
+        2,
+        5,
+        4
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 9,
+      "dice": [
+        3,
+        5,
+        2,
+        5,
+        4
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        3,
+        5,
+        2,
+        5,
+        4
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        3,
+        5,
+        2,
+        5,
+        4
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 9,
+      "dice": [
+        3,
+        5,
+        2,
+        5,
+        4
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        3,
+        5,
+        2,
+        5,
+        4
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        3,
+        5,
+        2,
+        5,
+        4
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 9,
+      "dice": [
+        3,
+        5,
+        2,
+        5,
+        4
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        3,
+        5,
+        2,
+        5,
+        4
+      ],
+      "hold": [
+        false,
+        true,
+        false,
+        true,
+        false
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        3,
+        5,
+        2,
+        5,
+        4
+      ],
+      "hold": [
+        false,
+        true,
+        false,
+        true,
+        false
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": 4,
+      "dice": [
+        3,
+        5,
+        2,
+        5,
+        4
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        6,
+        6,
+        5,
+        3,
+        1
+      ],
+      "hold": [
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        6,
+        6,
+        5,
+        3,
+        1
+      ],
+      "hold": [
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 5,
+      "dice": [
+        6,
+        6,
+        5,
+        3,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        6,
+        6,
+        5,
+        3,
+        1
+      ],
+      "hold": [
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        6,
+        6,
+        5,
+        3,
+        1
+      ],
+      "hold": [
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 5,
+      "dice": [
+        6,
+        6,
+        5,
+        3,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        6,
+        6,
+        5,
+        3,
+        1
+      ],
+      "hold": [
+        false,
+        false,
+        true,
+        true,
+        false
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        6,
+        6,
+        5,
+        3,
+        1
+      ],
+      "hold": [
+        true,
+        false,
+        true,
+        true,
+        false
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 12,
+      "dice": [
+        6,
+        6,
+        5,
+        3,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        6,
+        6,
+        5,
+        3,
+        1
+      ],
+      "hold": [
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        6,
+        6,
+        5,
+        3,
+        1
+      ],
+      "hold": [
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": 5,
+      "dice": [
+        6,
+        6,
+        5,
+        3,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        4,
+        4,
+        2,
+        3,
+        1
+      ],
+      "hold": [
+        true,
+        false,
+        true,
+        true,
+        true
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        4,
+        4,
+        2,
+        3,
+        1
+      ],
+      "hold": [
+        true,
+        false,
+        true,
+        true,
+        true
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 9,
+      "dice": [
+        4,
+        4,
+        2,
+        3,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        4,
+        4,
+        2,
+        3,
+        1
+      ],
+      "hold": [
+        true,
+        false,
+        true,
+        true,
+        true
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        4,
+        4,
+        2,
+        3,
+        1
+      ],
+      "hold": [
+        true,
+        false,
+        true,
+        true,
+        true
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 9,
+      "dice": [
+        4,
+        4,
+        2,
+        3,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        4,
+        4,
+        2,
+        3,
+        1
+      ],
+      "hold": [
+        true,
+        false,
+        true,
+        true,
+        true
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        4,
+        4,
+        2,
+        3,
+        1
+      ],
+      "hold": [
+        true,
+        false,
+        true,
+        true,
+        true
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 9,
+      "dice": [
+        4,
+        4,
+        2,
+        3,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        4,
+        4,
+        2,
+        3,
+        1
+      ],
+      "hold": [
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        4,
+        4,
+        2,
+        3,
+        1
+      ],
+      "hold": [
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": 3,
+      "dice": [
+        4,
+        4,
+        2,
+        3,
+        1
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "hold": null,
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "hold": null,
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "hold": null,
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "hold": null,
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "hold": null,
+      "rollsUsed": 1,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "hold": null,
+      "rollsUsed": 2,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "hold": [
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "hold": [
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": 4,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 1,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 2,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 10,
+      "dice": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "hold": [
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "hold": [
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": 5,
+      "dice": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 9,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 9,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 9,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "hold": [
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "hold": [
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": 5,
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        2,
+        2,
+        3,
+        3,
+        3
+      ],
+      "hold": [
+        false,
+        false,
+        true,
+        true,
+        true
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 8,
+      "dice": [
+        2,
+        2,
+        3,
+        3,
+        3
+      ],
+      "hold": null,
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 8,
+      "dice": [
+        2,
+        2,
+        3,
+        3,
+        3
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        2,
+        2,
+        3,
+        3,
+        3
+      ],
+      "hold": [
+        false,
+        false,
+        true,
+        true,
+        true
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        2,
+        2,
+        3,
+        3,
+        3
+      ],
+      "hold": [
+        false,
+        false,
+        true,
+        true,
+        true
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 8,
+      "dice": [
+        2,
+        2,
+        3,
+        3,
+        3
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        2,
+        2,
+        3,
+        3,
+        3
+      ],
+      "hold": [
+        false,
+        false,
+        true,
+        true,
+        true
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 8,
+      "dice": [
+        2,
+        2,
+        3,
+        3,
+        3
+      ],
+      "hold": null,
+      "rollsUsed": 2,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 8,
+      "dice": [
+        2,
+        2,
+        3,
+        3,
+        3
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        2,
+        2,
+        3,
+        3,
+        3
+      ],
+      "hold": [
+        false,
+        false,
+        true,
+        true,
+        true
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        2,
+        2,
+        3,
+        3,
+        3
+      ],
+      "hold": [
+        false,
+        false,
+        true,
+        true,
+        true
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": 2,
+      "dice": [
+        2,
+        2,
+        3,
+        3,
+        3
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        2
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        2
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 5,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        2
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        2
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        2
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 5,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        2
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        2
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        2
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 7,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        2
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        2
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        2
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": 5,
+      "dice": [
+        6,
+        6,
+        6,
+        6,
+        2
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        1,
+        1,
+        2,
+        2,
+        3
+      ],
+      "hold": [
+        false,
+        false,
+        true,
+        false,
+        true
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        1,
+        1,
+        2,
+        2,
+        3
+      ],
+      "hold": [
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 1,
+      "dice": [
+        1,
+        1,
+        2,
+        2,
+        3
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        1,
+        1,
+        2,
+        2,
+        3
+      ],
+      "hold": [
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        1,
+        1,
+        2,
+        2,
+        3
+      ],
+      "hold": [
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 1,
+      "dice": [
+        1,
+        1,
+        2,
+        2,
+        3
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        1,
+        1,
+        2,
+        2,
+        3
+      ],
+      "hold": [
+        false,
+        false,
+        true,
+        false,
+        true
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        1,
+        1,
+        2,
+        2,
+        3
+      ],
+      "hold": [
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 12,
+      "dice": [
+        1,
+        1,
+        2,
+        2,
+        3
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        1,
+        1,
+        2,
+        2,
+        3
+      ],
+      "hold": [
+        false,
+        false,
+        true,
+        true,
+        false
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        1,
+        1,
+        2,
+        2,
+        3
+      ],
+      "hold": [
+        false,
+        false,
+        true,
+        true,
+        false
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": 1,
+      "dice": [
+        1,
+        1,
+        2,
+        2,
+        3
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        5,
+        5,
+        5,
+        2,
+        2
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        5,
+        5,
+        5,
+        2,
+        2
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 4,
+      "dice": [
+        5,
+        5,
+        5,
+        2,
+        2
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        5,
+        5,
+        5,
+        2,
+        2
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        5,
+        5,
+        5,
+        2,
+        2
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": 4,
+      "dice": [
+        5,
+        5,
+        5,
+        2,
+        2
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        50,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        5,
+        5,
+        5,
+        2,
+        2
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        5,
+        5,
+        5,
+        2,
+        2
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": 8,
+      "dice": [
+        5,
+        5,
+        5,
+        2,
+        2
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        5,
+        5,
+        5,
+        2,
+        2
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "rollsUsed": 1,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": null,
+      "dice": [
+        5,
+        5,
+        5,
+        2,
+        2
+      ],
+      "hold": [
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "rollsUsed": 2,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    },
+    {
+      "category": 4,
+      "dice": [
+        5,
+        5,
+        5,
+        2,
+        2
+      ],
+      "hold": null,
+      "rollsUsed": 3,
+      "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        0,
+        25,
+        30,
+        40,
+        50,
+        19
+      ]
+    }
+  ],
+  "version": 1
+}

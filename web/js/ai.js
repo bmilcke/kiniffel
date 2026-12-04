@@ -134,5 +134,248 @@
     return best;
   }
 
-  return { BASELINE, categoryUtility, chooseBestCategory, bestOpenUtility };
+  const HAND_COUNT = 252;
+  const COUNT_KEY_COUNT = 46656;
+  let tablesCache = null;
+
+  function diceCounts6(dice) {
+    const counts = [0, 0, 0, 0, 0, 0];
+    for (const die of dice) {
+      if (Number.isInteger(die) && die >= 1 && die <= 6) counts[die - 1] += 1;
+    }
+    return counts;
+  }
+
+  function countsKey(counts) {
+    let key = 0;
+    let base = 1;
+    for (let i = 0; i < 6; i += 1) {
+      key += counts[i] * base;
+      base *= 6;
+    }
+    return key;
+  }
+
+  function binomial(n, k) {
+    if (k === 0 || k === n) return 1;
+    let result = 1;
+    for (let i = 1; i <= k; i += 1) result = (result * (n + 1 - i)) / i;
+    return result;
+  }
+
+  function generateRerollOutcomes() {
+    const all = [];
+    for (let k = 0; k <= 5; k += 1) {
+      const out = [];
+      const counts = [0, 0, 0, 0, 0, 0];
+      const walk = (face, remaining, probability) => {
+        if (face === 6) {
+          if (remaining === 0) out.push({ counts: counts.slice(), probability });
+          return;
+        }
+        for (let c = 0; c <= remaining; c += 1) {
+          counts[face] = c;
+          const p = (probability * binomial(remaining, c)) / 6 ** c;
+          walk(face + 1, remaining - c, p);
+        }
+      };
+      walk(0, k, 1);
+      all.push(out);
+    }
+    return all;
+  }
+
+  function generateHands() {
+    const hands = [];
+    const dice = [0, 0, 0, 0, 0];
+    const walk = (face, pos) => {
+      if (pos === 5) {
+        hands.push(dice.slice());
+        return;
+      }
+      for (let value = face; value <= 6; value += 1) {
+        dice[pos] = value;
+        walk(value, pos + 1);
+      }
+    };
+    walk(1, 0);
+    return hands;
+  }
+
+  function popcount(mask) {
+    let count = 0;
+    let value = mask;
+    while (value) {
+      count += value & 1;
+      value >>= 1;
+    }
+    return count;
+  }
+
+  function buildTables() {
+    const hands = generateHands();
+    const indexByCounts = new Int32Array(COUNT_KEY_COUNT).fill(-1);
+    for (let i = 0; i < hands.length; i += 1) {
+      indexByCounts[countsKey(diceCounts6(hands[i]))] = i;
+    }
+
+    const distributions = generateRerollOutcomes();
+    const offsets = new Int32Array(HAND_COUNT * 33);
+    const outcomeIndices = new Uint16Array(600000);
+    const outcomeProbs = new Float32Array(600000);
+    let outcomeLength = 0;
+
+    for (let h = 0; h < hands.length; h += 1) {
+      const hand = hands[h];
+      for (let mask = 0; mask < 32; mask += 1) {
+        offsets[h * 33 + mask] = outcomeLength;
+        const held = [0, 0, 0, 0, 0, 0];
+        for (let i = 0; i < 5; i += 1) {
+          if (mask & (1 << i)) held[hand[i] - 1] += 1;
+        }
+        const k = 5 - held.reduce((sum, value) => sum + value, 0);
+        for (const outcome of distributions[k]) {
+          const counts = [0, 0, 0, 0, 0, 0];
+          for (let face = 0; face < 6; face += 1) {
+            counts[face] = held[face] + outcome.counts[face];
+          }
+          const idx = indexByCounts[countsKey(counts)];
+          if (outcomeLength >= outcomeIndices.length) {
+            throw new Error('AI outcome table overflow');
+          }
+          outcomeIndices[outcomeLength] = idx;
+          outcomeProbs[outcomeLength] = outcome.probability;
+          outcomeLength += 1;
+        }
+      }
+      offsets[h * 33 + 32] = outcomeLength;
+    }
+
+    return {
+      hands,
+      offsets,
+      outcomeIndices: outcomeIndices.slice(0, outcomeLength),
+      outcomeProbs: outcomeProbs.slice(0, outcomeLength),
+    };
+  }
+
+  function handTables() {
+    if (!tablesCache) tablesCache = buildTables();
+    return tablesCache;
+  }
+
+  function handIndex(dice) {
+    const sorted = dice.slice().sort((a, b) => a - b);
+    const table = handTables();
+    return table.hands.findIndex((hand) => hand.every((value, i) => value === sorted[i]));
+  }
+
+  function expected(tables, hand, mask, values) {
+    const start = tables.offsets[hand * 33 + mask];
+    const end = tables.offsets[hand * 33 + mask + 1];
+    let sum = 0;
+    for (let i = start; i < end; i += 1) {
+      sum += values[tables.outcomeIndices[i]] * tables.outcomeProbs[i];
+    }
+    return sum;
+  }
+
+  function bestMask(tables, hand, values) {
+    let mask = 0b11111;
+    let bestValue = -Infinity;
+    for (let candidate = 0; candidate < 32; candidate += 1) {
+      const value = expected(tables, hand, candidate, values);
+      const moreHeld = popcount(candidate) > popcount(mask);
+      if (value > bestValue + 1e-6 || (Math.abs(value - bestValue) <= 1e-6 && moreHeld)) {
+        mask = candidate;
+        bestValue = value;
+      }
+    }
+    return { mask, value: bestValue };
+  }
+
+  function buildV0(card, params) {
+    const tables = handTables();
+    const values = new Array(HAND_COUNT);
+    for (let h = 0; h < HAND_COUNT; h += 1) {
+      values[h] = bestOpenUtility(tables.hands[h], card, params);
+    }
+    return values;
+  }
+
+  function buildV1(v0) {
+    const tables = handTables();
+    const values = new Array(HAND_COUNT);
+    for (let h = 0; h < HAND_COUNT; h += 1) {
+      values[h] = bestMask(tables, h, v0).value;
+    }
+    return values;
+  }
+
+  function maskToOriginalFlags(mask, sorted, original) {
+    const heldCounts = [0, 0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < 5; i += 1) {
+      if (mask & (1 << i)) heldCounts[sorted[i]] += 1;
+    }
+    const flags = [false, false, false, false, false];
+    for (let i = 0; i < 5; i += 1) {
+      const face = original[i];
+      if (heldCounts[face] > 0) {
+        flags[i] = true;
+        heldCounts[face] -= 1;
+      }
+    }
+    return flags;
+  }
+
+  function chooseHoldOrScore(dice, rollsUsed, card, params = BASELINE) {
+    if (rollsUsed >= 3) {
+      return { type: 'score', category: chooseBestCategory(dice, card, params) };
+    }
+
+    const sorted = dice.slice().sort((a, b) => a - b);
+    const tables = handTables();
+    const hand = handIndex(sorted);
+    const v0 = buildV0(card, params);
+    const values = rollsUsed <= 1 ? buildV1(v0) : v0;
+    const { mask } = bestMask(tables, hand, values);
+    if (mask === 0b11111) {
+      return { type: 'score', category: chooseBestCategory(dice, card, params) };
+    }
+    return { type: 'reroll', hold: maskToOriginalFlags(mask, sorted, dice) };
+  }
+
+  function expectedUtilityAfterReroll(dice, holdMask, card, params = BASELINE) {
+    const unheld = [];
+    for (let i = 0; i < 5; i += 1) {
+      if ((holdMask & (1 << i)) === 0) unheld.push(i);
+    }
+    if (unheld.length === 0) return bestOpenUtility(dice, card, params);
+
+    const current = dice.slice();
+    let total = 0;
+    let count = 0;
+    const walk = (slot) => {
+      if (slot === unheld.length) {
+        total += bestOpenUtility(current, card, params);
+        count += 1;
+        return;
+      }
+      for (let face = 1; face <= 6; face += 1) {
+        current[unheld[slot]] = face;
+        walk(slot + 1);
+      }
+    };
+    walk(0);
+    return total / count;
+  }
+
+  return {
+    BASELINE,
+    categoryUtility,
+    chooseBestCategory,
+    bestOpenUtility,
+    chooseHoldOrScore,
+    expectedUtilityAfterReroll,
+  };
 });
