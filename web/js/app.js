@@ -28,6 +28,7 @@
     peekIndex: null,
     highscoresRecorded: false,
     highscoreTab: 'all',
+    scrollToBest: false,
   };
 
   const confetti = window.KIniffelConfetti.create(document.getElementById('confetti-canvas'));
@@ -273,6 +274,7 @@
     state.game = Game.createGame({ players });
     state.aiEvent = null;
     state.highscoresRecorded = false;
+    state.scrollToBest = false;
     confetti.stop();
     showScreen('game-screen');
     renderGame();
@@ -615,6 +617,26 @@
     });
     renderSummary();
     renderConfirmBar();
+    scrollBestIntoView();
+  }
+
+  function scrollBestIntoView() {
+    if (!state.scrollToBest) return;
+    state.scrollToBest = false;
+    const container = document.getElementById('scorecard');
+    const best = container.querySelector('.score-row.best');
+    if (!best) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const rowRect = best.getBoundingClientRect();
+    const margin = 8;
+    const fullyVisible =
+      rowRect.top >= containerRect.top + margin &&
+      rowRect.bottom <= containerRect.bottom - margin;
+    if (fullyVisible) return;
+
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    best.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
   }
 
   function renderGameOver() {
@@ -713,11 +735,16 @@
 
   function animateRoll() {
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) return;
+    if (reduced) {
+      state.scrollToBest = true;
+      renderGame();
+      return;
+    }
     state.animating = true;
     renderGame();
     window.setTimeout(() => {
       state.animating = false;
+      state.scrollToBest = true;
       renderGame();
     }, 300);
   }
@@ -768,6 +795,7 @@
     state.game = Game.createGame({ players });
     state.aiEvent = null;
     state.highscoresRecorded = false;
+    state.scrollToBest = false;
     confetti.stop();
     showScreen('game-screen');
     renderGame();
@@ -782,7 +810,6 @@
     if (!state.game || !Game.canRoll(state.game)) return;
     if (!Game.rollUnheld(state.game)) return;
     animateRoll();
-    renderGame();
   });
   document.getElementById('confirm-score').addEventListener('click', () => {
     if (!state.game) return;
@@ -807,6 +834,7 @@
       const event = Game.tickAI(state.game, dt);
       if (event) {
         state.aiEvent = event;
+        if (event.type === 'rolled') state.scrollToBest = true;
         if (event.type === 'committed' && event.gameOver) renderGameOver();
         else renderGame();
       }
