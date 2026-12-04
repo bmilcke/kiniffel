@@ -48,7 +48,51 @@
       <div id="gameover-content"></div>
     </section>
 
-    <div id="overlays" class="overlays" aria-live="polite"></div>
+    <div id="overlays" class="overlays" aria-live="polite">
+      <div id="menu-sheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+        <div class="sheet">
+          <h2 id="menu-title" data-i18n="menu">Menü</h2>
+          <button id="menu-rules" class="secondary-button" type="button" data-i18n="rules">Regeln</button>
+          <button id="menu-language" class="secondary-button" type="button" data-i18n="language">Sprache</button>
+          <button id="menu-highscores" class="secondary-button" type="button" data-i18n="highscores">Highscores</button>
+          <button id="menu-new-game" class="secondary-button" type="button" data-i18n="new_game">Neues Spiel</button>
+          <button class="sheet-close secondary-button" type="button" data-i18n="close">Schließen</button>
+        </div>
+      </div>
+
+      <div id="rules-sheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+        <div class="sheet">
+          <h2 id="rules-title" data-i18n="rules_title">Regeln</h2>
+          <div id="rules-content" class="rules-content"></div>
+          <button class="sheet-close secondary-button" type="button" data-i18n="close">Schließen</button>
+        </div>
+      </div>
+
+      <div id="language-sheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="language-title">
+        <div class="sheet">
+          <h2 id="language-title" data-i18n="language_title">Sprache wählen</h2>
+          <div id="language-options" class="language-options"></div>
+          <button class="sheet-close secondary-button" type="button" data-i18n="close">Schließen</button>
+        </div>
+      </div>
+
+      <div id="peek-sheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="peek-title">
+        <div class="sheet">
+          <h2 id="peek-title"></h2>
+          <div id="peek-scorecard" class="scorecard peek-scorecard"></div>
+          <button class="sheet-close secondary-button" type="button" data-i18n="close">Schließen</button>
+        </div>
+      </div>
+
+      <div id="confirm-sheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div class="sheet">
+          <h2 id="confirm-title" data-i18n="new_game">Neues Spiel</h2>
+          <p id="confirm-text" data-i18n="new_game_confirm">Laufendes Spiel verwerfen?</p>
+          <button id="confirm-new-game" class="primary-button" type="button" data-i18n="confirm">Bestätigen</button>
+          <button class="sheet-close secondary-button" type="button" data-i18n="cancel">Abbrechen</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="js/i18n.js"></script>

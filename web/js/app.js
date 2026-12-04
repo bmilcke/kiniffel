@@ -24,6 +24,7 @@
     highscores: [],
     animating: false,
     aiEvent: null,
+    peekIndex: null,
   };
 
   const PIP_POSITIONS = {
@@ -65,6 +66,84 @@
   function setOverlay(id) {
     state.overlay = id || null;
     if (state.game) Game.setPaused(state.game, Boolean(state.overlay));
+  }
+
+  function renderRulesContent() {
+    const content = document.getElementById('rules-content');
+    content.innerHTML = '';
+    const sections = [
+      ['rules_flow_h', ['rules_flow1', 'rules_flow2', 'rules_flow3', 'rules_flow4']],
+      ['rules_upper_h', ['rules_upper1', 'rules_upper2', 'rules_upper3', 'rules_upper4', 'rules_upper5']],
+      ['rules_lower_h', ['rules_lower1', 'rules_lower2', 'rules_lower3', 'rules_lower4', 'rules_lower5', 'rules_lower6', 'rules_lower7', 'rules_joker']],
+    ];
+    for (const [heading, lines] of sections) {
+      const h = document.createElement('h3');
+      h.textContent = t(heading);
+      content.append(h);
+      for (const line of lines) {
+        const p = document.createElement('p');
+        p.textContent = t(line);
+        content.append(p);
+      }
+    }
+  }
+
+  function renderLanguageSheet() {
+    const options = document.getElementById('language-options');
+    options.innerHTML = '';
+    for (const lang of I18n.LANGS) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'language-option secondary-button';
+      button.textContent = I18n.languageName(lang);
+      button.setAttribute('aria-pressed', String(lang === state.lang));
+      button.addEventListener('click', () => setLanguage(lang));
+      options.append(button);
+    }
+  }
+
+  function renderPeek() {
+    if (state.peekIndex === null || !state.game) return;
+    const player = state.game.players[state.peekIndex];
+    document.getElementById('peek-title').textContent = t('peek_title', [player.name]);
+    renderScorecard(player.card, {
+      container: document.getElementById('peek-scorecard'),
+      interactive: false,
+      dice: state.game.dice,
+      rollsUsed: 0,
+      selected: null,
+    });
+  }
+
+  function openOverlay(id) {
+    applyStaticTranslations();
+    for (const overlay of document.querySelectorAll('.overlay')) {
+      overlay.classList.add('hidden');
+    }
+    const overlay = document.getElementById(id);
+    if (!overlay) return;
+    overlay.classList.remove('hidden');
+    setOverlay(id);
+    for (const screen of document.querySelectorAll('.screen')) screen.inert = true;
+    if (id === 'rules-sheet') renderRulesContent();
+    if (id === 'language-sheet') renderLanguageSheet();
+    if (id === 'peek-sheet') renderPeek();
+    const focusable = overlay.querySelector('button');
+    if (focusable) focusable.focus();
+  }
+
+  function closeOverlay() {
+    for (const overlay of document.querySelectorAll('.overlay')) {
+      overlay.classList.add('hidden');
+    }
+    for (const screen of document.querySelectorAll('.screen')) screen.inert = false;
+    setOverlay(null);
+    state.peekIndex = null;
+  }
+
+  function openPeek(index) {
+    state.peekIndex = index;
+    openOverlay('peek-sheet');
   }
 
   function renderSetup() {
@@ -134,18 +213,29 @@
     showScreen('setup-screen');
   }
 
-  function switchLanguage() {
-    const index = I18n.LANGS.indexOf(state.lang);
-    const next = I18n.LANGS[(index + 1) % I18n.LANGS.length];
+  function setLanguage(next) {
+    if (!I18n.LANGS.includes(next)) return;
     const old = state.lang;
+    if (old === next) {
+      closeOverlay();
+      return;
+    }
     state.lang = next;
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < state.setup.players.length; i += 1) {
       const player = state.setup.players[i];
       if (player.name === I18n.defaultPlayerName(old, player.kind, i)) {
         player.name = I18n.defaultPlayerName(next, player.kind, i);
       }
     }
+    if (state.game) {
+      state.game.players.forEach((player, i) => {
+        if (player.name === I18n.defaultPlayerName(old, player.kind, i)) {
+          player.name = I18n.defaultPlayerName(next, player.kind, i);
+        }
+      });
+    }
     persistSetup();
+    closeOverlay();
     if (state.game) renderGame();
     else renderSetup();
   }
@@ -243,7 +333,7 @@
   }
 
   function renderScorecard(card, options) {
-    const container = document.getElementById('scorecard');
+    const container = options.container || document.getElementById('scorecard');
     container.innerHTML = '';
     const interactive = Boolean(options.interactive) && state.game.screen === 'playing';
     const selected = options.selected;
@@ -458,7 +548,8 @@
     const strip = document.getElementById('player-strip');
     strip.innerHTML = '';
     state.game.players.forEach((entry, index) => {
-      const chip = document.createElement('div');
+      const chip = document.createElement('button');
+      chip.type = 'button';
       chip.className = 'player-chip';
       if (index === state.game.active) chip.classList.add('active');
       const name = document.createElement('span');
@@ -470,6 +561,9 @@
         const turn = document.createElement('small');
         turn.textContent = t('active');
         chip.append(turn);
+        chip.setAttribute('aria-current', 'true');
+      } else {
+        chip.addEventListener('click', () => openPeek(index));
       }
       strip.append(chip);
     });
@@ -530,7 +624,28 @@
     persistSetup();
     renderSetup();
   });
-  document.getElementById('language-button').addEventListener('click', switchLanguage);
+  document.getElementById('language-button').addEventListener('click', () => openOverlay('language-sheet'));
+  document.getElementById('menu-button').addEventListener('click', () => openOverlay('menu-sheet'));
+  document.getElementById('menu-rules').addEventListener('click', () => openOverlay('rules-sheet'));
+  document.getElementById('menu-language').addEventListener('click', () => openOverlay('language-sheet'));
+  document.getElementById('menu-new-game').addEventListener('click', () => openOverlay('confirm-sheet'));
+  document.getElementById('confirm-new-game').addEventListener('click', () => {
+    closeOverlay();
+    state.game = null;
+    state.aiEvent = null;
+    renderSetup();
+  });
+  for (const button of document.querySelectorAll('.sheet-close')) {
+    button.addEventListener('click', closeOverlay);
+  }
+  for (const overlay of document.querySelectorAll('.overlay')) {
+    overlay.addEventListener('click', (event) => {
+      if (event.target === overlay) closeOverlay();
+    });
+  }
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && state.overlay) closeOverlay();
+  });
   document.getElementById('start-button').addEventListener('click', startGame);
   document.getElementById('setup-highscores-button').addEventListener('click', () => {
     // Highscores are wired in Task 13.
