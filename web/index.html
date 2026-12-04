@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10261c">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>KIniffel</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app-frame">
+    <section id="setup-screen" class="screen" aria-labelledby="setup-title">
+      <header class="topbar">
+        <h1 id="setup-title" data-i18n="setup_title">Neues Spiel einrichten</h1>
+        <button id="language-button" class="icon-button" type="button" data-i18n="language">Sprache</button>
+      </header>
+      <p class="muted" data-i18n="setup_sub">1–4 Spieler · Mensch oder Computer · Bonusstatus</p>
+      <label class="field-label" for="player-count" data-i18n="how_many">Wie viele Spieler nehmen teil?</label>
+      <select id="player-count"></select>
+      <div id="setup-slots" class="setup-slots"></div>
+      <button id="start-button" class="primary-button" type="button" data-i18n="start_game">Spiel starten</button>
+      <button id="setup-highscores-button" class="secondary-button" type="button" data-i18n="highscores">Highscores</button>
+    </section>
+
+    <section id="game-screen" class="screen hidden" aria-labelledby="game-title">
+      <header class="topbar">
+        <h1 id="game-title">KIniffel</h1>
+        <button id="menu-button" class="icon-button" type="button" data-i18n="menu">Menü</button>
+      </header>
+      <div id="player-strip" class="player-strip"></div>
+      <p id="game-status" class="status-line"></p>
+      <div id="dice-row" class="dice-row"></div>
+      <button id="roll-button" class="primary-button" type="button" data-i18n="roll_btn">Würfeln</button>
+      <div id="confirm-bar" class="confirm-bar hidden">
+        <button id="confirm-score" class="primary-button" type="button"></button>
+        <button id="cancel-score" class="secondary-button" type="button" data-i18n="cancel">Abbrechen</button>
+      </div>
+      <div id="scorecard" class="scorecard"></div>
+      <div id="game-summary" class="game-summary"></div>
+    </section>
+
+    <section id="gameover-screen" class="screen hidden" aria-labelledby="gameover-title">
+      <h1 id="gameover-title" data-i18n="game_over_label">Partie beendet</h1>
+      <div id="gameover-content"></div>
+    </section>
+
+    <div id="overlays" class="overlays" aria-live="polite"></div>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/confetti.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

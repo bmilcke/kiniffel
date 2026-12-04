@@ -1,0 +1,7 @@
+{
+  "name": "kiniffel-web",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests"
+  }
+}

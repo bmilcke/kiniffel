@@ -1,0 +1,38 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const I18n = require('../js/i18n.js');
+
+test('all six languages have exactly the same keys', () => {
+  const reference = Object.keys(I18n.STRINGS.de).sort();
+  for (const lang of I18n.LANGS) {
+    assert.deepEqual(Object.keys(I18n.STRINGS[lang]).sort(), reference);
+  }
+});
+
+test('placeholder counts match across languages', () => {
+  for (const key of Object.keys(I18n.STRINGS.de)) {
+    const expected = (I18n.STRINGS.de[key].match(/\{\}/g) || []).length;
+    for (const lang of I18n.LANGS) {
+      const actual = (I18n.STRINGS[lang][key].match(/\{\}/g) || []).length;
+      assert.equal(actual, expected, `${lang}.${key}`);
+    }
+  }
+});
+
+test('detectLang prefers a saved valid language', () => {
+  assert.equal(I18n.detectLang(['en-US'], 'de'), 'de');
+  assert.equal(I18n.detectLang(['fr-FR'], 'not-a-language'), 'fr');
+  assert.equal(I18n.detectLang(['pt-BR', 'en-US'], null), 'pt');
+  assert.equal(I18n.detectLang(['ja-JP'], null), 'en');
+});
+
+test('t replaces placeholders in order and returns the key when missing', () => {
+  assert.equal(I18n.t('de', 'bonus_progress', [26]), '26/63 Pkt. (ab 63: +35)');
+  assert.equal(I18n.t('en', 'missing_key'), 'missing_key');
+});
+
+test('default player names follow kind, slot and language', () => {
+  assert.equal(I18n.defaultPlayerName('de', 'human', 0), 'Spieler 1');
+  assert.equal(I18n.defaultPlayerName('de', 'computer', 1), 'Computer 2');
+  assert.equal(I18n.defaultPlayerName('fr', 'human', 2), 'Joueur 3');
+});
