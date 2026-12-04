@@ -221,3 +221,27 @@ test('a human turn is never advanced by tickAI', () => {
   assert.deepEqual(state.dice, before);
   assert.equal(state.rollsUsed, 0);
 });
+
+test('confetti only when a human shares the top score', () => {
+  const card = (score) => {
+    const c = Rules.createCard();
+    Rules.set(c, Rules.CAT.CHANCE, score);
+    return c;
+  };
+  assert.equal(Game.shouldCelebrate([
+    { name: 'H', kind: 'human', card: card(10) },
+    { name: 'C', kind: 'computer', card: card(5) },
+  ]), true);
+  assert.equal(Game.shouldCelebrate([
+    { name: 'H', kind: 'human', card: card(5) },
+    { name: 'C', kind: 'computer', card: card(10) },
+  ]), false);
+  assert.equal(Game.shouldCelebrate([
+    { name: 'H', kind: 'human', card: card(10) },
+    { name: 'C', kind: 'computer', card: card(10) },
+  ]), true);
+  assert.equal(Game.shouldCelebrate([
+    { name: 'C1', kind: 'computer', card: card(10) },
+    { name: 'C2', kind: 'computer', card: card(5) },
+  ]), false);
+});

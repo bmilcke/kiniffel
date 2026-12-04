@@ -146,6 +146,14 @@
     return Rules.grandTotal(state.players[index].card);
   }
 
+  function shouldCelebrate(players) {
+    if (!players || players.length === 0) return false;
+    const top = Math.max(...players.map((player) => Rules.grandTotal(player.card)));
+    return players.some(
+      (player) => player.kind === 'human' && Rules.grandTotal(player.card) === top,
+    );
+  }
+
   function setPaused(state, paused) {
     state.paused = Boolean(paused);
     return state;
@@ -216,5 +224,6 @@
     playerTotal,
     tickAI,
     setPaused,
+    shouldCelebrate,
   };
 });

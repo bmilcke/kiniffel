@@ -25,7 +25,11 @@
     animating: false,
     aiEvent: null,
     peekIndex: null,
+    highscoresRecorded: false,
+    highscoreTab: 'all',
   };
+
+  const confetti = window.KIniffelConfetti.create(document.getElementById('confetti-canvas'));
 
   const PIP_POSITIONS = {
     1: [4],
@@ -128,6 +132,7 @@
     if (id === 'rules-sheet') renderRulesContent();
     if (id === 'language-sheet') renderLanguageSheet();
     if (id === 'peek-sheet') renderPeek();
+    if (id === 'highscores-sheet') renderHighscores();
     const focusable = overlay.querySelector('button');
     if (focusable) focusable.focus();
   }
@@ -250,6 +255,8 @@
     persistSetup();
     state.game = Game.createGame({ players });
     state.aiEvent = null;
+    state.highscoresRecorded = false;
+    confetti.stop();
     showScreen('game-screen');
     renderGame();
   }
@@ -594,18 +601,97 @@
   }
 
   function renderGameOver() {
-    // The full ranking screen is implemented in Task 13.
+    applyStaticTranslations();
     showScreen('gameover-screen');
+    const players = state.game.players;
+    const ranked = players
+      .map((player, index) => ({
+        player,
+        total: Game.playerTotal(state.game, index),
+      }))
+      .sort((a, b) => b.total - a.total);
+    const top = ranked[0].total;
+    const winners = ranked.filter((entry) => entry.total === top);
+
+    const firstEntry = !state.highscoresRecorded;
+    if (firstEntry) {
+      const results = players.map((player, index) => ({
+        name: player.name,
+        kind: player.kind,
+        score: Game.playerTotal(state.game, index),
+      }));
+      Storage.recordGame(localStorage, results, Storage.localDateString());
+      state.highscoresRecorded = true;
+      if (Game.shouldCelebrate(players)) confetti.trigger();
+      else confetti.stop();
+    }
+
     const content = document.getElementById('gameover-content');
     content.innerHTML = '';
-    const best = state.game.players.reduce((winner, player, index) => {
-      const total = Game.playerTotal(state.game, index);
-      return total > winner.total ? { player, total } : winner;
-    }, { player: null, total: -1 });
-    const line = document.createElement('p');
-    line.className = 'gameover-winner';
-    line.textContent = t('winner', [best.player.name]);
-    content.append(line);
+    const headline = document.createElement('p');
+    headline.className = 'gameover-winner';
+    if (players.length === 1) headline.textContent = t('game_over_solo', [top]);
+    else if (winners.length > 1) headline.textContent = t('tie', [top]);
+    else headline.textContent = t('winner', [winners[0].player.name]);
+    content.append(headline);
+
+    const list = document.createElement('ol');
+    list.className = 'ranking';
+    for (const entry of ranked) {
+      const row = document.createElement('li');
+      const name = document.createElement('span');
+      name.className = 'ranking-name';
+      name.textContent = entry.player.name;
+      const kind = document.createElement('small');
+      kind.textContent = t(entry.player.kind);
+      name.append(' ', kind);
+      const score = document.createElement('strong');
+      score.textContent = String(entry.total);
+      row.append(name, score);
+      list.append(row);
+    }
+    content.append(list);
+  }
+
+  function renderHighscores() {
+    const entries = Storage.loadHighscores(localStorage);
+    const kind = state.highscoreTab === 'all' ? null : state.highscoreTab;
+    const top = Storage.topEntries(entries, kind, 10);
+    for (const tab of document.querySelectorAll('.highscore-tab')) {
+      tab.setAttribute('aria-pressed', String(tab.dataset.tab === state.highscoreTab));
+    }
+    const content = document.getElementById('highscores-content');
+    content.innerHTML = '';
+    if (top.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'muted';
+      empty.textContent = t('hs_empty');
+      content.append(empty);
+      return;
+    }
+    const table = document.createElement('div');
+    table.className = 'highscore-table';
+    const header = document.createElement('div');
+    header.className = 'highscore-row highscore-head';
+    for (const key of ['hs_name', 'hs_points', 'hs_date']) {
+      const cell = document.createElement('span');
+      cell.textContent = t(key);
+      header.append(cell);
+    }
+    table.append(header);
+    top.forEach((entry, index) => {
+      const row = document.createElement('div');
+      row.className = 'highscore-row';
+      const name = document.createElement('span');
+      name.textContent = `${index + 1}. ${entry.name}`;
+      const score = document.createElement('strong');
+      score.textContent = String(entry.score);
+      const date = document.createElement('span');
+      date.textContent = entry.date;
+      row.append(name, score, date);
+      table.append(row);
+    });
+    content.append(table);
   }
 
   function animateRoll() {
@@ -628,6 +714,7 @@
   document.getElementById('menu-button').addEventListener('click', () => openOverlay('menu-sheet'));
   document.getElementById('menu-rules').addEventListener('click', () => openOverlay('rules-sheet'));
   document.getElementById('menu-language').addEventListener('click', () => openOverlay('language-sheet'));
+  document.getElementById('menu-highscores').addEventListener('click', () => openOverlay('highscores-sheet'));
   document.getElementById('menu-new-game').addEventListener('click', () => openOverlay('confirm-sheet'));
   document.getElementById('confirm-new-game').addEventListener('click', () => {
     closeOverlay();
@@ -646,10 +733,34 @@
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && state.overlay) closeOverlay();
   });
+  window.addEventListener('resize', () => confetti.resize());
   document.getElementById('start-button').addEventListener('click', startGame);
-  document.getElementById('setup-highscores-button').addEventListener('click', () => {
-    // Highscores are wired in Task 13.
+  document.getElementById('setup-highscores-button').addEventListener('click', () => openOverlay('highscores-sheet'));
+  document.getElementById('gameover-highscores').addEventListener('click', () => openOverlay('highscores-sheet'));
+  document.getElementById('inspect-board').addEventListener('click', () => openPeek(0));
+  document.getElementById('new-selection').addEventListener('click', () => {
+    confetti.stop();
+    state.game = null;
+    state.aiEvent = null;
+    state.highscoresRecorded = false;
+    renderSetup();
   });
+  document.getElementById('play-again').addEventListener('click', () => {
+    if (!state.game) return;
+    const players = state.game.players.map((player) => ({ name: player.name, kind: player.kind }));
+    state.game = Game.createGame({ players });
+    state.aiEvent = null;
+    state.highscoresRecorded = false;
+    confetti.stop();
+    showScreen('game-screen');
+    renderGame();
+  });
+  for (const tab of document.querySelectorAll('.highscore-tab')) {
+    tab.addEventListener('click', () => {
+      state.highscoreTab = tab.dataset.tab;
+      renderHighscores();
+    });
+  }
   document.getElementById('roll-button').addEventListener('click', () => {
     if (!state.game || !Game.canRoll(state.game)) return;
     if (!Game.rollUnheld(state.game)) return;

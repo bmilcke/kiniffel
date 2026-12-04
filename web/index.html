@@ -44,8 +44,15 @@
     </section>
 
     <section id="gameover-screen" class="screen hidden" aria-labelledby="gameover-title">
+      <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
       <h1 id="gameover-title" data-i18n="game_over_label">Partie beendet</h1>
       <div id="gameover-content"></div>
+      <div id="gameover-actions" class="gameover-actions">
+        <button id="play-again" class="primary-button" type="button" data-i18n="play_again">Nochmal spielen</button>
+        <button id="new-selection" class="secondary-button" type="button" data-i18n="new_setup">Neue Auswahl</button>
+        <button id="inspect-board" class="secondary-button" type="button" data-i18n="inspect_board">Spielblock ansehen</button>
+        <button id="gameover-highscores" class="secondary-button" type="button" data-i18n="highscores">Highscores</button>
+      </div>
     </section>
 
     <div id="overlays" class="overlays" aria-live="polite">
@@ -90,6 +97,19 @@
           <p id="confirm-text" data-i18n="new_game_confirm">Laufendes Spiel verwerfen?</p>
           <button id="confirm-new-game" class="primary-button" type="button" data-i18n="confirm">Bestätigen</button>
           <button class="sheet-close secondary-button" type="button" data-i18n="cancel">Abbrechen</button>
+        </div>
+      </div>
+
+      <div id="highscores-sheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="highscores-title">
+        <div class="sheet">
+          <h2 id="highscores-title" data-i18n="highscores">Highscores</h2>
+          <div class="highscore-tabs">
+            <button class="highscore-tab secondary-button" type="button" data-tab="human" data-i18n="hs_tab_humans">Menschen</button>
+            <button class="highscore-tab secondary-button" type="button" data-tab="computer" data-i18n="hs_tab_computers">Computer</button>
+            <button class="highscore-tab secondary-button" type="button" data-tab="all" data-i18n="hs_tab_all">Gesamt</button>
+          </div>
+          <div id="highscores-content" class="highscores-content"></div>
+          <button class="sheet-close secondary-button" type="button" data-i18n="close">Schließen</button>
         </div>
       </div>
     </div>
