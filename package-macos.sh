@@ -6,6 +6,8 @@
 set -euo pipefail
 
 APP_NAME="KIniffel"
+[[ "$(arch)" == "arm64" ]] && ARCH="silicon" || ARCH="intel"
+PCK_NAME="kiniffel-macos-$ARCH.dmg"
 BIN_NAME="kiniffel"
 BUNDLE_ID="app.kiniffel"
 VERSION="${VERSION:-1.0.0}"
@@ -16,7 +18,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIST="$ROOT/dist"
 BUNDLE="$DIST/$APP_NAME.app"
 STAGING="$DIST/dmg-staging"
-DMG="$DIST/$APP_NAME.dmg"
+DMG="$DIST/$PCK_NAME" #"$DIST/$APP_NAME.dmg"
 CHECKSUM="$DMG.sha256"
 
 echo "==> Building release binary ($APP_NAME $VERSION)"
