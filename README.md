@@ -7,6 +7,21 @@ KI-generiertes KIniffel (AI-generated Yahtzee)
 
 This app was generated with [craft-anything](https://github.com/storytold/craft-anything) using OpenCode with a DeepSeek V4.1 Flash 1017 model.
 
+## Im Browser spielen / Play in the browser
+
+Die Browser-Version läuft ohne Installation unter
+**https://bmilcke.github.io/kiniffel/** — auch auf dem iPhone.
+
+1. Die URL in Safari öffnen.
+2. Teilen → **Zum Home-Bildschirm** wählen.
+3. KIniffel vom Home-Bildschirm starten; nach dem ersten Laden funktioniert
+   es auch offline.
+
+The browser version runs without installation at
+**https://bmilcke.github.io/kiniffel/**, including on iPhone. Open it in Safari,
+choose Share → **Add to Home Screen**, and launch it from there. After the first
+load it also works offline.
+
 ## Downloads
 
 - **Windows (x86_64):** [KIniffel-Setup.exe](https://github.com/bmilcke/kiniffel/releases/latest/download/KIniffel-Setup.exe) · [ZIP](https://github.com/bmilcke/kiniffel/releases/latest/download/kiniffel-windows-x86_64.zip) · [SHA-256 Installer](https://github.com/bmilcke/kiniffel/releases/latest/download/KIniffel-Setup.exe.sha256) · [SHA-256 ZIP](https://github.com/bmilcke/kiniffel/releases/latest/download/kiniffel-windows-x86_64.zip.sha256)
