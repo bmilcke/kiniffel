@@ -34,7 +34,7 @@ The site is then available at <https://bmilcke.github.io/kiniffel/>.
 ## Tests
 
 ```sh
-node --test web/tests
+node --test web/tests/*.test.js
 ```
 
 ## Regenerate AI parity fixtures
