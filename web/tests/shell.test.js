@@ -21,6 +21,7 @@ test('scripts load in dependency order', () => {
     'js/ai.js',
     'js/storage.js',
     'js/game.js',
+    'js/dice.js',
     'js/confetti.js',
     'js/app.js',
   ]);
@@ -63,7 +64,7 @@ test('setup screen containers and app module exist', () => {
 test('UMD modules initialize in a browser-like context', () => {
   const vm = require('node:vm');
   const context = vm.createContext({});
-  for (const file of ['i18n.js', 'rules.js', 'ai.js', 'storage.js', 'game.js']) {
+  for (const file of ['i18n.js', 'rules.js', 'ai.js', 'storage.js', 'game.js', 'dice.js']) {
     const source = fs.readFileSync(path.join(webRoot, 'js', file), 'utf8');
     vm.runInContext(source, context, { filename: file });
   }
@@ -72,6 +73,7 @@ test('UMD modules initialize in a browser-like context', () => {
   assert.equal(typeof context.KIniffelAI, 'object');
   assert.equal(typeof context.KIniffelStorage, 'object');
   assert.equal(typeof context.KIniffelGame, 'object');
+  assert.equal(typeof context.KIniffelDice, 'object');
 });
 
 test('app bootstraps storage defensively', () => {
