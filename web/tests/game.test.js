@@ -139,6 +139,80 @@ test('playerTotal and rolling clear the selection', () => {
   assert.equal(state.selected, null);
 });
 
+test('human commits still advance immediately and record the previous player', () => {
+  const state = newGame();
+  assert.equal(state.lastActive, null);
+  Game.rollUnheld(state);
+  Game.selectCategory(state, Rules.CAT.CHANCE);
+  Game.commitSelected(state);
+  assert.equal(state.active, 1);
+  assert.equal(state.lastActive, 0);
+});
+
+test('a held AI commit keeps the result on screen until the end delay', () => {
+  const state = newGame([{ name: 'A', kind: 'human' }, { name: 'Bot', kind: 'computer' }]);
+  Game.rollUnheld(state);
+  Game.selectCategory(state, Rules.CAT.CHANCE);
+  Game.commitSelected(state);
+  for (let i = 0; i < 20 && state.phase !== 'ai-highlight'; i += 1) {
+    Game.tickAI(state, 10);
+  }
+  const result = Game.tickAI(state, 10);
+  assert.equal(result.type, 'committed');
+  assert.equal(state.active, 1, 'still the computer while the result is held');
+  assert.equal(state.phase, 'ai-end');
+  assert.equal(state.aiTimer, Game.AI_TIMINGS.end);
+
+  const next = Game.tickAI(state, Game.AI_TIMINGS.end + 0.01);
+  assert.equal(next.type, 'turn-start');
+  assert.equal(state.active, 0);
+  assert.equal(state.lastActive, 1);
+  assert.equal(state.phase, 'human');
+});
+
+test('auto-scroll waits for the third throw and skips Chance-only results', () => {
+  const state = newGame();
+  state.dice = [1, 1, 2, 2, 6];
+  state.rollsUsed = 1;
+  assert.equal(Game.autoScrollCategory(state), null);
+
+  state.rollsUsed = 3;
+  assert.equal(Game.autoScrollCategory(state), null, 'Chance is the only best row');
+
+  state.dice = [6, 6, 6, 6, 6];
+  assert.equal(Game.autoScrollCategory(state), Rules.CAT.KNIFFEL);
+});
+
+test('secondary player is hidden for solo, other player for two, last player for three or more', () => {
+  const solo = newGame([{ name: 'A', kind: 'human' }]);
+  assert.equal(Game.secondaryPlayerIndex(solo), null);
+
+  const two = newGame([{ name: 'A', kind: 'human' }, { name: 'B', kind: 'human' }]);
+  assert.equal(Game.secondaryPlayerIndex(two), 1);
+
+  const three = newGame([
+    { name: 'A', kind: 'human' },
+    { name: 'B', kind: 'human' },
+    { name: 'C', kind: 'human' },
+  ]);
+  assert.equal(Game.secondaryPlayerIndex(three), 1, 'next player before the first turn');
+  three.lastActive = 2;
+  assert.equal(Game.secondaryPlayerIndex(three), 2);
+  three.lastActive = three.active;
+  assert.equal(Game.secondaryPlayerIndex(three), 1);
+});
+
+test('a held commit that finishes the game goes straight to game over', () => {
+  const state = newGame([{ name: 'A', kind: 'human' }]);
+  const card = state.players[0].card;
+  for (const cat of Rules.ALL.slice(0, 12)) Rules.set(card, cat, 0);
+  Game.rollUnheld(state);
+  Game.selectCategory(state, Rules.CAT.CHANCE);
+  const result = Game.commitSelected(state, { holdTurn: true });
+  assert.equal(result.gameOver, true);
+  assert.equal(state.screen, 'gameover');
+});
+
 function stubAI(decisions) {
   let i = 0;
   return {
@@ -169,28 +243,34 @@ test('AI turn rolls, holds, highlights and commits', () => {
 
   assert.equal(state.active, 1);
   assert.equal(state.phase, 'ai-wait-roll');
-  assert.equal(state.aiTimer, 0.55);
+  assert.equal(state.aiTimer, Game.AI_TIMINGS.cup);
 
-  assert.equal(Game.tickAI(state, 0.56).type, 'rolled');
+  assert.equal(Game.tickAI(state, Game.AI_TIMINGS.cup + 0.01).type, 'rolled');
   assert.equal(state.phase, 'ai-thinking');
-  assert.equal(state.aiTimer, 0.45);
+  assert.equal(state.aiTimer, Game.AI_TIMINGS.think);
 
-  assert.equal(Game.tickAI(state, 0.46).type, 'held');
+  assert.equal(Game.tickAI(state, Game.AI_TIMINGS.think + 0.01).type, 'held');
   assert.deepEqual(state.held, [true, false, false, false, false]);
   assert.equal(state.phase, 'ai-wait-hold');
-  assert.equal(state.aiTimer, 0.55);
+  assert.equal(state.aiTimer, Game.AI_TIMINGS.hold);
 
-  assert.equal(Game.tickAI(state, 0.56).type, 'rolled');
+  assert.equal(Game.tickAI(state, Game.AI_TIMINGS.hold + 0.01).type, 'rolled');
   assert.equal(state.phase, 'ai-thinking');
 
-  assert.equal(Game.tickAI(state, 0.46).type, 'highlight');
+  assert.equal(Game.tickAI(state, Game.AI_TIMINGS.think + 0.01).type, 'highlight');
   assert.equal(state.selected, Rules.CAT.CHANCE);
   assert.equal(state.phase, 'ai-highlight');
-  assert.equal(state.aiTimer, 0.65);
+  assert.equal(state.aiTimer, Game.AI_TIMINGS.highlight);
 
-  const result = Game.tickAI(state, 0.66);
+  const result = Game.tickAI(state, Game.AI_TIMINGS.highlight + 0.01);
   assert.equal(result.type, 'committed');
   assert.equal(result.committed, true);
+  assert.equal(state.active, 1, 'computer still active during the result hold');
+  assert.equal(state.phase, 'ai-end');
+  assert.equal(state.aiTimer, Game.AI_TIMINGS.end);
+
+  const next = Game.tickAI(state, Game.AI_TIMINGS.end + 0.01);
+  assert.equal(next.type, 'turn-start');
   assert.equal(state.active, 0);
   assert.equal(state.phase, 'human');
 });
@@ -208,10 +288,10 @@ test('pausing freezes the AI timer and dice', () => {
   assert.equal(Game.tickAI(state, 10), null);
   assert.deepEqual(state.dice, before);
   assert.equal(state.rollsUsed, 0);
-  assert.equal(state.aiTimer, 0.55);
+  assert.equal(state.aiTimer, Game.AI_TIMINGS.cup);
 
   Game.setPaused(state, false);
-  assert.equal(Game.tickAI(state, 0.56).type, 'rolled');
+  assert.equal(Game.tickAI(state, Game.AI_TIMINGS.cup + 0.01).type, 'rolled');
 });
 
 test('a human turn is never advanced by tickAI', () => {

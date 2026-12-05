@@ -9,6 +9,14 @@
     ? require('./ai.js')
     : globalThis.KIniffelAI;
 
+  const AI_TIMINGS = Object.freeze({
+    cup: 0.7,
+    think: 0.9,
+    hold: 0.7,
+    highlight: 1.1,
+    end: 1.2,
+  });
+
   function createGame({ players, rng, ai }) {
     const state = {
       screen: 'playing',
@@ -18,6 +26,7 @@
         card: Rules.createCard(),
       })),
       active: 0,
+      lastActive: null,
       round: 1,
       rollsUsed: 0,
       dice: [1, 4, 4, 5, 6],
@@ -41,12 +50,19 @@
     state.lastScored = null;
     if (state.players[state.active].kind === 'computer') {
       state.phase = 'ai-wait-roll';
-      state.aiTimer = 0.55;
+      state.aiTimer = AI_TIMINGS.cup;
     } else {
       state.phase = 'human';
       state.aiTimer = 0;
     }
     return state;
+  }
+
+  function advanceTurn(state) {
+    state.lastActive = state.active;
+    state.active = (state.active + 1) % state.players.length;
+    if (state.active === 0) state.round += 1;
+    beginTurn(state);
   }
 
   function rollUnheld(state) {
@@ -93,7 +109,7 @@
     };
   }
 
-  function commitSelected(state) {
+  function commitSelected(state, options) {
     const result = {
       committed: false,
       category: null,
@@ -128,9 +144,13 @@
       return result;
     }
 
-    state.active = (state.active + 1) % state.players.length;
-    if (state.active === 0) state.round += 1;
-    beginTurn(state);
+    if (options && options.holdTurn) {
+      state.phase = 'ai-end';
+      state.aiTimer = AI_TIMINGS.end;
+      return result;
+    }
+
+    advanceTurn(state);
     return result;
   }
 
@@ -159,6 +179,24 @@
     return state;
   }
 
+  function secondaryPlayerIndex(state) {
+    const count = state.players.length;
+    if (count < 2) return null;
+    if (count === 2) return (state.active + 1) % 2;
+    if (state.lastActive !== null && state.lastActive !== state.active) {
+      return state.lastActive;
+    }
+    return (state.active + 1) % count;
+  }
+
+  function autoScrollCategory(state) {
+    if (!state || state.screen !== 'playing' || state.rollsUsed < 3) return null;
+    const card = state.players[state.active].card;
+    const target = Rules.bestCategories(card, state.dice)
+      .find((cat) => cat !== Rules.CAT.CHANCE);
+    return target === undefined ? null : target;
+  }
+
   function tickAI(state, dt) {
     if (state.screen !== 'playing' || state.paused || dt <= 0) return null;
     const player = state.players[state.active];
@@ -171,7 +209,7 @@
       case 'ai-wait-roll':
         rollUnheld(state);
         state.phase = 'ai-thinking';
-        state.aiTimer = 0.45;
+        state.aiTimer = AI_TIMINGS.think;
         return { type: 'rolled', dice: state.dice.slice() };
 
       case 'ai-thinking': {
@@ -181,7 +219,7 @@
           if (anyUnheld && state.rollsUsed < 3) {
             state.held = decision.hold.slice();
             state.phase = 'ai-wait-hold';
-            state.aiTimer = 0.55;
+            state.aiTimer = AI_TIMINGS.hold;
             return { type: 'held', hold: state.held.slice() };
           }
         }
@@ -191,20 +229,24 @@
             : state.ai.chooseBestCategory(state.dice, player.card);
         state.selected = category;
         state.phase = 'ai-highlight';
-        state.aiTimer = 0.65;
+        state.aiTimer = AI_TIMINGS.highlight;
         return { type: 'highlight', category };
       }
 
       case 'ai-wait-hold':
         rollUnheld(state);
         state.phase = 'ai-thinking';
-        state.aiTimer = 0.45;
+        state.aiTimer = AI_TIMINGS.think;
         return { type: 'rolled', dice: state.dice.slice() };
 
       case 'ai-highlight': {
-        const result = commitSelected(state);
+        const result = commitSelected(state, { holdTurn: true });
         return { type: 'committed', ...result };
       }
+
+      case 'ai-end':
+        advanceTurn(state);
+        return { type: 'turn-start' };
 
       default:
         return null;
@@ -212,6 +254,7 @@
   }
 
   return {
+    AI_TIMINGS,
     createGame,
     beginTurn,
     rollUnheld,
@@ -222,6 +265,8 @@
     allHeld,
     canRoll,
     playerTotal,
+    secondaryPlayerIndex,
+    autoScrollCategory,
     tickAI,
     setPaused,
     shouldCelebrate,
