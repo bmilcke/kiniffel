@@ -35,15 +35,35 @@
         <button id="menu-button" class="icon-button" type="button" data-i18n="menu">Menü</button>
       </header>
       <div id="player-strip" class="player-strip"></div>
-      <p id="game-status" class="status-line"></p>
-      <p id="game-meta" class="game-meta"></p>
-      <div id="dice-row" class="dice-row"></div>
-      <button id="roll-button" class="primary-button" type="button" data-i18n="roll_btn">Würfeln</button>
-      <div id="confirm-bar" class="confirm-bar hidden">
-        <button id="confirm-score" class="primary-button" type="button"></button>
-        <button id="cancel-score" class="secondary-button" type="button" data-i18n="cancel">Abbrechen</button>
+      <div class="game-table">
+        <p id="game-status" class="status-line"></p>
+        <p id="game-meta" class="game-meta"></p>
+        <div id="dice-row" class="dice-row"></div>
+        <button id="roll-button" class="primary-button" type="button" data-i18n="roll_btn">Würfeln</button>
+        <div id="confirm-bar" class="confirm-bar hidden">
+          <button id="confirm-score" class="primary-button" type="button"></button>
+          <button id="cancel-score" class="secondary-button" type="button" data-i18n="cancel">Abbrechen</button>
+        </div>
       </div>
-      <div id="scorecard" class="scorecard"></div>
+      <div class="game-sheets">
+        <section class="sheet-panel active-sheet">
+          <header class="sheet-head">
+            <span id="active-sheet-name" class="sheet-name"></span>
+            <span class="sheet-meta">
+              <span id="active-sheet-badge" class="sheet-badge"></span>
+              <strong id="active-sheet-total" class="sheet-total"></strong>
+            </span>
+          </header>
+          <div id="scorecard" class="scorecard"></div>
+        </section>
+        <section id="secondary-sheet" class="sheet-panel secondary-sheet">
+          <header class="sheet-head">
+            <span id="secondary-sheet-name" class="sheet-name"></span>
+            <strong id="secondary-sheet-total" class="sheet-total"></strong>
+          </header>
+          <div id="secondary-scorecard" class="scorecard"></div>
+        </section>
+      </div>
       <div id="game-summary" class="game-summary"></div>
     </section>
 

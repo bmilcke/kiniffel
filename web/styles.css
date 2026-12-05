@@ -52,7 +52,7 @@ button {
 
 .app-frame {
   width: 100%;
-  max-width: 520px;
+  max-width: 1180px;
   height: 100dvh;
   overflow: hidden;
   padding: calc(12px + var(--safe-top)) 12px calc(12px + var(--safe-bottom));
@@ -253,6 +253,79 @@ select,
 #game-screen {
   min-height: 0;
   overflow: hidden;
+}
+
+.game-table,
+.game-sheets,
+.sheet-panel {
+  min-height: 0;
+}
+
+.game-table,
+.game-sheets {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.game-sheets {
+  flex: 1 1 auto;
+}
+
+#secondary-sheet {
+  display: none;
+}
+
+.sheet-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid rgba(224, 165, 43, 0.28);
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: linear-gradient(180deg, #234637, #1b3a2b);
+  color: var(--cream);
+}
+
+.sheet-panel .scorecard {
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.sheet-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.sheet-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.sheet-total {
+  color: var(--gold-light);
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-badge {
+  color: var(--gold-light);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .status-line {
@@ -496,6 +569,79 @@ select,
   font-size: 1.15rem;
   font-weight: 800;
   color: var(--gold-light);
+}
+
+@media (min-width: 760px) {
+  .app-frame {
+    padding: calc(20px + var(--safe-top)) 20px calc(20px + var(--safe-bottom));
+  }
+
+  #setup-screen,
+  #gameover-screen {
+    width: 100%;
+    max-width: 640px;
+    margin-inline: auto;
+  }
+
+  #game-screen {
+    display: grid;
+    grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.6fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "topbar topbar"
+      "strip strip"
+      "table sheets"
+      "summary sheets";
+    gap: 12px;
+  }
+
+  #game-screen > .topbar {
+    grid-area: topbar;
+  }
+
+  #player-strip {
+    grid-area: strip;
+  }
+
+  .game-table {
+    grid-area: table;
+    align-content: start;
+  }
+
+  .game-sheets {
+    grid-area: sheets;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    overflow: hidden;
+  }
+
+  .game-sheets.single {
+    grid-template-columns: 1fr;
+  }
+
+  #game-summary {
+    grid-area: summary;
+  }
+
+  #secondary-sheet {
+    display: flex;
+  }
+
+  .sheet-panel .scorecard {
+    min-height: 0;
+  }
+
+  .game-sheets .score-row {
+    min-height: 32px;
+    padding: 3px 8px;
+    font-size: 0.82rem;
+  }
+
+  .game-sheets .score-label small,
+  .game-sheets .score-value small {
+    font-size: 0.64rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

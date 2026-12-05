@@ -88,6 +88,21 @@ test('pages workflow stamps the service-worker cache version', () => {
   assert.match(workflow, /sed .*kiniffel-v1/);
 });
 
+test('game screen has a control rail and two sheet panels', () => {
+  assert.match(html, /class=["'][^"']*game-table/);
+  assert.match(html, /class=["'][^"']*game-sheets/);
+  assert.match(html, /id=["']secondary-sheet["']/);
+  assert.match(html, /id=["']secondary-scorecard["']/);
+  assert.match(html, /id=["']active-sheet-name["']/);
+  assert.match(html, /id=["']active-sheet-total["']/);
+});
+
+test('wide layout uses a two-column breakpoint', () => {
+  const css = fs.readFileSync(path.join(webRoot, 'styles.css'), 'utf8');
+  assert.match(css, /@media\s*\(min-width:\s*760px\)/);
+  assert.match(css, /\.game-sheets\s*\{[^}]*grid-template-columns/);
+});
+
 test('service worker falls back to the shell only for navigation', () => {
   const sw = fs.readFileSync(path.join(webRoot, 'sw.js'), 'utf8');
   assert.match(sw, /request\.mode === 'navigate'/);
