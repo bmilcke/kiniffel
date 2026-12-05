@@ -13,6 +13,17 @@ Open <http://localhost:8080>. The service worker is registered only on
 `http(s)` origins, so use this local server rather than opening `index.html`
 from the file system when testing offline behaviour.
 
+## Tablet and dice
+
+On screens 760px and wider the game uses a two-column layout: dice and actions
+on the left, the active player's sheet plus the previous player's sheet on the
+right. One-player games show only the active sheet.
+
+Dice are CSS 3D cubes where the browser supports `transform-style: preserve-3d`.
+Other browsers, and users who prefer reduced motion, get flat dice without the
+tumble. The roll animation lasts about 0.8s and deliberately shows several
+faces even when the result does not change.
+
 ## Deploy
 
 Push to `main`. The workflow `.github/workflows/pages.yml` runs the tests and
