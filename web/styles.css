@@ -342,6 +342,7 @@ select,
 
 .dice-row {
   --die-size: clamp(50px, 14vw, 64px);
+  gap: 10px;
   padding: 14px 4px;
   background: radial-gradient(ellipse at center, rgba(47, 143, 91, 0.35), rgba(8, 19, 15, 0.15) 70%);
   border: 1px solid rgba(224, 165, 43, 0.28);
@@ -673,7 +674,8 @@ select,
   }
 
   .dice-row {
-    --die-size: clamp(50px, 5.5vw, 60px);
+    --die-size: clamp(46px, 5.5vw, 58px);
+    gap: 12px;
   }
 
   .game-sheets {
@@ -701,8 +703,8 @@ select,
   }
 
   .game-sheets .score-row {
-    min-height: 32px;
-    padding: 3px 8px;
+    min-height: 30px;
+    padding: 2px 8px;
     font-size: 0.82rem;
   }
 
