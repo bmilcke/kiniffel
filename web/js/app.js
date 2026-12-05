@@ -3,6 +3,7 @@
   const Rules = window.KIniffelRules;
   const Game = window.KIniffelGame;
   const Storage = window.KIniffelStorage;
+  const Dice = window.KIniffelDice;
   // These namespaces are referenced by the setup flow and later screens.
   const AI = window.KIniffelAI;
   void AI;
@@ -24,12 +25,18 @@
     overlay: null,
     highscores: [],
     animating: false,
+    dieAngles: [],
+    dieTargets: [],
+    dieRollFrom: [],
+    pendingAiEvent: null,
     aiEvent: null,
     peekIndex: null,
     highscoresRecorded: false,
     highscoreTab: 'all',
     scrollToBest: false,
   };
+
+  const SUPPORTS_3D = Dice.supports3d(window);
 
   const confetti = window.KIniffelConfetti.create(document.getElementById('confetti-canvas'));
 
@@ -263,6 +270,14 @@
     else renderSetup();
   }
 
+  function resetDiceAnimation() {
+    state.dieAngles = [];
+    state.dieTargets = [];
+    state.dieRollFrom = [];
+    state.animating = false;
+    state.pendingAiEvent = null;
+  }
+
   function startGame() {
     const players = [];
     for (let i = 0; i < state.setup.playerCount; i += 1) {
@@ -272,6 +287,7 @@
     }
     persistSetup();
     state.game = Game.createGame({ players });
+    resetDiceAnimation();
     state.aiEvent = null;
     state.highscoresRecorded = false;
     state.scrollToBest = false;
@@ -293,20 +309,78 @@
     return grid;
   }
 
+  function prefersReducedMotion() {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function ensureDieAngles() {
+    if (!state.game) return;
+    if (state.dieAngles.length !== 5) {
+      state.dieAngles = state.game.dice.map((value, index) => Dice.restRotation(value, index));
+      state.dieTargets = state.dieAngles.map((angle) => ({ ...angle }));
+      state.dieRollFrom = state.dieAngles.map((angle) => ({ ...angle }));
+    }
+  }
+
+  function setRestAngles(cube, angle) {
+    cube.style.setProperty('--rx', `${angle.x}deg`);
+    cube.style.setProperty('--ry', `${angle.y}deg`);
+    cube.style.setProperty('--rz', `${angle.z}deg`);
+  }
+
+  function setRollAngles(cube, from, to) {
+    cube.style.setProperty('--from-x', `${from.x}deg`);
+    cube.style.setProperty('--from-y', `${from.y}deg`);
+    cube.style.setProperty('--from-z', `${from.z}deg`);
+    cube.style.setProperty('--to-x', `${to.x}deg`);
+    cube.style.setProperty('--to-y', `${to.y}deg`);
+    cube.style.setProperty('--to-z', `${to.z}deg`);
+  }
+
+  function dieFace(value) {
+    const face = document.createElement('span');
+    face.className = `die-face face-${value}`;
+    face.append(pipGrid(value));
+    return face;
+  }
+
+  function createDie3d(index) {
+    const die = document.createElement('button');
+    die.type = 'button';
+    die.className = 'die die-3d';
+    const cube = document.createElement('span');
+    cube.className = 'die-cube';
+    if (state.animating && !state.game.held[index]) {
+      die.classList.add('die-rolling');
+      setRollAngles(cube, state.dieRollFrom[index], state.dieAngles[index]);
+    } else {
+      setRestAngles(cube, state.dieAngles[index]);
+    }
+    for (let value = 1; value <= 6; value += 1) cube.append(dieFace(value));
+    die.append(cube);
+    return die;
+  }
+
+  function createDieFlat(index) {
+    const die = document.createElement('button');
+    die.type = 'button';
+    die.className = 'die die-flat';
+    die.append(pipGrid(state.game.dice[index]));
+    return die;
+  }
+
   function renderDice() {
+    ensureDieAngles();
     const row = document.getElementById('dice-row');
     row.innerHTML = '';
-    row.classList.toggle('rolling', state.animating);
+    row.classList.toggle('rolling', state.animating && !SUPPORTS_3D);
     const game = state.game;
     const humanTurn = game.players[game.active].kind === 'human';
     for (let i = 0; i < 5; i += 1) {
-      const die = document.createElement('button');
-      die.type = 'button';
-      die.className = 'die';
+      const die = SUPPORTS_3D ? createDie3d(i) : createDieFlat(i);
       if (game.held[i]) die.classList.add('held');
       die.setAttribute('aria-pressed', String(Boolean(game.held[i])));
       die.setAttribute('aria-label', `${i + 1}: ${game.dice[i]}`);
-      die.append(pipGrid(game.dice[i]));
       if (game.held[i]) {
         const label = document.createElement('span');
         label.className = 'held-label';
@@ -782,20 +856,61 @@
     content.append(table);
   }
 
-  function animateRoll() {
-    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function animateRoll(options) {
+    const game = state.game;
+    if (!game) return;
+    ensureDieAngles();
+    const autoScroll = Boolean(options && options.autoScroll);
+    const reduced = prefersReducedMotion();
+    const from = state.dieAngles.map((angle) => ({ ...angle }));
+    const rolling = state.dieAngles.map((angle) => ({ ...angle }));
+    const targets = state.dieAngles.map((angle) => ({ ...angle }));
+
+    if (SUPPORTS_3D) {
+      for (let i = 0; i < 5; i += 1) {
+        if (game.held[i]) continue;
+        const roll = Dice.rollTo(from[i], game.dice[i], i, Math.random);
+        rolling[i] = roll.to;
+        targets[i] = roll.target;
+      }
+      state.dieRollFrom = from;
+      state.dieTargets = targets;
+      state.dieAngles = reduced ? targets.map((angle) => ({ ...angle })) : rolling;
+    }
+
     if (reduced) {
-      state.scrollToBest = Boolean(Game.autoScrollCategory(state.game));
+      state.animating = false;
+      state.scrollToBest = autoScroll ? Boolean(Game.autoScrollCategory(game)) : false;
       renderGame();
       return;
     }
+
     state.animating = true;
     renderGame();
     window.setTimeout(() => {
       state.animating = false;
-      state.scrollToBest = Boolean(Game.autoScrollCategory(state.game));
+      if (SUPPORTS_3D) state.dieAngles = state.dieTargets.map((angle) => ({ ...angle }));
+      state.scrollToBest = autoScroll ? Boolean(Game.autoScrollCategory(game)) : false;
       renderGame();
-    }, 300);
+      if (state.pendingAiEvent) {
+        const event = state.pendingAiEvent;
+        state.pendingAiEvent = null;
+        handleAiEvent(event);
+      }
+    }, SUPPORTS_3D ? 800 : 300);
+  }
+
+  function handleAiEvent(event) {
+    state.aiEvent = event;
+    if (event.type === 'rolled') {
+      animateRoll({ autoScroll: false });
+      return;
+    }
+    if (event.type === 'committed' && event.gameOver) {
+      renderGameOver();
+      return;
+    }
+    renderGame();
   }
 
   document.getElementById('player-count').addEventListener('change', (event) => {
@@ -812,6 +927,7 @@
   document.getElementById('confirm-new-game').addEventListener('click', () => {
     closeOverlay();
     state.game = null;
+    resetDiceAnimation();
     state.aiEvent = null;
     renderSetup();
   });
@@ -834,6 +950,7 @@
   document.getElementById('new-selection').addEventListener('click', () => {
     confetti.stop();
     state.game = null;
+    resetDiceAnimation();
     state.aiEvent = null;
     state.highscoresRecorded = false;
     renderSetup();
@@ -842,6 +959,7 @@
     if (!state.game) return;
     const players = state.game.players.map((player) => ({ name: player.name, kind: player.kind }));
     state.game = Game.createGame({ players });
+    resetDiceAnimation();
     state.aiEvent = null;
     state.highscoresRecorded = false;
     state.scrollToBest = false;
@@ -858,7 +976,7 @@
   document.getElementById('roll-button').addEventListener('click', () => {
     if (!state.game || !Game.canRoll(state.game)) return;
     if (!Game.rollUnheld(state.game)) return;
-    animateRoll();
+    animateRoll({ autoScroll: true });
   });
   document.getElementById('confirm-score').addEventListener('click', () => {
     if (!state.game) return;
@@ -882,9 +1000,8 @@
     if (state.game && !state.overlay && state.game.screen === 'playing') {
       const event = Game.tickAI(state.game, dt);
       if (event) {
-        state.aiEvent = event;
-        if (event.type === 'committed' && event.gameOver) renderGameOver();
-        else renderGame();
+        if (state.animating) state.pendingAiEvent = event;
+        else handleAiEvent(event);
       }
     }
     requestAnimationFrame(frame);

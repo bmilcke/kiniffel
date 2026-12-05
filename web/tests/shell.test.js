@@ -111,6 +111,16 @@ test('app renders the secondary sheet and uses the scroll helper', () => {
   assert.match(app, /dataset\.category/);
 });
 
+test('the web shell ships CSS 3D dice with a flat fallback', () => {
+  const css = fs.readFileSync(path.join(webRoot, 'styles.css'), 'utf8');
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  assert.match(css, /preserve-3d/);
+  assert.match(css, /\.die-cube/);
+  assert.match(css, /@keyframes\s+die-3d-tumble/);
+  assert.match(css, /\.die-flat/);
+  assert.match(app, /KIniffelDice/);
+});
+
 test('service worker falls back to the shell only for navigation', () => {
   const sw = fs.readFileSync(path.join(webRoot, 'sw.js'), 'utf8');
   assert.match(sw, /request\.mode === 'navigate'/);
