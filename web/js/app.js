@@ -333,6 +333,7 @@
     row.type = 'button';
     row.className = `score-row ${options.className || ''}`.trim();
     if (options.disabled) row.disabled = true;
+    if (options.category !== undefined) row.dataset.category = String(options.category);
     if (options.onClick) row.addEventListener('click', options.onClick);
 
     const label = document.createElement('span');
@@ -396,6 +397,7 @@
         hint: info.hintKey ? t(info.hintKey) : '',
         value: displayValue,
         sub,
+        category: cat,
         className: classes.join(' '),
         disabled: !interactive || filled,
         onClick: () => {
@@ -497,6 +499,17 @@
           ]);
           break;
         }
+        case 'ai-end': {
+          const scored = game.lastScored;
+          status.textContent = scored
+            ? t('status_ai_scores', [
+              player.name,
+              scored.points,
+              t(Rules.meta(scored.category).labelKey),
+            ])
+            : t('ai_playing', [player.name]);
+          break;
+        }
         default:
           status.textContent = t('ai_playing', [player.name]);
       }
@@ -595,6 +608,38 @@
     });
   }
 
+  function renderSheetHeaders() {
+    const game = state.game;
+    const active = game.players[game.active];
+    document.getElementById('active-sheet-name').textContent = active.name;
+    document.getElementById('active-sheet-total').textContent = String(Game.playerTotal(game, game.active));
+    document.getElementById('active-sheet-badge').textContent = t('active');
+
+    const index = Game.secondaryPlayerIndex(game);
+    const panel = document.getElementById('secondary-sheet');
+    const sheets = document.querySelector('.game-sheets');
+    sheets.classList.toggle('single', index === null);
+    if (index === null) {
+      panel.classList.add('hidden');
+      return;
+    }
+    panel.classList.remove('hidden');
+    document.getElementById('secondary-sheet-name').textContent = game.players[index].name;
+    document.getElementById('secondary-sheet-total').textContent = String(Game.playerTotal(game, index));
+  }
+
+  function renderSecondarySheet() {
+    const index = Game.secondaryPlayerIndex(state.game);
+    if (index === null) return;
+    renderScorecard(state.game.players[index].card, {
+      container: document.getElementById('secondary-scorecard'),
+      interactive: false,
+      dice: state.game.dice,
+      rollsUsed: 0,
+      selected: null,
+    });
+  }
+
   function renderGame() {
     const game = state.game;
     if (!game) return;
@@ -605,6 +650,7 @@
     }
     showScreen('game-screen');
     renderPlayerStrip();
+    renderSheetHeaders();
     setStatus();
     renderDice();
     setRollButton();
@@ -615,6 +661,7 @@
       rollsUsed: game.rollsUsed,
       selected: game.selected,
     });
+    renderSecondarySheet();
     renderSummary();
     renderConfirmBar();
     scrollBestIntoView();
@@ -623,12 +670,14 @@
   function scrollBestIntoView() {
     if (!state.scrollToBest) return;
     state.scrollToBest = false;
+    const category = Game.autoScrollCategory(state.game);
+    if (category === null) return;
     const container = document.getElementById('scorecard');
-    const best = container.querySelector('.score-row.best');
-    if (!best) return;
+    const row = container.querySelector(`.score-row[data-category="${category}"]`);
+    if (!row) return;
 
     const containerRect = container.getBoundingClientRect();
-    const rowRect = best.getBoundingClientRect();
+    const rowRect = row.getBoundingClientRect();
     const margin = 8;
     const fullyVisible =
       rowRect.top >= containerRect.top + margin &&
@@ -636,7 +685,7 @@
     if (fullyVisible) return;
 
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    best.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+    row.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
   }
 
   function renderGameOver() {
@@ -736,7 +785,7 @@
   function animateRoll() {
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
-      state.scrollToBest = true;
+      state.scrollToBest = Boolean(Game.autoScrollCategory(state.game));
       renderGame();
       return;
     }
@@ -744,7 +793,7 @@
     renderGame();
     window.setTimeout(() => {
       state.animating = false;
-      state.scrollToBest = true;
+      state.scrollToBest = Boolean(Game.autoScrollCategory(state.game));
       renderGame();
     }, 300);
   }
@@ -834,7 +883,6 @@
       const event = Game.tickAI(state.game, dt);
       if (event) {
         state.aiEvent = event;
-        if (event.type === 'rolled') state.scrollToBest = true;
         if (event.type === 'committed' && event.gameOver) renderGameOver();
         else renderGame();
       }

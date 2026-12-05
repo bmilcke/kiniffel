@@ -103,6 +103,14 @@ test('wide layout uses a two-column breakpoint', () => {
   assert.match(css, /\.game-sheets\s*\{[^}]*grid-template-columns/);
 });
 
+test('app renders the secondary sheet and uses the scroll helper', () => {
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  assert.match(app, /secondary-scorecard/);
+  assert.match(app, /Game\.secondaryPlayerIndex/);
+  assert.match(app, /Game\.autoScrollCategory/);
+  assert.match(app, /dataset\.category/);
+});
+
 test('service worker falls back to the shell only for navigation', () => {
   const sw = fs.readFileSync(path.join(webRoot, 'sw.js'), 'utf8');
   assert.match(sw, /request\.mode === 'navigate'/);
