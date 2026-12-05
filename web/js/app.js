@@ -28,6 +28,7 @@
     dieAngles: [],
     dieTargets: [],
     dieRollFrom: [],
+    rollToken: 0,
     pendingAiEvent: null,
     aiEvent: null,
     peekIndex: null,
@@ -274,6 +275,7 @@
     state.dieAngles = [];
     state.dieTargets = [];
     state.dieRollFrom = [];
+    state.rollToken += 1;
     state.animating = false;
     state.pendingAiEvent = null;
   }
@@ -372,6 +374,12 @@
   function renderDice() {
     ensureDieAngles();
     const row = document.getElementById('dice-row');
+    if (
+      state.animating &&
+      (row.querySelector('.die-rolling') || row.classList.contains('rolling'))
+    ) {
+      return;
+    }
     row.innerHTML = '';
     row.classList.toggle('rolling', state.animating && !SUPPORTS_3D);
     const game = state.game;
@@ -646,7 +654,9 @@
   function renderConfirmBar() {
     const bar = document.getElementById('confirm-bar');
     const game = state.game;
-    const preview = game.players[game.active].kind === 'human' ? Game.previewSelection(game) : null;
+    const preview = !state.animating && game.players[game.active].kind === 'human'
+      ? Game.previewSelection(game)
+      : null;
     if (!preview) {
       bar.classList.add('hidden');
       return;
@@ -730,10 +740,10 @@
     setRollButton();
     const player = game.players[game.active];
     renderScorecard(player.card, {
-      interactive: player.kind === 'human',
+      interactive: player.kind === 'human' && !state.animating,
       dice: game.dice,
-      rollsUsed: game.rollsUsed,
-      selected: game.selected,
+      rollsUsed: state.animating ? 0 : game.rollsUsed,
+      selected: state.animating ? null : game.selected,
     });
     renderSecondarySheet();
     renderSummary();
@@ -860,6 +870,7 @@
     const game = state.game;
     if (!game) return;
     ensureDieAngles();
+    const token = ++state.rollToken;
     const autoScroll = Boolean(options && options.autoScroll);
     const reduced = prefersReducedMotion();
     const from = state.dieAngles.map((angle) => ({ ...angle }));
@@ -888,6 +899,7 @@
     state.animating = true;
     renderGame();
     window.setTimeout(() => {
+      if (token !== state.rollToken) return;
       state.animating = false;
       if (SUPPORTS_3D) state.dieAngles = state.dieTargets.map((angle) => ({ ...angle }));
       state.scrollToBest = autoScroll ? Boolean(Game.autoScrollCategory(game)) : false;

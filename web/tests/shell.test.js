@@ -121,6 +121,14 @@ test('the web shell ships CSS 3D dice with a flat fallback', () => {
   assert.match(app, /KIniffelDice/);
 });
 
+test('app shields the scorecard and existing dice during a roll', () => {
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  assert.match(app, /state\.rollToken/);
+  assert.match(app, /rollsUsed:\s*state\.animating\s*\?\s*0\s*:\s*game\.rollsUsed/);
+  assert.match(app, /interactive:\s*player\.kind === 'human' && !state\.animating/);
+  assert.match(app, /querySelector\('\.die-rolling'\)/);
+});
+
 test('service worker falls back to the shell only for navigation', () => {
   const sw = fs.readFileSync(path.join(webRoot, 'sw.js'), 'utf8');
   assert.match(sw, /request\.mode === 'navigate'/);
