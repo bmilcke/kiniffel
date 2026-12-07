@@ -14,6 +14,7 @@
   function defaultSettings() {
     return {
       lang: null,
+      compact: false,
       playerCount: 2,
       players: [defaultSlot(0), defaultSlot(1)],
     };
@@ -71,7 +72,8 @@
       }
     }
 
-    return { lang, playerCount, players };
+    const compact = raw.compact === true;
+    return { lang, playerCount, players, compact };
   }
 
   function loadSettings(store) {

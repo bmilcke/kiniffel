@@ -15,6 +15,7 @@ test('default settings describe two players, human first', () => {
   const settings = Storage.defaultSettings();
   assert.equal(settings.playerCount, 2);
   assert.equal(settings.lang, null);
+  assert.equal(settings.compact, false);
   assert.deepEqual(settings.players, [
     { name: '', kind: 'human' },
     { name: '', kind: 'computer' },
@@ -25,6 +26,7 @@ test('settings round-trip through storage', () => {
   const store = memoryStore();
   const settings = {
     lang: 'fr',
+    compact: true,
     playerCount: 3,
     players: [
       { name: 'Ana', kind: 'human' },
@@ -34,6 +36,20 @@ test('settings round-trip through storage', () => {
   };
   assert.equal(Storage.saveSettings(store, settings), true);
   assert.deepEqual(Storage.loadSettings(store), settings);
+});
+
+test('compact settings default to false and ignore non-booleans', () => {
+  assert.equal(Storage.defaultSettings().compact, false);
+
+  const off = memoryStore({
+    [Storage.SETTINGS_KEY]: JSON.stringify({ compact: 'yes' }),
+  });
+  assert.equal(Storage.loadSettings(off).compact, false);
+
+  const on = memoryStore({
+    [Storage.SETTINGS_KEY]: JSON.stringify({ compact: true }),
+  });
+  assert.equal(Storage.loadSettings(on).compact, true);
 });
 
 test('corrupt settings return defaults without throwing', () => {
