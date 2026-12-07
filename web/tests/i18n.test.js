@@ -36,3 +36,15 @@ test('default player names follow kind, slot and language', () => {
   assert.equal(I18n.defaultPlayerName('de', 'computer', 1), 'Computer 2');
   assert.equal(I18n.defaultPlayerName('fr', 'human', 2), 'Joueur 3');
 });
+
+test('suggestion labels take the category name', () => {
+  assert.equal(
+    I18n.t('de', 'enter_suggestion', ['Kleine Straße']),
+    'Kleine Straße eintragen',
+  );
+  assert.equal(
+    I18n.t('en', 'enter_suggestion', ['Small straight']),
+    'Enter Small straight',
+  );
+  assert.equal(I18n.t('de', 'enter_suggestion_none'), 'Vorschlag eintragen');
+});
