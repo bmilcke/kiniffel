@@ -48,3 +48,8 @@ test('suggestion labels take the category name', () => {
   );
   assert.equal(I18n.t('de', 'enter_suggestion_none'), 'Vorschlag eintragen');
 });
+
+test('compact toggle label exists in all languages', () => {
+  assert.equal(I18n.t('de', 'compact_only'), 'Nur offene');
+  assert.equal(I18n.t('en', 'compact_only'), 'Open only');
+});
