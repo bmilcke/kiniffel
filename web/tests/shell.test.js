@@ -140,9 +140,15 @@ test('confirm bar offers a dynamically labelled suggestion shortcut', () => {
   const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
   const css = fs.readFileSync(path.join(webRoot, 'styles.css'), 'utf8');
   assert.match(app, /Game\.suggestedCategory/);
-  assert.match(app, /enter_suggestion_none/);
   assert.match(app, /suggest-score/);
   assert.match(css, /\.confirm-actions/);
+});
+
+test('suggestion button hides when a category is selected', () => {
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  assert.match(app, /showSuggestion/);
+  assert.match(app, /suggestionButton\.classList\.toggle\('hidden', !showSuggestion\)/);
+  assert.doesNotMatch(app, /enter_suggestion_none/);
 });
 
 test('wide layouts animate the two sheets exchanging places', () => {

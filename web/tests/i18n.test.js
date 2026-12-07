@@ -46,7 +46,12 @@ test('suggestion labels take the category name', () => {
     I18n.t('en', 'enter_suggestion', ['Small straight']),
     'Enter Small straight',
   );
-  assert.equal(I18n.t('de', 'enter_suggestion_none'), 'Vorschlag eintragen');
+});
+
+test('unused suggestion fallback label is gone', () => {
+  for (const lang of I18n.LANGS) {
+    assert.equal(I18n.hasKey(lang, 'enter_suggestion_none'), false);
+  }
 });
 
 test('compact and homescreen labels are localized', () => {

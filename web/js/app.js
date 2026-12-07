@@ -680,6 +680,7 @@
     const suggestion = !state.animating && human
       ? Game.suggestedCategory(game)
       : null;
+    const showSuggestion = suggestion !== null && preview === null;
 
     if (!preview && suggestion === null) {
       bar.classList.add('hidden');
@@ -696,10 +697,11 @@
     }
 
     const suggestionButton = document.getElementById('suggest-score');
-    suggestionButton.disabled = suggestion === null;
-    suggestionButton.textContent = suggestion === null
-      ? t('enter_suggestion_none')
-      : t('enter_suggestion', [t(Rules.meta(suggestion).labelKey)]);
+    suggestionButton.classList.toggle('hidden', !showSuggestion);
+    suggestionButton.disabled = !showSuggestion;
+    if (showSuggestion) {
+      suggestionButton.textContent = t('enter_suggestion', [t(Rules.meta(suggestion).labelKey)]);
+    }
   }
 
   function renderPlayerStrip() {
