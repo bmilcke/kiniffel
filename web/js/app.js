@@ -20,6 +20,7 @@
   const state = {
     lang: I18n.detectLang(navigator.languages, saved.lang),
     settings: saved,
+    compact: Boolean(saved.compact),
     setup: { playerCount: saved.playerCount, players: slots },
     game: null,
     overlay: null,
@@ -59,6 +60,7 @@
   function persistSetup() {
     state.settings = {
       lang: state.lang,
+      compact: state.compact,
       playerCount: state.setup.playerCount,
       players: state.setup.players.slice(0, 4),
     };
@@ -144,6 +146,7 @@
       dice: state.game.dice,
       rollsUsed: 0,
       selected: null,
+      compact: false,
     });
   }
 
@@ -449,6 +452,10 @@
     container.innerHTML = '';
     const interactive = Boolean(options.interactive) && state.game.screen === 'playing';
     const selected = options.selected;
+    const compact = Boolean(options.compact);
+    const highlightCategory = options.highlightCategory === undefined
+      ? null
+      : options.highlightCategory;
     const preview = selected === null ? null : Game.previewSelection(state.game);
     const enterable = new Map();
     let best = new Set();
@@ -460,6 +467,7 @@
     for (const cat of Rules.ALL) {
       const info = Rules.meta(cat);
       const filled = Rules.isFilled(card, cat);
+      if (compact && filled && cat !== highlightCategory) continue;
       const value = Rules.get(card, cat);
       const isBest = best.has(cat);
       const isSelected = selected === cat;
@@ -715,6 +723,7 @@
     document.getElementById('active-sheet-name').textContent = active.name;
     document.getElementById('active-sheet-total').textContent = String(Game.playerTotal(game, game.active));
     document.getElementById('active-sheet-badge').textContent = t('active');
+    document.getElementById('compact-toggle').checked = state.compact;
 
     const index = Game.secondaryPlayerIndex(game);
     const panel = document.getElementById('secondary-sheet');
@@ -738,6 +747,7 @@
       dice: state.game.dice,
       rollsUsed: 0,
       selected: null,
+      compact: false,
     });
   }
 
@@ -779,11 +789,18 @@
     renderDice();
     setRollButton();
     const player = game.players[game.active];
+    const computerEntry = player.kind === 'computer'
+      && game.phase === 'ai-end'
+      && game.lastScored
+      ? game.lastScored.category
+      : null;
     renderScorecard(player.card, {
       interactive: player.kind === 'human' && !state.animating,
       dice: game.dice,
       rollsUsed: state.animating ? 0 : game.rollsUsed,
       selected: state.animating ? null : game.selected,
+      compact: state.compact,
+      highlightCategory: computerEntry,
     });
     renderSecondarySheet();
     renderSummary();
@@ -1004,6 +1021,12 @@
   });
   window.addEventListener('resize', () => confetti.resize());
   document.getElementById('start-button').addEventListener('click', startGame);
+  document.getElementById('compact-toggle').addEventListener('change', (event) => {
+    state.compact = event.target.checked;
+    persistSetup();
+    renderGame();
+    document.getElementById('scorecard').scrollTop = 0;
+  });
   document.getElementById('setup-highscores-button').addEventListener('click', () => openOverlay('highscores-sheet'));
   document.getElementById('gameover-highscores').addEventListener('click', () => openOverlay('highscores-sheet'));
   document.getElementById('inspect-board').addEventListener('click', () => openPeek(0));
