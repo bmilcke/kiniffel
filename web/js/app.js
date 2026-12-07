@@ -505,6 +505,7 @@
       });
       if (state.diceMode === 'canvas') {
         die.addEventListener('pointerenter', () => {
+          if (diceDisabled(game, i)) return;
           state.diceHover[i] = true;
           paintDice();
         });

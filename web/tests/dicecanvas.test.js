@@ -204,6 +204,16 @@ test('held dice add a halo and dimmed dice draw darker faces', () => {
   assert.ok(brightness(normalCtx.fillStyles) > brightness(dimmedCtx.fillStyles));
 });
 
+test('disabled dice do not show a hover halo or hover tint', () => {
+  const dimmedCtx = drawSingle({ dimmed: [true] });
+  const disabledHoverCtx = drawSingle({ dimmed: [true], hovered: [true] });
+  assert.equal(disabledHoverCtx.calls.filter((call) => call.method === 'arc').length, 0);
+  assert.ok(
+    Math.abs(brightness(dimmedCtx.fillStyles) - brightness(disabledHoverCtx.fillStyles)) < 1e-9,
+    'hover must not brighten a dimmed die',
+  );
+});
+
 test('create returns null when there is no 2D context', () => {
   assert.equal(DiceCanvas.create(fakeCanvas(null)), null);
   assert.equal(DiceCanvas.create(null), null);

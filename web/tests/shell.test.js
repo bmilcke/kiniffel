@@ -317,3 +317,8 @@ test('reduced motion draws the final dice without a frame loop', () => {
   assert.match(app, /if \(reduced\)[\s\S]{0,240}state\.dieAngles = targets\.map/);
   assert.match(app, /state\.diceLifts = \[0, 0, 0, 0, 0\]/);
 });
+
+test('hover is ignored on disabled dice', () => {
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  assert.match(app, /pointerenter[\s\S]{0,120}if \(diceDisabled\(game, i\)\) return;[\s\S]{0,120}state\.diceHover\[i\] = true/);
+});

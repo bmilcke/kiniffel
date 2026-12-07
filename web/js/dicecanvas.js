@@ -336,7 +336,7 @@
       ctx.arc(centerX, centerY, halfPx * 1.36, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(245, 199, 61, 0.22)';
       ctx.fill();
-    } else if (hovered) {
+    } else if (hovered && !dimmed) {
       ctx.beginPath();
       ctx.arc(centerX, centerY, halfPx * 1.3, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
@@ -390,7 +390,7 @@
         blue *= edgeShadow;
       }
 
-      if (hovered && !held) {
+      if (hovered && !held && !dimmed) {
         red = Math.min(1, red + 0.04);
         green = Math.min(1, green + 0.04);
         blue = Math.min(1, blue + 0.03);
