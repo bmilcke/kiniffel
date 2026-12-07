@@ -189,3 +189,10 @@ test('compact scorecard collapses the summary rows', () => {
   assert.match(app, /if \(compact\)/);
   assert.match(css, /\.compact-summary/);
 });
+
+test('confirm bar buttons are compact but usable', () => {
+  const css = fs.readFileSync(path.join(webRoot, 'styles.css'), 'utf8');
+  assert.match(css, /\.confirm-bar\s*\{[^}]*gap:\s*6px/s);
+  assert.match(css, /\.confirm-bar \.primary-button,[\s\S]*?min-height:\s*36px/);
+  assert.match(css, /\.confirm-bar \.primary-button,[\s\S]*?font-size:\s*0\.82rem/);
+});
