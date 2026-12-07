@@ -35,6 +35,8 @@
     highscoresRecorded: false,
     highscoreTab: 'all',
     scrollToBest: false,
+    lastRenderedActive: null,
+    sheetSwapTimer: 0,
   };
 
   const SUPPORTS_3D = Dice.supports3d(window);
@@ -293,6 +295,7 @@
     state.aiEvent = null;
     state.highscoresRecorded = false;
     state.scrollToBest = false;
+    state.lastRenderedActive = null;
     confetti.stop();
     showScreen('game-screen');
     renderGame();
@@ -738,9 +741,32 @@
     });
   }
 
+  function updateSheetSwap() {
+    const game = state.game;
+    const previous = state.lastRenderedActive;
+    state.lastRenderedActive = game.active;
+    if (previous === null || previous === game.active) return false;
+    if (!window.matchMedia || !window.matchMedia('(min-width: 760px)').matches) return false;
+    if (Game.secondaryPlayerIndex(game) === null) return false;
+    return !prefersReducedMotion();
+  }
+
+  function triggerSheetSwap() {
+    const sheets = document.querySelector('.game-sheets');
+    if (!sheets) return;
+    sheets.classList.remove('swapping');
+    void sheets.offsetWidth;
+    sheets.classList.add('swapping');
+    window.clearTimeout(state.sheetSwapTimer);
+    state.sheetSwapTimer = window.setTimeout(() => {
+      sheets.classList.remove('swapping');
+    }, 360);
+  }
+
   function renderGame() {
     const game = state.game;
     if (!game) return;
+    const swapping = updateSheetSwap();
     applyStaticTranslations();
     if (game.screen === 'gameover') {
       renderGameOver();
@@ -763,6 +789,7 @@
     renderSummary();
     renderConfirmBar();
     scrollBestIntoView();
+    if (swapping) triggerSheetSwap();
   }
 
   function scrollBestIntoView() {
@@ -989,6 +1016,7 @@
     state.aiEvent = null;
     state.highscoresRecorded = false;
     state.scrollToBest = false;
+    state.lastRenderedActive = null;
     confetti.stop();
     showScreen('game-screen');
     renderGame();

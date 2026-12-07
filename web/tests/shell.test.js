@@ -144,3 +144,15 @@ test('confirm bar offers a dynamically labelled suggestion shortcut', () => {
   assert.match(app, /suggest-score/);
   assert.match(css, /\.confirm-actions/);
 });
+
+test('wide layouts animate the two sheets exchanging places', () => {
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(webRoot, 'styles.css'), 'utf8');
+  assert.match(app, /lastRenderedActive/);
+  assert.match(app, /classList\.add\('swapping'\)/);
+  assert.match(app, /min-width:\s*760px/);
+  assert.match(css, /@keyframes\s+sheet-swap-from-right/);
+  assert.match(css, /@keyframes\s+sheet-swap-from-left/);
+  assert.match(css, /\.game-sheets\.swapping\s+\.active-sheet/);
+  assert.match(css, /\.game-sheets\.swapping\s+#secondary-sheet/);
+});

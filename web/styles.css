@@ -647,6 +647,28 @@ select,
   color: var(--gold-light);
 }
 
+@keyframes sheet-swap-from-right {
+  from {
+    transform: translateX(calc(100% + 12px));
+    opacity: 0.55;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes sheet-swap-from-left {
+  from {
+    transform: translateX(calc(-100% - 12px));
+    opacity: 0.55;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
 @media (min-width: 760px) {
   .app-frame {
     padding: calc(20px + var(--safe-top)) 20px calc(20px + var(--safe-bottom));
@@ -701,6 +723,16 @@ select,
     grid-template-columns: 1fr;
   }
 
+  .game-sheets.swapping .active-sheet {
+    position: relative;
+    z-index: 2;
+    animation: sheet-swap-from-right 320ms ease-out both;
+  }
+
+  .game-sheets.swapping #secondary-sheet {
+    animation: sheet-swap-from-left 320ms ease-out both;
+  }
+
   #game-summary {
     grid-area: summary;
   }
@@ -731,6 +763,11 @@ select,
   .die-rolling .die-cube,
   .dice-row.rolling .die-flat {
     transition: none;
+    animation: none;
+  }
+
+  .game-sheets.swapping .active-sheet,
+  .game-sheets.swapping #secondary-sheet {
     animation: none;
   }
 }
