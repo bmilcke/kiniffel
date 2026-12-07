@@ -34,7 +34,6 @@
     peekIndex: null,
     highscoresRecorded: false,
     highscoreTab: 'all',
-    scrollToBest: false,
     scrollToCategory: null,
     lastRenderedActive: null,
     sheetSwapTimer: 0,
@@ -295,9 +294,8 @@
     resetDiceAnimation();
     state.aiEvent = null;
     state.highscoresRecorded = false;
-    state.scrollToBest = false;
-    state.lastRenderedActive = null;
     state.scrollToCategory = null;
+    state.lastRenderedActive = null;
     confetti.stop();
     showScreen('game-screen');
     renderGame();
@@ -790,7 +788,6 @@
     renderSecondarySheet();
     renderSummary();
     renderConfirmBar();
-    scrollBestIntoView();
     scrollCategoryIntoView();
     if (swapping) triggerSheetSwap();
   }
@@ -811,12 +808,6 @@
 
     const reduced = prefersReducedMotion();
     row.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
-  }
-
-  function scrollBestIntoView() {
-    if (!state.scrollToBest) return;
-    state.scrollToBest = false;
-    scrollRowIntoView(Game.autoScrollCategory(state.game));
   }
 
   function scrollCategoryIntoView() {
@@ -945,7 +936,7 @@
 
     if (reduced) {
       state.animating = false;
-      state.scrollToBest = autoScroll ? Boolean(Game.autoScrollCategory(game)) : false;
+      state.scrollToCategory = autoScroll ? Game.autoScrollCategory(game) : null;
       renderGame();
       return;
     }
@@ -956,7 +947,7 @@
       if (token !== state.rollToken) return;
       state.animating = false;
       if (SUPPORTS_3D) state.dieAngles = state.dieTargets.map((angle) => ({ ...angle }));
-      state.scrollToBest = autoScroll ? Boolean(Game.autoScrollCategory(game)) : false;
+      state.scrollToCategory = autoScroll ? Game.autoScrollCategory(game) : null;
       renderGame();
       if (state.pendingAiEvent) {
         const event = state.pendingAiEvent;
@@ -1031,9 +1022,8 @@
     resetDiceAnimation();
     state.aiEvent = null;
     state.highscoresRecorded = false;
-    state.scrollToBest = false;
-    state.lastRenderedActive = null;
     state.scrollToCategory = null;
+    state.lastRenderedActive = null;
     confetti.stop();
     showScreen('game-screen');
     renderGame();

@@ -347,3 +347,12 @@ test('suggestedCategory returns the first best open category', () => {
   for (const cat of Rules.ALL) Rules.set(state.players[0].card, cat, 0);
   assert.equal(Game.suggestedCategory(state), null);
 });
+
+test('autoScrollCategory can target Ones (category id 0)', () => {
+  const state = newGame();
+  Rules.set(state.players[0].card, Rules.CAT.KNIFFEL, 50);
+  state.dice = [1, 1, 1, 1, 1];
+  state.rollsUsed = 3;
+  assert.equal(Game.autoScrollCategory(state), Rules.CAT.EINSER);
+  assert.equal(Game.autoScrollCategory(state), 0);
+});

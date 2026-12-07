@@ -163,3 +163,9 @@ test('the app scrolls the active sheet to a computer entry', () => {
   assert.match(app, /scrollRowIntoView/);
   assert.match(app, /state\.scrollToCategory = event\.category/);
 });
+
+test('auto-scroll keeps category id 0 instead of converting it to a boolean', () => {
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  assert.match(app, /state\.scrollToCategory = autoScroll \? Game\.autoScrollCategory\(game\) : null/);
+  assert.doesNotMatch(app, /Boolean\(Game\.autoScrollCategory/);
+});
