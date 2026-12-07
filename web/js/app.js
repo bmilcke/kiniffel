@@ -654,17 +654,31 @@
   function renderConfirmBar() {
     const bar = document.getElementById('confirm-bar');
     const game = state.game;
-    const preview = !state.animating && game.players[game.active].kind === 'human'
-      ? Game.previewSelection(game)
+    const human = game.players[game.active].kind === 'human';
+    const preview = !state.animating && human ? Game.previewSelection(game) : null;
+    const suggestion = !state.animating && human
+      ? Game.suggestedCategory(game)
       : null;
-    if (!preview) {
+
+    if (!preview && suggestion === null) {
       bar.classList.add('hidden');
       return;
     }
+
     bar.classList.remove('hidden');
-    const confirm = document.getElementById('confirm-score');
-    confirm.textContent = t('enter_score', [preview.points]);
-    confirm.disabled = false;
+    document.getElementById('confirm-actions').classList.toggle('hidden', !preview);
+
+    if (preview) {
+      const confirm = document.getElementById('confirm-score');
+      confirm.textContent = t('enter_score', [preview.points]);
+      confirm.disabled = false;
+    }
+
+    const suggestionButton = document.getElementById('suggest-score');
+    suggestionButton.disabled = suggestion === null;
+    suggestionButton.textContent = suggestion === null
+      ? t('enter_suggestion_none')
+      : t('enter_suggestion', [t(Rules.meta(suggestion).labelKey)]);
   }
 
   function renderPlayerStrip() {
@@ -992,6 +1006,18 @@
   });
   document.getElementById('confirm-score').addEventListener('click', () => {
     if (!state.game) return;
+    const result = Game.commitSelected(state.game);
+    if (result.gameOver) {
+      renderGameOver();
+      return;
+    }
+    renderGame();
+  });
+  document.getElementById('suggest-score').addEventListener('click', () => {
+    if (!state.game) return;
+    const suggestion = Game.suggestedCategory(state.game);
+    if (suggestion === null) return;
+    if (!Game.selectCategory(state.game, suggestion)) return;
     const result = Game.commitSelected(state.game);
     if (result.gameOver) {
       renderGameOver();

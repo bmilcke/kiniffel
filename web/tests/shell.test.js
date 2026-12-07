@@ -133,3 +133,14 @@ test('service worker falls back to the shell only for navigation', () => {
   const sw = fs.readFileSync(path.join(webRoot, 'sw.js'), 'utf8');
   assert.match(sw, /request\.mode === 'navigate'/);
 });
+
+test('confirm bar offers a dynamically labelled suggestion shortcut', () => {
+  assert.match(html, /id=["']confirm-actions["']/);
+  assert.match(html, /id=["']suggest-score["']/);
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(webRoot, 'styles.css'), 'utf8');
+  assert.match(app, /Game\.suggestedCategory/);
+  assert.match(app, /enter_suggestion_none/);
+  assert.match(app, /suggest-score/);
+  assert.match(css, /\.confirm-actions/);
+});

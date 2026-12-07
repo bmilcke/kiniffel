@@ -570,20 +570,31 @@ select,
 
 .confirm-bar {
   display: flex;
+  flex-direction: column;
   gap: 8px;
-  align-items: center;
+  align-items: stretch;
   padding: 8px;
   background: rgba(224, 165, 43, 0.12);
   border: 1px solid rgba(224, 165, 43, 0.4);
   border-radius: var(--radius);
 }
 
-.confirm-bar .primary-button {
+.confirm-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.confirm-actions .primary-button {
   flex: 1;
 }
 
-.confirm-bar .secondary-button {
+.confirm-actions .secondary-button {
   flex: 0 0 auto;
+}
+
+#suggest-score {
+  width: 100%;
 }
 
 .game-summary {
