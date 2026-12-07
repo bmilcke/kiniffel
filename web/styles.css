@@ -136,6 +136,29 @@ button:disabled {
   overflow-x: auto;
 }
 
+.player-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.player-bar .player-strip {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.menu-button {
+  flex: 0 0 auto;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
 .dice-row {
   display: flex;
   align-items: center;
@@ -740,20 +763,15 @@ select,
   #game-screen {
     display: grid;
     grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.6fr);
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      "topbar topbar"
       "strip strip"
       "table sheets"
       "summary sheets";
     gap: 12px;
   }
 
-  #game-screen > .topbar {
-    grid-area: topbar;
-  }
-
-  #player-strip {
+  .player-bar {
     grid-area: strip;
   }
 

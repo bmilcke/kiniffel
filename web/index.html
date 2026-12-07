@@ -29,12 +29,11 @@
       <button id="setup-highscores-button" class="secondary-button" type="button" data-i18n="highscores">Highscores</button>
     </section>
 
-    <section id="game-screen" class="screen hidden" aria-labelledby="game-title">
-      <header class="topbar">
-        <h1 id="game-title">KIniffel</h1>
-        <button id="menu-button" class="icon-button" type="button" data-i18n="menu">Menü</button>
-      </header>
-      <div id="player-strip" class="player-strip"></div>
+    <section id="game-screen" class="screen hidden" aria-label="KIniffel">
+      <div class="player-bar">
+        <div id="player-strip" class="player-strip"></div>
+        <button id="menu-button" class="icon-button menu-button" type="button" data-i18n-label="menu" aria-label="Menü">☰</button>
+      </div>
       <div class="game-table">
         <p id="game-status" class="status-line"></p>
         <p id="game-meta" class="game-meta"></p>

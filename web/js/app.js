@@ -73,6 +73,9 @@
     for (const element of root.querySelectorAll('[data-i18n]')) {
       element.textContent = t(element.dataset.i18n);
     }
+    for (const element of root.querySelectorAll('[data-i18n-label]')) {
+      element.setAttribute('aria-label', t(element.dataset.i18nLabel));
+    }
   }
 
   function showScreen(id) {

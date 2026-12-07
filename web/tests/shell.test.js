@@ -238,3 +238,17 @@ test('menu shows the home screen tip and hides it in standalone mode', () => {
   assert.match(css, /@media \(display-mode: standalone\)/);
   assert.match(css, /\.homescreen-tip/);
 });
+
+test('game screen uses a player bar and a burger menu', () => {
+  assert.match(html, /class=["'][^"']*player-bar/);
+  assert.match(html, /id=["']menu-button["']/);
+  assert.match(html, /data-i18n-label=["']menu["']/);
+  assert.match(html, /☰/);
+  assert.doesNotMatch(html, /id=["']game-title["']/);
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(webRoot, 'styles.css'), 'utf8');
+  assert.match(app, /data-i18n-label/);
+  assert.match(css, /\.player-bar/);
+  assert.doesNotMatch(css, /"topbar topbar"/);
+  assert.match(css, /\.player-bar\s*\{[^}]*grid-area:\s*strip/s);
+});
