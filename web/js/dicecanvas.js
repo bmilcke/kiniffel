@@ -260,6 +260,247 @@
     }
   }
 
+  function normalize(vector) {
+    const length = Math.hypot(vector[0], vector[1], vector[2]) || 1;
+    return [vector[0] / length, vector[1] / length, vector[2] / length];
+  }
+
+  function dot(a, b) {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  }
+
+  function cssColor(r, g, b, alpha = 1) {
+    const red = Math.round(clamp(r, 0, 1) * 255);
+    const green = Math.round(clamp(g, 0, 1) * 255);
+    const blue = Math.round(clamp(b, 0, 1) * 255);
+    return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+  }
+
+  let meshCache = null;
+
+  function mesh() {
+    if (!meshCache) meshCache = buildRoundedCubeMesh();
+    return meshCache;
+  }
+
+  function drawDisc(ctx, center3d, u, v, radius, view, color) {
+    const segments = 16;
+    ctx.beginPath();
+    for (let i = 0; i < segments; i += 1) {
+      const angle = (i * Math.PI * 2) / segments;
+      const cos = Math.cos(angle) * radius;
+      const sin = Math.sin(angle) * radius;
+      const point = [
+        center3d[0] + u[0] * cos + v[0] * sin,
+        center3d[1] + u[1] * cos + v[1] * sin,
+        center3d[2] + u[2] * cos + v[2] * sin,
+      ];
+      const projected = projectPoint(point, view);
+      if (i === 0) ctx.moveTo(projected[0], projected[1]);
+      else ctx.lineTo(projected[0], projected[1]);
+    }
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  const LIGHT_DIR = normalize([-0.38, 0.54, 0.75]);
+  const FILL_DIR = normalize([0.42, -0.28, 0.52]);
+  const VIEW_POS = [0, 0, CAM_DIST];
+
+  function drawDie(ctx, rect, value, angle, held, hovered, dimmed, lift) {
+    const centerX = rect.x + rect.width * 0.5;
+    const centerY = rect.y + rect.height * 0.5;
+    const halfPx = Math.min(rect.width, rect.height) * 0.5;
+    const view = { centerX, centerY, halfPx, lift };
+    const shadowScale = 1 + lift * 0.14;
+    const shadowAlpha = clamp(0.34 - lift * 0.09, 0.1, 0.34);
+
+    ctx.beginPath();
+    ctx.ellipse(
+      centerX + 6 + lift * 10,
+      centerY + 10 + lift * 14,
+      halfPx * 1.1 * shadowScale,
+      halfPx * 0.86 * shadowScale,
+      0,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fillStyle = `rgba(5, 20, 13, ${shadowAlpha})`;
+    ctx.fill();
+
+    if (held) {
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, halfPx * 1.36, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(245, 199, 61, 0.22)';
+      ctx.fill();
+    } else if (hovered) {
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, halfPx * 1.3, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.fill();
+    }
+
+    const visible = [];
+    for (const quad of mesh()) {
+      const world = quad.verts.map((vertex) => rotateEuler(vertex, angle));
+      const screen = world.map((point) => projectPoint(point, view));
+      const area1 =
+        (screen[1][0] - screen[0][0]) * (screen[2][1] - screen[0][1]) -
+        (screen[1][1] - screen[0][1]) * (screen[2][0] - screen[0][0]);
+      const area2 =
+        (screen[2][0] - screen[0][0]) * (screen[3][1] - screen[0][1]) -
+        (screen[2][1] - screen[0][1]) * (screen[3][0] - screen[0][0]);
+      if (area1 >= 0 && area2 >= 0) continue;
+
+      const worldCenter = rotateEuler(quad.center, angle);
+      const normal = normalize(rotateEuler(quad.normal, angle));
+      const toCam = normalize([
+        VIEW_POS[0] - worldCenter[0],
+        VIEW_POS[1] - worldCenter[1],
+        VIEW_POS[2] - worldCenter[2],
+      ]);
+      const ndotv = clamp(dot(normal, toCam), 0, 1);
+      const diffuse = Math.max(0, dot(normal, LIGHT_DIR));
+      const fill = Math.max(0, dot(normal, FILL_DIR)) * 0.12;
+      const halfVector = normalize([
+        LIGHT_DIR[0] + toCam[0],
+        LIGHT_DIR[1] + toCam[1],
+        LIGHT_DIR[2] + toCam[2],
+      ]);
+      const specular =
+        Math.pow(Math.max(0, dot(normal, halfVector)), quad.isFlat ? 18 : 22) *
+        (quad.isFlat ? 0.05 : 0.22);
+      const shade = 0.68 + 0.3 * diffuse + fill;
+      let red = Math.min(1, 0.98 * shade + specular);
+      let green = Math.min(1, 0.96 * shade + specular);
+      let blue = Math.min(1, 0.9 * shade + specular * 0.92);
+
+      if (held) {
+        const rim = Math.pow(1 - ndotv, 1.65) * 0.62;
+        red = Math.min(1, red * 1.02 * (1 - rim) + 0.88 * rim);
+        green = Math.min(1, green * 0.98 * (1 - rim) + 0.65 * rim);
+        blue = Math.min(1, blue * 0.85 * (1 - rim) + 0.14 * rim);
+      } else {
+        const edgeShadow = 1 - Math.pow(1 - ndotv, 2.6) * 0.28;
+        red *= edgeShadow;
+        green *= edgeShadow;
+        blue *= edgeShadow;
+      }
+
+      if (hovered && !held) {
+        red = Math.min(1, red + 0.04);
+        green = Math.min(1, green + 0.04);
+        blue = Math.min(1, blue + 0.03);
+      }
+
+      if (dimmed) {
+        red *= 0.84;
+        green *= 0.86;
+        blue *= 0.84;
+      }
+
+      visible.push({
+        depth: worldCenter[2],
+        points: screen,
+        color: cssColor(red, green, blue, 1),
+      });
+    }
+
+    visible.sort((a, b) => a.depth - b.depth);
+    ctx.lineWidth = 0.7;
+    ctx.lineJoin = 'round';
+    for (const quad of visible) {
+      const [p0, p1, p2, p3] = quad.points;
+      ctx.beginPath();
+      ctx.moveTo(p0[0], p0[1]);
+      ctx.lineTo(p1[0], p1[1]);
+      ctx.lineTo(p2[0], p2[1]);
+      ctx.lineTo(p3[0], p3[1]);
+      ctx.closePath();
+      ctx.fillStyle = quad.color;
+      ctx.fill();
+      ctx.strokeStyle = quad.color;
+      ctx.stroke();
+    }
+
+    for (const face of CUBE_FACES) {
+      const normal = normalize(rotateEuler(face.normal, angle));
+      const toCam = normalize([
+        VIEW_POS[0] - normal[0],
+        VIEW_POS[1] - normal[1],
+        VIEW_POS[2] - normal[2],
+      ]);
+      if (dot(normal, toCam) <= 0.05) continue;
+
+      const u = rotateEuler(face.u, angle);
+      const v = rotateEuler(face.v, angle);
+      const diffuse = clamp(dot(normal, LIGHT_DIR), 0, 1);
+      for (const [px, py] of pipOffsets(face.value)) {
+        const center = [
+          normal[0] * 1.001 + u[0] * px + v[0] * py,
+          normal[1] * 1.001 + u[1] * px + v[1] * py,
+          normal[2] * 1.001 + u[2] * px + v[2] * py,
+        ];
+        const rim = [
+          center[0] + u[0] * 0.022 - v[0] * 0.026,
+          center[1] + u[1] * 0.022 - v[1] * 0.026,
+          center[2] + u[2] * 0.022 - v[2] * 0.026,
+        ];
+        drawDisc(ctx, rim, u, v, PIP_RADIUS * 1.04, view, cssColor(1, 0.99, 0.96, 0.36 * diffuse));
+        drawDisc(ctx, center, u, v, PIP_RADIUS, view, cssColor(0.11, 0.12, 0.16, 1));
+      }
+    }
+  }
+
+  function create(canvas) {
+    if (!canvas || typeof canvas.getContext !== 'function') return null;
+    let ctx;
+    try {
+      ctx = canvas.getContext('2d');
+    } catch (error) {
+      return null;
+    }
+    if (!ctx) return null;
+
+    let width = 0;
+    let height = 0;
+    let rects = [];
+
+    function resize(nextWidth, nextHeight, dpr = 1) {
+      width = nextWidth;
+      height = nextHeight;
+      canvas.width = Math.ceil(width * dpr);
+      canvas.height = Math.ceil(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+    }
+
+    function setRects(nextRects) {
+      rects = nextRects.slice();
+    }
+
+    function draw(model) {
+      ctx.clearRect(0, 0, width, height);
+      for (let i = 0; i < rects.length; i += 1) {
+        const value = model.values[i];
+        if (!value) continue;
+        drawDie(
+          ctx,
+          rects[i],
+          value,
+          model.angles[i] || { x: 0, y: 0, z: 0 },
+          Boolean(model.held[i]),
+          Boolean(model.hovered[i]),
+          Boolean(model.dimmed[i]),
+          model.lifts[i] || 0,
+        );
+      }
+    }
+
+    return { resize, setRects, draw };
+  }
+
   return {
     DIE_CORNER_RADIUS,
     CAM_DIST,
@@ -273,5 +514,6 @@
     interpolateAngles,
     bounceHeight,
     supports,
+    create,
   };
 });

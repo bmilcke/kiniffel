@@ -74,3 +74,118 @@ test('canvas support is detected defensively', () => {
   assert.equal(DiceCanvas.supports(broken), false);
   assert.equal(DiceCanvas.supports({}), false);
 });
+
+function fakeContext() {
+  const calls = [];
+  const record = (method) => (...args) => calls.push({ method, args });
+  const ctx = {
+    calls,
+    fillStyles: [],
+    set fillStyle(value) { ctx.fillStyles.push(value); },
+    set strokeStyle(value) {},
+    set lineWidth(value) {},
+    set lineJoin(value) {},
+    setTransform: record('setTransform'),
+    clearRect: record('clearRect'),
+    beginPath: record('beginPath'),
+    closePath: record('closePath'),
+    moveTo: record('moveTo'),
+    lineTo: record('lineTo'),
+    arc: record('arc'),
+    ellipse: record('ellipse'),
+    fill: record('fill'),
+    stroke: record('stroke'),
+  };
+  return ctx;
+}
+
+function fakeCanvas(ctx) {
+  return {
+    width: 0,
+    height: 0,
+    getContext(type) {
+      assert.equal(type, '2d');
+      return ctx;
+    },
+  };
+}
+
+function baseModel(overrides = {}) {
+  return {
+    values: [1, 2, 3, 4, 5],
+    held: [false, false, false, false, false],
+    hovered: [false, false, false, false, false],
+    dimmed: [false, false, false, false, false],
+    angles: [
+      { x: 0, y: 0, z: 0 },
+      { x: 0, y: 0, z: 0 },
+      { x: 0, y: 0, z: 0 },
+      { x: 0, y: 0, z: 0 },
+      { x: 0, y: 0, z: 0 },
+    ],
+    lifts: [0, 0, 0, 0, 0],
+    ...overrides,
+  };
+}
+
+test('renderer resizes the backing store for the device pixel ratio', () => {
+  const ctx = fakeContext();
+  const canvas = fakeCanvas(ctx);
+  const renderer = DiceCanvas.create(canvas);
+  renderer.resize(100, 60, 2);
+  assert.equal(canvas.width, 200);
+  assert.equal(canvas.height, 120);
+  assert.deepEqual(ctx.calls.find((call) => call.method === 'setTransform').args, [2, 0, 0, 2, 0, 0]);
+});
+
+test('renderer draws a full die: shadow, cube faces and pips', () => {
+  const ctx = fakeContext();
+  const canvas = fakeCanvas(ctx);
+  const renderer = DiceCanvas.create(canvas);
+  renderer.resize(100, 60, 1);
+  renderer.setRects([{ x: 10, y: 5, width: 40, height: 40 }]);
+  renderer.draw(baseModel({ values: [6], held: [false], hovered: [false], dimmed: [false], angles: [{ x: 0, y: 0, z: 0 }], lifts: [0] }));
+  const fills = ctx.calls.filter((call) => call.method === 'fill').length;
+  assert.ok(fills > 100, `expected many filled triangles, got ${fills}`);
+  assert.equal(ctx.calls.filter((call) => call.method === 'ellipse').length, 1);
+  assert.equal(ctx.calls.filter((call) => call.method === 'arc').length, 0);
+});
+
+function drawSingle(overrides) {
+  const ctx = fakeContext();
+  const canvas = fakeCanvas(ctx);
+  const renderer = DiceCanvas.create(canvas);
+  renderer.resize(100, 60, 1);
+  renderer.setRects([{ x: 10, y: 5, width: 40, height: 40 }]);
+  renderer.draw(baseModel({
+    values: [1],
+    held: [false],
+    hovered: [false],
+    dimmed: [false],
+    angles: [{ x: 0, y: 0, z: 0 }],
+    lifts: [0],
+    ...overrides,
+  }));
+  return ctx;
+}
+
+function brightness(styles) {
+  const values = styles
+    .map((style) => style.match(/rgba?\((\d+), (\d+), (\d+)/))
+    .filter(Boolean)
+    .map((match) => Number(match[1]) + Number(match[2]) + Number(match[3]));
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+test('held dice add a halo and dimmed dice draw darker faces', () => {
+  const normalCtx = drawSingle({});
+  const heldCtx = drawSingle({ held: [true] });
+  const dimmedCtx = drawSingle({ dimmed: [true] });
+  assert.equal(heldCtx.calls.filter((call) => call.method === 'arc').length, 1);
+  assert.ok(brightness(normalCtx.fillStyles) > brightness(dimmedCtx.fillStyles));
+});
+
+test('create returns null when there is no 2D context', () => {
+  assert.equal(DiceCanvas.create(fakeCanvas(null)), null);
+  assert.equal(DiceCanvas.create(null), null);
+});
