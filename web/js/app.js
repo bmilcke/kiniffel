@@ -500,45 +500,55 @@
     }
 
     const upper = Rules.upperSum(card);
-    appendRow(container, {
-      label: t('upper_total'),
-      hint: t('target_63'),
-      value: String(upper),
-      className: 'summary-row',
-      disabled: true,
-    });
-    appendRow(container, {
-      label: t('bonus_status'),
-      value: signed(Rules.bonusStatus(card)),
-      className: `summary-row ${Rules.bonusStatus(card) < 0 ? 'negative' : 'positive'}`,
-      disabled: true,
-    });
-    appendRow(container, {
-      label: t('bonus'),
-      hint: t('at_63_35'),
-      value: String(Rules.upperBonus(card)),
-      className: 'summary-row',
-      disabled: true,
-    });
-    appendRow(container, {
-      label: t('upper_bonus'),
-      value: String(Rules.upperTotalWithBonus(card)),
-      className: 'summary-row',
-      disabled: true,
-    });
-    appendRow(container, {
-      label: t('lower_total'),
-      value: String(Rules.lowerSum(card)),
-      className: 'summary-row',
-      disabled: true,
-    });
-    appendRow(container, {
-      label: t('total'),
-      hint: t('total_hint'),
-      value: String(Rules.grandTotal(card)),
-      className: 'summary-row total-row',
-      disabled: true,
-    });
+    if (compact) {
+      appendRow(container, {
+        label: t('total'),
+        hint: `${t('upper_total')} ${upper}/63 · ${t('bonus_status')} ${signed(Rules.bonusStatus(card))}`,
+        value: String(Rules.grandTotal(card)),
+        className: 'summary-row total-row compact-summary',
+        disabled: true,
+      });
+    } else {
+      appendRow(container, {
+        label: t('upper_total'),
+        hint: t('target_63'),
+        value: String(upper),
+        className: 'summary-row',
+        disabled: true,
+      });
+      appendRow(container, {
+        label: t('bonus_status'),
+        value: signed(Rules.bonusStatus(card)),
+        className: `summary-row ${Rules.bonusStatus(card) < 0 ? 'negative' : 'positive'}`,
+        disabled: true,
+      });
+      appendRow(container, {
+        label: t('bonus'),
+        hint: t('at_63_35'),
+        value: String(Rules.upperBonus(card)),
+        className: 'summary-row',
+        disabled: true,
+      });
+      appendRow(container, {
+        label: t('upper_bonus'),
+        value: String(Rules.upperTotalWithBonus(card)),
+        className: 'summary-row',
+        disabled: true,
+      });
+      appendRow(container, {
+        label: t('lower_total'),
+        value: String(Rules.lowerSum(card)),
+        className: 'summary-row',
+        disabled: true,
+      });
+      appendRow(container, {
+        label: t('total'),
+        hint: t('total_hint'),
+        value: String(Rules.grandTotal(card)),
+        className: 'summary-row total-row',
+        disabled: true,
+      });
+    }
   }
 
   function setStatus() {

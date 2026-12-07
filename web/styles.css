@@ -586,6 +586,15 @@ select,
   color: rgba(244, 237, 216, 0.65);
 }
 
+.score-row.compact-summary {
+  min-height: 30px;
+  font-size: 0.82rem;
+}
+
+.score-row.compact-summary small {
+  font-size: 0.6rem;
+}
+
 .confirm-bar {
   display: flex;
   flex-direction: column;

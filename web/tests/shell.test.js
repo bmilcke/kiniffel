@@ -181,3 +181,11 @@ test('compact toggle hides filled rows and is persisted', () => {
   assert.match(app, /compact:\s*false/);
   assert.match(css, /\.compact-toggle/);
 });
+
+test('compact scorecard collapses the summary rows', () => {
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(webRoot, 'styles.css'), 'utf8');
+  assert.match(app, /compact-summary/);
+  assert.match(app, /if \(compact\)/);
+  assert.match(css, /\.compact-summary/);
+});
