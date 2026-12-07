@@ -49,7 +49,9 @@ test('suggestion labels take the category name', () => {
   assert.equal(I18n.t('de', 'enter_suggestion_none'), 'Vorschlag eintragen');
 });
 
-test('compact toggle label exists in all languages', () => {
-  assert.equal(I18n.t('de', 'compact_only'), 'Nur offene');
-  assert.equal(I18n.t('en', 'compact_only'), 'Open only');
+test('compact and homescreen labels are localized', () => {
+  assert.equal(I18n.t('de', 'compact_label'), 'Kompakt');
+  assert.equal(I18n.t('en', 'compact_label'), 'Compact');
+  assert.match(I18n.t('de', 'homescreen_tip'), /Home-Bildschirm/);
+  assert.match(I18n.t('en', 'homescreen_tip'), /Home Screen/);
 });

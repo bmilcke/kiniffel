@@ -172,7 +172,7 @@ test('auto-scroll keeps category id 0 instead of converting it to a boolean', ()
 
 test('compact toggle hides filled rows and is persisted', () => {
   assert.match(html, /id=["']compact-toggle["']/);
-  assert.match(html, /data-i18n=["']compact_only["']/);
+  assert.match(html, /data-i18n=["']compact_label["']/);
   const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
   const css = fs.readFileSync(path.join(webRoot, 'styles.css'), 'utf8');
   assert.match(app, /compact:\s*Boolean\(saved\.compact\)/);
