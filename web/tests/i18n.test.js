@@ -60,3 +60,11 @@ test('compact and homescreen labels are localized', () => {
   assert.match(I18n.t('de', 'homescreen_tip'), /Home-Bildschirm/);
   assert.match(I18n.t('en', 'homescreen_tip'), /Home Screen/);
 });
+
+test('game screen labels are localized', () => {
+  assert.equal(I18n.t('de', 'strike'), 'Streichen');
+  assert.equal(I18n.t('en', 'strike'), 'Cross out');
+  assert.equal(I18n.t('de', 'summary_upper'), 'Oben');
+  assert.equal(I18n.t('de', 'summary_bonus'), 'Bonus');
+  assert.equal(I18n.t('de', 'summary_total'), 'Gesamt');
+});
