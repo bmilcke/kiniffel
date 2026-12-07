@@ -37,6 +37,7 @@
     highscoreTab: 'all',
     scrollToCategory: null,
     lastRenderedActive: null,
+    lastPlayerStripActive: null,
     sheetSwapTimer: 0,
   };
 
@@ -716,6 +717,8 @@
 
   function renderPlayerStrip() {
     const strip = document.getElementById('player-strip');
+    const activeChanged = state.lastPlayerStripActive !== state.game.active;
+    state.lastPlayerStripActive = state.game.active;
     strip.innerHTML = '';
     state.game.players.forEach((entry, index) => {
       const chip = document.createElement('button');
@@ -737,6 +740,20 @@
       }
       strip.append(chip);
     });
+
+    if (activeChanged) {
+      const chip = strip.querySelector('.player-chip.active');
+      if (chip) {
+        const chipRect = chip.getBoundingClientRect();
+        const stripRect = strip.getBoundingClientRect();
+        const margin = 6;
+        if (chipRect.left < stripRect.left + margin) {
+          strip.scrollLeft -= stripRect.left + margin - chipRect.left;
+        } else if (chipRect.right > stripRect.right - margin) {
+          strip.scrollLeft += chipRect.right - (stripRect.right - margin);
+        }
+      }
+    }
   }
 
   function renderSheetHeaders() {

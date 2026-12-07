@@ -275,3 +275,9 @@ test('zero-point selections use the strike label', () => {
   assert.match(app, /preview\.points === 0/);
   assert.match(app, /t\('strike'\)/);
 });
+
+test('player strip reveals the active player after a turn change', () => {
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  assert.match(app, /lastPlayerStripActive/);
+  assert.match(app, /scrollLeft/);
+});
