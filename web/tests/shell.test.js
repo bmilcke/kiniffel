@@ -156,3 +156,10 @@ test('wide layouts animate the two sheets exchanging places', () => {
   assert.match(css, /\.game-sheets\.swapping\s+\.active-sheet/);
   assert.match(css, /\.game-sheets\.swapping\s+#secondary-sheet/);
 });
+
+test('the app scrolls the active sheet to a computer entry', () => {
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  assert.match(app, /scrollToCategory/);
+  assert.match(app, /scrollRowIntoView/);
+  assert.match(app, /state\.scrollToCategory = event\.category/);
+});

@@ -35,6 +35,7 @@
     highscoresRecorded: false,
     highscoreTab: 'all',
     scrollToBest: false,
+    scrollToCategory: null,
     lastRenderedActive: null,
     sheetSwapTimer: 0,
   };
@@ -296,6 +297,7 @@
     state.highscoresRecorded = false;
     state.scrollToBest = false;
     state.lastRenderedActive = null;
+    state.scrollToCategory = null;
     confetti.stop();
     showScreen('game-screen');
     renderGame();
@@ -789,14 +791,12 @@
     renderSummary();
     renderConfirmBar();
     scrollBestIntoView();
+    scrollCategoryIntoView();
     if (swapping) triggerSheetSwap();
   }
 
-  function scrollBestIntoView() {
-    if (!state.scrollToBest) return;
-    state.scrollToBest = false;
-    const category = Game.autoScrollCategory(state.game);
-    if (category === null) return;
+  function scrollRowIntoView(category) {
+    if (category === null || category === undefined) return;
     const container = document.getElementById('scorecard');
     const row = container.querySelector(`.score-row[data-category="${category}"]`);
     if (!row) return;
@@ -809,8 +809,21 @@
       rowRect.bottom <= containerRect.bottom - margin;
     if (fullyVisible) return;
 
-    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = prefersReducedMotion();
     row.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+  }
+
+  function scrollBestIntoView() {
+    if (!state.scrollToBest) return;
+    state.scrollToBest = false;
+    scrollRowIntoView(Game.autoScrollCategory(state.game));
+  }
+
+  function scrollCategoryIntoView() {
+    if (state.scrollToCategory === null) return;
+    const category = state.scrollToCategory;
+    state.scrollToCategory = null;
+    scrollRowIntoView(category);
   }
 
   function renderGameOver() {
@@ -959,9 +972,12 @@
       animateRoll({ autoScroll: false });
       return;
     }
-    if (event.type === 'committed' && event.gameOver) {
-      renderGameOver();
-      return;
+    if (event.type === 'committed') {
+      if (event.gameOver) {
+        renderGameOver();
+        return;
+      }
+      state.scrollToCategory = event.category;
     }
     renderGame();
   }
@@ -1017,6 +1033,7 @@
     state.highscoresRecorded = false;
     state.scrollToBest = false;
     state.lastRenderedActive = null;
+    state.scrollToCategory = null;
     confetti.stop();
     showScreen('game-screen');
     renderGame();
