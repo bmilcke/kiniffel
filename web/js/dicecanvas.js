@@ -163,9 +163,11 @@
   }
 
   function rotateEuler(point, angle) {
-    const rz = (angle.z || 0) * DEG;
+    // CSS rotates in a y-down, z-toward-viewer space. Our world is y-up,
+    // so X and Z rotations flip sign; Y keeps its direction.
+    const rz = -(angle.z || 0) * DEG;
     const ry = (angle.y || 0) * DEG;
-    const rx = (angle.x || 0) * DEG;
+    const rx = -(angle.x || 0) * DEG;
 
     let x = point[0];
     let y = point[1];

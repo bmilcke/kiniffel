@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
+const Dice = require('../js/dice.js');
 const DiceCanvas = require('../js/dicecanvas.js');
 
 function close(actual, expected, epsilon = 1e-6) {
@@ -26,14 +27,32 @@ test('pip layouts match the six die faces', () => {
   assert.deepEqual(layouts[5], [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0], [0.45, 0], [-0.45, 0.45], [0.45, 0.45]]);
 });
 
-test('rotateEuler applies Z, then Y, then X like the CSS transform', () => {
+test('rotateEuler applies CSS Z, then Y, then X in world space', () => {
   const z = DiceCanvas.rotateEuler([1, 0, 0], { x: 0, y: 0, z: 90 });
   close(z[0], 0, 1e-6);
-  close(z[1], 1, 1e-6);
+  close(z[1], -1, 1e-6);
   const y = DiceCanvas.rotateEuler([1, 0, 0], { x: 0, y: 90, z: 0 });
   close(y[2], -1, 1e-6);
   const x = DiceCanvas.rotateEuler([0, 1, 0], { x: 90, y: 0, z: 0 });
-  close(x[2], 1, 1e-6);
+  close(x[2], -1, 1e-6);
+});
+
+test('every resting rotation turns its face toward the camera', () => {
+  const normalFor = {
+    1: [0, 0, 1],
+    6: [0, 0, -1],
+    2: [0, 1, 0],
+    5: [0, -1, 0],
+    3: [1, 0, 0],
+    4: [-1, 0, 0],
+  };
+  for (const value of [1, 2, 3, 4, 5, 6]) {
+    for (let index = 0; index < 5; index += 1) {
+      const angle = Dice.restRotation(value, index);
+      const normal = DiceCanvas.rotateEuler(normalFor[value], angle);
+      assert.ok(normal[2] > 0.9, `value ${value} index ${index} normal ${normal}`);
+    }
+  }
 });
 
 test('projection places the origin at the centre and flips Y for the screen', () => {

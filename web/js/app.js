@@ -1152,7 +1152,9 @@
         const angles = from.map((angle, i) => (
           game.held[i] ? angle : DiceCanvas.interpolateAngles(angle, rolling[i], t)
         ));
-        const lifts = game.held.map((held, i) => (held ? 0 : DiceCanvas.bounceHeight(t)));
+        const lifts = game.held.map((held, i) => (
+          held ? 0 : DiceCanvas.bounceHeight(t) * 0.35
+        ));
         paintDice(angles, lifts);
         if (t < 1) {
           window.requestAnimationFrame(step);
