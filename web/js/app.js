@@ -4,6 +4,7 @@
   const Game = window.KIniffelGame;
   const Storage = window.KIniffelStorage;
   const Dice = window.KIniffelDice;
+  const DiceCanvas = window.KIniffelDiceCanvas;
   // These namespaces are referenced by the setup flow and later screens.
   const AI = window.KIniffelAI;
   void AI;
@@ -29,6 +30,10 @@
     dieAngles: [],
     dieTargets: [],
     dieRollFrom: [],
+    diceMode: 'flat',
+    diceView: null,
+    diceHover: [false, false, false, false, false],
+    diceLifts: [0, 0, 0, 0, 0],
     rollToken: 0,
     pendingAiEvent: null,
     aiEvent: null,
@@ -42,6 +47,11 @@
   };
 
   const SUPPORTS_3D = Dice.supports3d(window);
+  state.diceMode = DiceCanvas && DiceCanvas.supports(window)
+    ? 'canvas'
+    : SUPPORTS_3D
+      ? 'css3d'
+      : 'flat';
 
   const confetti = window.KIniffelConfetti.create(document.getElementById('confetti-canvas'));
 
@@ -284,6 +294,7 @@
     state.dieAngles = [];
     state.dieTargets = [];
     state.dieRollFrom = [];
+    state.diceLifts = [0, 0, 0, 0, 0];
     state.rollToken += 1;
     state.animating = false;
     state.pendingAiEvent = null;
@@ -381,6 +392,76 @@
     return die;
   }
 
+  function createDieCanvas(index) {
+    const die = document.createElement('button');
+    die.type = 'button';
+    die.className = 'die die-canvas';
+    void index;
+    return die;
+  }
+
+  function diceDisabled(game, index) {
+    const humanTurn = game.players[game.active].kind === 'human';
+    void index;
+    return (
+      !humanTurn ||
+      state.animating ||
+      game.rollsUsed === 0 ||
+      game.rollsUsed >= 3 ||
+      game.screen !== 'playing'
+    );
+  }
+
+  function layoutDiceCanvas(canvas, buttons) {
+    const view = state.diceView;
+    if (!view) return;
+    const canvasRect = canvas.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    view.resize(canvasRect.width, canvasRect.height, dpr);
+    view.setRects(
+      buttons.map((button) => {
+        const rect = button.getBoundingClientRect();
+        return {
+          x: rect.left - canvasRect.left,
+          y: rect.top - canvasRect.top,
+          width: rect.width,
+          height: rect.height,
+        };
+      }),
+    );
+  }
+
+  function paintDice(angles = state.dieAngles, lifts = state.diceLifts) {
+    const view = state.diceView;
+    const game = state.game;
+    if (!view || !game) return;
+    view.draw({
+      values: game.dice,
+      held: game.held,
+      hovered: state.diceHover,
+      dimmed: game.dice.map((_, index) => diceDisabled(game, index)),
+      angles,
+      lifts,
+    });
+  }
+
+  function relayoutDice() {
+    if (state.animating) return;
+    const row = document.getElementById('dice-row');
+    const canvas = row.querySelector('.dice-canvas');
+    if (!canvas || !state.diceView) return;
+    const buttons = Array.from(row.querySelectorAll('.die'));
+    if (buttons.length !== 5) return;
+    layoutDiceCanvas(canvas, buttons);
+    paintDice();
+  }
+
+  if (typeof ResizeObserver === 'function') {
+    const diceResizeObserver = new ResizeObserver(() => relayoutDice());
+    diceResizeObserver.observe(document.getElementById('dice-row'));
+  }
+  window.addEventListener('resize', relayoutDice);
+
   function renderDice() {
     ensureDieAngles();
     const row = document.getElementById('dice-row');
@@ -391,11 +472,24 @@
       return;
     }
     row.innerHTML = '';
-    row.classList.toggle('rolling', state.animating && !SUPPORTS_3D);
+    row.classList.toggle('rolling', state.animating && state.diceMode === 'flat');
+    row.classList.toggle('dice-canvas-mode', state.diceMode === 'canvas');
+    state.diceHover = [false, false, false, false, false];
     const game = state.game;
-    const humanTurn = game.players[game.active].kind === 'human';
+    const buttons = [];
+    let canvas = null;
+    if (state.diceMode === 'canvas') {
+      canvas = document.createElement('canvas');
+      canvas.className = 'dice-canvas';
+      canvas.setAttribute('aria-hidden', 'true');
+      row.append(canvas);
+    }
     for (let i = 0; i < 5; i += 1) {
-      const die = SUPPORTS_3D ? createDie3d(i) : createDieFlat(i);
+      const die = state.diceMode === 'canvas'
+        ? createDieCanvas(i)
+        : state.diceMode === 'css3d'
+          ? createDie3d(i)
+          : createDieFlat(i);
       if (game.held[i]) die.classList.add('held');
       die.setAttribute('aria-pressed', String(Boolean(game.held[i])));
       die.setAttribute('aria-label', `${i + 1}: ${game.dice[i]}`);
@@ -405,13 +499,35 @@
         label.textContent = t('held');
         die.append(label);
       }
-      die.disabled =
-        !humanTurn || state.animating || game.rollsUsed === 0 || game.rollsUsed >= 3 || game.screen !== 'playing';
+      die.disabled = diceDisabled(game, i);
       die.addEventListener('click', () => {
         if (Game.toggleHold(game, i)) renderGame();
       });
+      if (state.diceMode === 'canvas') {
+        die.addEventListener('pointerenter', () => {
+          state.diceHover[i] = true;
+          paintDice();
+        });
+        die.addEventListener('pointerleave', () => {
+          state.diceHover[i] = false;
+          paintDice();
+        });
+      }
       row.append(die);
+      buttons.push(die);
     }
+    if (state.diceMode !== 'canvas') {
+      state.diceView = null;
+      return;
+    }
+    state.diceView = DiceCanvas.create(canvas);
+    if (!state.diceView) {
+      state.diceMode = SUPPORTS_3D ? 'css3d' : 'flat';
+      renderDice();
+      return;
+    }
+    layoutDiceCanvas(canvas, buttons);
+    paintDice();
   }
 
   function signed(value) {

@@ -22,6 +22,7 @@ test('scripts load in dependency order', () => {
     'js/storage.js',
     'js/game.js',
     'js/dice.js',
+    'js/dicecanvas.js',
     'js/confetti.js',
     'js/app.js',
   ]);
@@ -64,7 +65,7 @@ test('setup screen containers and app module exist', () => {
 test('UMD modules initialize in a browser-like context', () => {
   const vm = require('node:vm');
   const context = vm.createContext({});
-  for (const file of ['i18n.js', 'rules.js', 'ai.js', 'storage.js', 'game.js', 'dice.js']) {
+  for (const file of ['i18n.js', 'rules.js', 'ai.js', 'storage.js', 'game.js', 'dice.js', 'dicecanvas.js']) {
     const source = fs.readFileSync(path.join(webRoot, 'js', file), 'utf8');
     vm.runInContext(source, context, { filename: file });
   }
@@ -74,6 +75,26 @@ test('UMD modules initialize in a browser-like context', () => {
   assert.equal(typeof context.KIniffelStorage, 'object');
   assert.equal(typeof context.KIniffelGame, 'object');
   assert.equal(typeof context.KIniffelDice, 'object');
+  assert.equal(typeof context.KIniffelDiceCanvas, 'object');
+});
+
+test('canvas dice sit behind the accessible buttons with CSS fallbacks', () => {
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(webRoot, 'styles.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(webRoot, 'sw.js'), 'utf8');
+  assert.match(app, /KIniffelDiceCanvas/);
+  assert.match(app, /state\.diceMode/);
+  assert.match(app, /DiceCanvas\.create/);
+  assert.match(app, /dice-canvas-mode/);
+  assert.match(app, /aria-pressed/);
+  assert.match(app, /state\.diceMode = SUPPORTS_3D \? 'css3d' : 'flat'/);
+  assert.match(app, /ResizeObserver/);
+  assert.match(app, /devicePixelRatio/);
+  assert.match(app, /Math\.min\(2/);
+  assert.match(css, /\.dice-canvas\s*\{[^}]*pointer-events:\s*none/s);
+  assert.match(css, /\.dice-canvas-mode \.die\s*\{[^}]*z-index:\s*1/s);
+  assert.match(css, /\.dice-canvas-mode \.die:disabled\s*\{[^}]*opacity:\s*1/s);
+  assert.match(sw, /\.\/js\/dicecanvas\.js/);
 });
 
 test('app bootstraps storage defensively', () => {

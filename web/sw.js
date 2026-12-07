@@ -11,6 +11,7 @@ const ASSETS = [
   './js/ai.js',
   './js/storage.js',
   './js/game.js',
+  './js/dicecanvas.js',
   './js/confetti.js',
   './js/app.js',
 ];
