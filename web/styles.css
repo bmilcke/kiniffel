@@ -873,6 +873,17 @@ select,
   width: 100%;
 }
 
+.homescreen-tip {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+@media (display-mode: standalone) {
+  .homescreen-tip {
+    display: none;
+  }
+}
+
 .language-options {
   display: grid;
   grid-template-columns: 1fr 1fr;

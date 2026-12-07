@@ -222,3 +222,11 @@ test('compact summary colors only the bonus status', () => {
   assert.match(css, /\.compact-summary \.bonus-status\.negative/);
   assert.match(css, /\.compact-summary \.bonus-status\.positive/);
 });
+
+test('menu shows the home screen tip and hides it in standalone mode', () => {
+  assert.match(html, /homescreen-tip/);
+  assert.match(html, /data-i18n=["']homescreen_tip["']/);
+  const css = fs.readFileSync(path.join(webRoot, 'styles.css'), 'utf8');
+  assert.match(css, /@media \(display-mode: standalone\)/);
+  assert.match(css, /\.homescreen-tip/);
+});
