@@ -262,3 +262,10 @@ test('bottom summary is a single compact line', () => {
   assert.match(css, /\.game-summary\s*\{[^}]*font-size:\s*0\.7rem/s);
   assert.match(css, /\.game-summary\s*\{[^}]*white-space:\s*nowrap/s);
 });
+
+test('dice box and app bottom padding are compact', () => {
+  const css = fs.readFileSync(path.join(webRoot, 'styles.css'), 'utf8');
+  assert.match(css, /\.dice-row\s*\{[^}]*padding:\s*8px 4px/s);
+  assert.match(css, /\.dice-row\s*\{[^}]*min-height:\s*76px/s);
+  assert.match(css, /\.app-frame\s*\{[^}]*calc\(4px \+ var\(--safe-bottom\)\)/s);
+});

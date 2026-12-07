@@ -57,7 +57,7 @@ button {
   max-width: 1180px;
   height: 100dvh;
   overflow: hidden;
-  padding: calc(12px + var(--safe-top)) 12px calc(12px + var(--safe-bottom));
+  padding: calc(12px + var(--safe-top)) 12px calc(4px + var(--safe-bottom));
   display: flex;
   flex-direction: column;
 }
@@ -398,11 +398,11 @@ select,
 .dice-row {
   --die-size: clamp(50px, 14vw, 64px);
   gap: 10px;
-  padding: 14px 4px;
+  padding: 8px 4px;
   background: radial-gradient(ellipse at center, rgba(47, 143, 91, 0.35), rgba(8, 19, 15, 0.15) 70%);
   border: 1px solid rgba(224, 165, 43, 0.28);
   border-radius: var(--radius);
-  min-height: 92px;
+  min-height: 76px;
 }
 
 .die {
