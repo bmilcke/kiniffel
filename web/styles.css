@@ -9,6 +9,8 @@
   --muted: #8ea596;
   --danger: #b5483c;
   --ok: #2f8f5b;
+  --danger-light: #ff9b8f;
+  --ok-light: #8fe0b0;
   --radius: 14px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -608,11 +610,11 @@ select,
 }
 
 .score-row.compact-summary .bonus-status.negative {
-  color: var(--danger);
+  color: var(--danger-light);
 }
 
 .score-row.compact-summary .bonus-status.positive {
-  color: var(--ok);
+  color: var(--ok-light);
 }
 
 .confirm-bar {
@@ -661,11 +663,11 @@ select,
 }
 
 .game-summary .positive {
-  color: #8fe0b0;
+  color: var(--ok-light);
 }
 
 .game-summary .negative {
-  color: #ff9b8f;
+  color: var(--danger-light);
 }
 
 .player-chip {

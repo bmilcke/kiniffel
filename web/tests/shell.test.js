@@ -223,6 +223,14 @@ test('compact summary colors only the bonus status', () => {
   assert.match(css, /\.compact-summary \.bonus-status\.positive/);
 });
 
+test('compact bonus status uses the high-contrast summary colors', () => {
+  const css = fs.readFileSync(path.join(webRoot, 'styles.css'), 'utf8');
+  assert.match(css, /--ok-light:\s*#8fe0b0/);
+  assert.match(css, /--danger-light:\s*#ff9b8f/);
+  assert.match(css, /\.compact-summary \.bonus-status\.negative\s*\{[^}]*var\(--danger-light\)/s);
+  assert.match(css, /\.compact-summary \.bonus-status\.positive\s*\{[^}]*var\(--ok-light\)/s);
+});
+
 test('menu shows the home screen tip and hides it in standalone mode', () => {
   assert.match(html, /homescreen-tip/);
   assert.match(html, /data-i18n=["']homescreen_tip["']/);
