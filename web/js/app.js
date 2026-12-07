@@ -819,6 +819,17 @@
     if (swapping) triggerSheetSwap();
   }
 
+  function currentFocusCategory() {
+    const game = state.game;
+    if (!game) return null;
+    if (game.selected !== null) return game.selected;
+    const player = game.players[game.active];
+    if (player.kind === 'computer' && game.phase === 'ai-end' && game.lastScored) {
+      return game.lastScored.category;
+    }
+    return null;
+  }
+
   function scrollRowIntoView(category) {
     if (category === null || category === undefined) return;
     const container = document.getElementById('scorecard');
@@ -1034,8 +1045,13 @@
   document.getElementById('compact-toggle').addEventListener('change', (event) => {
     state.compact = event.target.checked;
     persistSetup();
+    const focus = currentFocusCategory();
     renderGame();
-    document.getElementById('scorecard').scrollTop = 0;
+    if (focus === null) {
+      document.getElementById('scorecard').scrollTop = 0;
+    } else {
+      scrollRowIntoView(focus);
+    }
   });
   document.getElementById('setup-highscores-button').addEventListener('click', () => openOverlay('highscores-sheet'));
   document.getElementById('gameover-highscores').addEventListener('click', () => openOverlay('highscores-sheet'));

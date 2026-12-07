@@ -196,3 +196,15 @@ test('confirm bar buttons are compact but usable', () => {
   assert.match(css, /\.confirm-bar \.primary-button,[\s\S]*?min-height:\s*36px/);
   assert.match(css, /\.confirm-bar \.primary-button,[\s\S]*?font-size:\s*0\.82rem/);
 });
+
+test('compact toggle keeps the selected or AI row in view', () => {
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  assert.match(app, /compact-toggle'\)\.addEventListener\('change',[\s\S]*currentFocusCategory\(\)/);
+  assert.match(app, /compact-toggle'\)\.addEventListener\('change',[\s\S]*scrollRowIntoView\(/);
+});
+
+test('compact toggle wraps at the tight two-sheet breakpoint', () => {
+  const css = fs.readFileSync(path.join(webRoot, 'styles.css'), 'utf8');
+  assert.match(css, /@media \(min-width: 760px\) and \(max-width: 900px\)/);
+  assert.match(css, /\.compact-toggle\s*\{[^}]*flex:\s*1 1 100%/s);
+});

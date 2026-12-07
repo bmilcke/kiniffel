@@ -72,8 +72,12 @@ niedriger, damit auch sie weniger Höhe kosten.
   - wird beim Umschalten sofort gespeichert;
   - wird beim Spielstart und nach einem Reload wieder geladen.
 - Der Schalter ist auch sichtbar, wenn noch keine Zeile eingetragen ist.
-  Beim Umschalten wird die aktive Scorecard neu gerendert und nach oben
-  gescrollt.
+  Beim Umschalten wird die aktive Scorecard neu gerendert. Eine ausgewählte
+  Zeile oder der gerade eingetragene Computer-Eintrag bleibt dabei sichtbar;
+  nur ohne solches Ziel wird nach oben gescrollt.
+- Im schmalen Zwei-Sheet-Bereich (760–900 px) darf der Kopf umbrechen: Der
+  Schalter rutscht in eine eigene Zeile, damit Spielername, Total und
+  Beschriftung nicht überlaufen.
 
 ### 2. Kompakte Scorecard
 
