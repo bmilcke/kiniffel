@@ -444,6 +444,7 @@ select,
 .dice-canvas-mode .die {
   position: relative;
   z-index: 1;
+  transition: none;
 }
 
 .dice-canvas-mode .die:disabled {

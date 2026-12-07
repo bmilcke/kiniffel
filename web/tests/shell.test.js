@@ -302,3 +302,18 @@ test('player strip reveals the active player after a turn change', () => {
   assert.match(app, /lastPlayerStripActive/);
   assert.match(app, /scrollLeft/);
 });
+
+test('canvas rolls tumble with CSS easing and the Rust bounce', () => {
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  assert.match(app, /state\.diceMode === 'canvas'/);
+  assert.match(app, /DiceCanvas\.interpolateAngles/);
+  assert.match(app, /DiceCanvas\.bounceHeight/);
+  assert.match(app, /window\.requestAnimationFrame\(step\)/);
+  assert.match(app, /state\.dieAngles = from\.map/);
+});
+
+test('reduced motion draws the final dice without a frame loop', () => {
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  assert.match(app, /if \(reduced\)[\s\S]{0,240}state\.dieAngles = targets\.map/);
+  assert.match(app, /state\.diceLifts = \[0, 0, 0, 0, 0\]/);
+});

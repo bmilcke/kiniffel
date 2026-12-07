@@ -1094,6 +1094,21 @@
     content.append(table);
   }
 
+  function finishRoll(token, autoScroll) {
+    if (token !== state.rollToken) return;
+    const game = state.game;
+    state.animating = false;
+    state.diceLifts = [0, 0, 0, 0, 0];
+    if (state.diceMode !== 'flat') state.dieAngles = state.dieTargets.map((angle) => ({ ...angle }));
+    state.scrollToCategory = autoScroll && game ? Game.autoScrollCategory(game) : null;
+    renderGame();
+    if (state.pendingAiEvent) {
+      const event = state.pendingAiEvent;
+      state.pendingAiEvent = null;
+      handleAiEvent(event);
+    }
+  }
+
   function animateRoll(options) {
     const game = state.game;
     if (!game) return;
@@ -1105,7 +1120,7 @@
     const rolling = state.dieAngles.map((angle) => ({ ...angle }));
     const targets = state.dieAngles.map((angle) => ({ ...angle }));
 
-    if (SUPPORTS_3D) {
+    if (state.diceMode !== 'flat') {
       for (let i = 0; i < 5; i += 1) {
         if (game.held[i]) continue;
         const roll = Dice.rollTo(from[i], game.dice[i], i, Math.random);
@@ -1114,30 +1129,48 @@
       }
       state.dieRollFrom = from;
       state.dieTargets = targets;
-      state.dieAngles = reduced ? targets.map((angle) => ({ ...angle })) : rolling;
     }
 
     if (reduced) {
+      state.dieAngles = targets.map((angle) => ({ ...angle }));
+      state.diceLifts = [0, 0, 0, 0, 0];
       state.animating = false;
       state.scrollToCategory = autoScroll ? Game.autoScrollCategory(game) : null;
       renderGame();
       return;
     }
 
+    if (state.diceMode === 'canvas') {
+      state.dieAngles = from.map((angle) => ({ ...angle }));
+      state.diceLifts = [0, 0, 0, 0, 0];
+      state.animating = true;
+      renderGame();
+      const started = performance.now();
+      const step = (now) => {
+        if (token !== state.rollToken) return;
+        const t = Math.min(1, (now - started) / 800);
+        const angles = from.map((angle, i) => (
+          game.held[i] ? angle : DiceCanvas.interpolateAngles(angle, rolling[i], t)
+        ));
+        const lifts = game.held.map((held, i) => (held ? 0 : DiceCanvas.bounceHeight(t)));
+        paintDice(angles, lifts);
+        if (t < 1) {
+          window.requestAnimationFrame(step);
+          return;
+        }
+        finishRoll(token, autoScroll);
+      };
+      window.requestAnimationFrame(step);
+      return;
+    }
+
+    state.dieAngles = rolling.map((angle) => ({ ...angle }));
     state.animating = true;
     renderGame();
-    window.setTimeout(() => {
-      if (token !== state.rollToken) return;
-      state.animating = false;
-      if (SUPPORTS_3D) state.dieAngles = state.dieTargets.map((angle) => ({ ...angle }));
-      state.scrollToCategory = autoScroll ? Game.autoScrollCategory(game) : null;
-      renderGame();
-      if (state.pendingAiEvent) {
-        const event = state.pendingAiEvent;
-        state.pendingAiEvent = null;
-        handleAiEvent(event);
-      }
-    }, SUPPORTS_3D ? 800 : 300);
+    window.setTimeout(
+      () => finishRoll(token, autoScroll),
+      state.diceMode === 'css3d' ? 800 : 300,
+    );
   }
 
   function handleAiEvent(event) {
