@@ -332,3 +332,18 @@ test('confetti only when a human shares the top score', () => {
     { name: 'C2', kind: 'computer', card: card(5) },
   ]), false);
 });
+
+test('suggestedCategory returns the first best open category', () => {
+  const state = newGame();
+  assert.equal(Game.suggestedCategory(state), null);
+
+  state.dice = [6, 6, 6, 6, 6];
+  state.rollsUsed = 1;
+  assert.equal(Game.suggestedCategory(state), Rules.CAT.KNIFFEL);
+
+  state.dice = [1, 1, 2, 2, 6];
+  assert.equal(Game.suggestedCategory(state), Rules.CAT.CHANCE);
+
+  for (const cat of Rules.ALL) Rules.set(state.players[0].card, cat, 0);
+  assert.equal(Game.suggestedCategory(state), null);
+});

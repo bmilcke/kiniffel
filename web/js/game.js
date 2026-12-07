@@ -200,6 +200,13 @@
       : null;
   }
 
+  function suggestedCategory(state) {
+    if (!state || state.screen !== 'playing' || state.rollsUsed === 0) return null;
+    const card = state.players[state.active].card;
+    const best = Rules.bestCategories(card, state.dice);
+    return best.length > 0 ? best[0] : null;
+  }
+
   function tickAI(state, dt) {
     if (state.screen !== 'playing' || state.paused || dt <= 0) return null;
     const player = state.players[state.active];
@@ -270,6 +277,7 @@
     playerTotal,
     secondaryPlayerIndex,
     autoScrollCategory,
+    suggestedCategory,
     tickAI,
     setPaused,
     shouldCelebrate,
