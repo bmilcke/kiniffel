@@ -670,13 +670,13 @@
     const summary = document.getElementById('game-summary');
     summary.innerHTML = '';
     const upper = document.createElement('span');
-    upper.textContent = `${t('upper_total')} ${Rules.upperSum(card)}/63`;
+    upper.textContent = `${t('summary_upper')} ${Rules.upperSum(card)}/63`;
     const bonus = document.createElement('span');
     const status = Rules.bonusStatus(card);
-    bonus.textContent = `${t('bonus_status')} ${signed(status)}`;
+    bonus.textContent = `${t('summary_bonus')} ${signed(status)}`;
     bonus.className = status < 0 ? 'negative' : 'positive';
     const total = document.createElement('strong');
-    total.textContent = `${t('total')} ${Rules.grandTotal(card)}`;
+    total.textContent = `${t('summary_total')} ${Rules.grandTotal(card)}`;
     summary.append(upper, bonus, total);
   }
 

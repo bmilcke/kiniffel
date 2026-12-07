@@ -252,3 +252,13 @@ test('game screen uses a player bar and a burger menu', () => {
   assert.doesNotMatch(css, /"topbar topbar"/);
   assert.match(css, /\.player-bar\s*\{[^}]*grid-area:\s*strip/s);
 });
+
+test('bottom summary is a single compact line', () => {
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(webRoot, 'styles.css'), 'utf8');
+  assert.match(app, /summary_upper/);
+  assert.match(app, /summary_bonus/);
+  assert.match(app, /summary_total/);
+  assert.match(css, /\.game-summary\s*\{[^}]*font-size:\s*0\.7rem/s);
+  assert.match(css, /\.game-summary\s*\{[^}]*white-space:\s*nowrap/s);
+});

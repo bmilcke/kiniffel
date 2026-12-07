@@ -179,7 +179,7 @@ button:disabled {
   bottom: 0;
   background: var(--felt-light);
   border-radius: var(--radius);
-  padding: 10px 12px;
+  padding: 6px 8px;
 }
 
 .overlays {
@@ -680,8 +680,9 @@ select,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 0.82rem;
+  gap: 6px;
+  font-size: 0.7rem;
+  white-space: nowrap;
   color: var(--cream);
 }
 
