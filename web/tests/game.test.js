@@ -170,17 +170,24 @@ test('a held AI commit keeps the result on screen until the end delay', () => {
   assert.equal(state.phase, 'human');
 });
 
-test('auto-scroll waits for the third throw and skips Chance-only results', () => {
+test('auto-scroll starts with the first throw and defers Chance to the last throw', () => {
   const state = newGame();
-  state.dice = [1, 1, 2, 2, 6];
-  state.rollsUsed = 1;
+  state.dice = [6, 6, 6, 6, 6];
+  state.rollsUsed = 0;
   assert.equal(Game.autoScrollCategory(state), null);
 
-  state.rollsUsed = 3;
-  assert.equal(Game.autoScrollCategory(state), null, 'Chance is the only best row');
-
-  state.dice = [6, 6, 6, 6, 6];
+  state.rollsUsed = 1;
   assert.equal(Game.autoScrollCategory(state), Rules.CAT.KNIFFEL);
+  state.rollsUsed = 2;
+  assert.equal(Game.autoScrollCategory(state), Rules.CAT.KNIFFEL);
+
+  state.dice = [1, 1, 2, 2, 6];
+  assert.equal(Game.autoScrollCategory(state), null, 'Chance waits for the last throw');
+  state.rollsUsed = 3;
+  assert.equal(Game.autoScrollCategory(state), Rules.CAT.CHANCE);
+
+  for (const cat of Rules.ALL) Rules.set(state.players[0].card, cat, 0);
+  assert.equal(Game.autoScrollCategory(state), null, 'no best row when all values are zero');
 });
 
 test('secondary player is hidden for solo, other player for two, last player for three or more', () => {

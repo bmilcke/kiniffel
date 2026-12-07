@@ -190,11 +190,14 @@
   }
 
   function autoScrollCategory(state) {
-    if (!state || state.screen !== 'playing' || state.rollsUsed < 3) return null;
+    if (!state || state.screen !== 'playing' || state.rollsUsed < 1) return null;
     const card = state.players[state.active].card;
-    const target = Rules.bestCategories(card, state.dice)
-      .find((cat) => cat !== Rules.CAT.CHANCE);
-    return target === undefined ? null : target;
+    const best = Rules.bestCategories(card, state.dice);
+    const preferred = best.find((cat) => cat !== Rules.CAT.CHANCE);
+    if (preferred !== undefined) return preferred;
+    return state.rollsUsed >= 3 && best.includes(Rules.CAT.CHANCE)
+      ? Rules.CAT.CHANCE
+      : null;
   }
 
   function tickAI(state, dt) {
