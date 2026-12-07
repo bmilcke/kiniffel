@@ -607,6 +607,14 @@ select,
   font-size: 0.6rem;
 }
 
+.score-row.compact-summary .bonus-status.negative {
+  color: var(--danger);
+}
+
+.score-row.compact-summary .bonus-status.positive {
+  color: var(--ok);
+}
+
 .confirm-bar {
   display: flex;
   flex-direction: column;

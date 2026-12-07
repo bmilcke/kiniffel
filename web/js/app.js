@@ -501,13 +501,18 @@
 
     const upper = Rules.upperSum(card);
     if (compact) {
-      appendRow(container, {
+      const compactRow = appendRow(container, {
         label: t('total'),
-        hint: `${t('upper_total')} ${upper}/63 · ${t('bonus_status')} ${signed(Rules.bonusStatus(card))}`,
+        hint: `${t('upper_total')} ${upper}/63 · `,
         value: String(Rules.grandTotal(card)),
         className: 'summary-row total-row compact-summary',
         disabled: true,
       });
+      const status = Rules.bonusStatus(card);
+      const bonus = document.createElement('span');
+      bonus.className = `bonus-status ${status < 0 ? 'negative' : 'positive'}`;
+      bonus.textContent = `${t('bonus_status')} ${signed(status)}`;
+      compactRow.querySelector('.score-label small').append(bonus);
     } else {
       appendRow(container, {
         label: t('upper_total'),

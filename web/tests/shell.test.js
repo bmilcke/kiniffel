@@ -214,3 +214,11 @@ test('compact toggle wraps at the tight two-sheet breakpoint', () => {
   assert.match(css, /@media \(min-width: 760px\) and \(max-width: 900px\)/);
   assert.match(css, /\.compact-toggle\s*\{[^}]*flex:\s*1 1 100%/s);
 });
+
+test('compact summary colors only the bonus status', () => {
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(webRoot, 'styles.css'), 'utf8');
+  assert.match(app, /bonus-status/);
+  assert.match(css, /\.compact-summary \.bonus-status\.negative/);
+  assert.match(css, /\.compact-summary \.bonus-status\.positive/);
+});
