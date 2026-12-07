@@ -269,3 +269,9 @@ test('dice box and app bottom padding are compact', () => {
   assert.match(css, /\.dice-row\s*\{[^}]*min-height:\s*76px/s);
   assert.match(css, /\.app-frame\s*\{[^}]*calc\(4px \+ var\(--safe-bottom\)\)/s);
 });
+
+test('zero-point selections use the strike label', () => {
+  const app = fs.readFileSync(path.join(webRoot, 'js', 'app.js'), 'utf8');
+  assert.match(app, /preview\.points === 0/);
+  assert.match(app, /t\('strike'\)/);
+});

@@ -700,7 +700,9 @@
 
     if (preview) {
       const confirm = document.getElementById('confirm-score');
-      confirm.textContent = t('enter_score', [preview.points]);
+      confirm.textContent = preview.points === 0
+        ? t('strike')
+        : t('enter_score', [preview.points]);
       confirm.disabled = false;
     }
 
